@@ -94,6 +94,9 @@ class Mob:
 
 # ======================================================================
 func _ready() -> void:
+	if "--lineup" in OS.get_cmdline_user_args():
+		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		set_process(false); add_child(load("res://scripts/lineup.gd").new()); return
 	shot_mode = "--screenshot" in OS.get_cmdline_user_args()
 	G = JSON.parse_string(FileAccess.get_file_as_string("res://data/game_data.json"))
 	_env()
