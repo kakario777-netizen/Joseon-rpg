@@ -1,0 +1,126 @@
+== hero
+== export hero
+step: build
+step: built 47 objects
+step: keyed
+exported hero 3438 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== npc_guide
+== export npc_guide
+step: build
+step: built 23 objects
+step: keyed
+exported npc_guide 2031 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== npc_shop
+== export npc_shop
+step: build
+step: built 13 objects
+step: keyed
+exported npc_shop 1959 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== npc_smith
+== export npc_smith
+step: build
+step: built 14 objects
+step: keyed
+exported npc_smith 2012 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== choga
+== export choga
+exported choga 118 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== giwa
+== export giwa
+exported giwa 280 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== stonewall
+== export stonewall
+exported stonewall 69 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== fence
+== export fence
+exported fence 6 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== scarecrow
+== export scarecrow
+exported scarecrow 24 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== rock1
+== export rock1
+exported rock1 4701 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== rock2
+== export rock2
+exported rock2 844 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== shrub1
+== export shrub1
+exported shrub1 2562 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== fern
+== export fern
+exported fern 1704 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== barrels
+== export barrels
+exported barrels 6772 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== crate
+== export crate
+exported crate 2105 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== lantern
+== export lantern
+exported lantern 4142 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== pine1
+!! low memory (847 MB) — stopped pine1
+== export pine1
+14:31:28 | INFO: Blender create Mesh node NurbsPath.022
+14:31:44 | INFO: Blender create Mesh node NurbsPath.023
+14:31:53 | INFO: Blender create Mesh node NurbsPath.024
+== tree2
+== export tree2
+exported tree2 7557 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== tree1
+== export tree1
+exported tree1 8723 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
