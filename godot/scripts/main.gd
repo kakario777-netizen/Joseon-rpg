@@ -147,7 +147,7 @@ func _model(name: String) -> Node:
 	return (load(p) as PackedScene).instantiate()
 
 func _deco() -> void:
-	var KIND := {"house": "choga", "giwa": "giwa", "tree": ["tree1", "tree2"], "pine": "pine1", "rock": ["rock1", "rock2"],
+	var KIND := {"house": "choga", "giwa": "giwa", "tree": ["tree1", "tree2"], "pine": "tree2", "rock": ["rock1", "rock2"],
 		"fence": "fence", "wall_s": "stonewall", "shrub": "shrub1", "fern": "fern", "barrels": "barrels", "crate": "crate", "lantern": "lantern"}
 	var groups := {}
 	for d in map.deco:
