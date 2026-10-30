@@ -118,6 +118,7 @@ function showCreate(overwrite) {
 }
 function startGame(fresh) {
   document.getElementById('title').hidden = true; paused = false;
+  prewarmChunks();
   updateHUD(); updateQuestHUD();
   log(fresh === true ? `${P.name}님, 탐라도에 오신 것을 환영합니다.` : `${P.name}님, 돌아오셨군요.`, '#ffd166');
   if (fresh === true) log('마을 가운데 길잡이 복실에게 말을 걸어 보세요. (❗)', '#9fe');

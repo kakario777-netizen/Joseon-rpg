@@ -11,7 +11,7 @@ function resize() {
   W = window.innerWidth; H = window.innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  world.width = W; world.height = H;
+  world.width = Math.round(W * SS); world.height = Math.round(H * SS);
 }
 // 글자는 월드 위에 따로 선명하게 찍음
 const labels = [];
@@ -100,7 +100,7 @@ function buildChunk(cx, cy) {
 function getChunk(cx, cy) {
   const key = MAP.id + ':' + cx + ',' + cy;
   let c = chunks.get(key);
-  if (!c) { if (chunkBudget <= 0) return null; chunkBudget--; c = buildChunk(cx, cy); chunks.set(key, c); if (chunks.size > 90) chunks.delete(chunks.keys().next().value); }
+  if (!c) { if (chunkBudget <= 0) return null; chunkBudget--; c = ASSETS_READY && Object.keys(TEXD).length ? buildChunkTex(cx, cy) : buildChunk(cx, cy); chunks.set(key, c); if (chunks.size > 90) chunks.delete(chunks.keys().next().value); }
   return c;
 }
 
@@ -138,11 +138,16 @@ function buildMap(id) {
     };
     M.roads.forEach(([a, b, c, e]) => { road(a, b, c, e); road(a + 1, b, c + 1, e); });
     // 초가집
+    // 광장 북쪽 큰 기와집
+    const gx_ = Math.floor(v.x + v.w / 2), gy_ = v.y + 5;
+    deco.push({ k: 'giwa', x: gx_ + .5, y: gy_ + .5 });
+    for (let yy = gy_ - 2; yy <= gy_ + 1; yy++) for (let xx = gx_ - 2; xx <= gx_ + 1; xx++) block[yy][xx] = true;
     // 마을 집: 광장(가운데)과 길을 비우고 둘레에
     const npcT = (M.npcs || []).map(id => DATA.npcs[id]), cxv = v.x + v.w / 2, cyv = v.y + v.h / 2;
     for (let y = v.y + 2; y < v.y + v.h - 1; y += 6) for (let x = v.x + 2; x < v.x + v.w - 1; x += 7) {
       if (Math.abs(x - cxv) < 9 && Math.abs(y - cyv) < 8) continue;
       if (Math.abs(x - cxv) < 2 || Math.abs(y - cyv) < 2) continue;
+      if (Math.abs(x - gx_) < 5 && Math.abs(y - gy_) < 5) continue;
       if (npcT.some(n => Math.abs(n.x - x) < 3 && Math.abs(n.y - y) < 3)) continue;
       const hx = x + Math.floor(r() * 2), hy = y + Math.floor(r() * 2);
       deco.push({ k: 'house', x: hx + .5, y: hy + .5 });
@@ -339,7 +344,7 @@ function travel(p) {
     x = back.x; y = back.y;
     for (const [dx, dy] of [[1, 1], [0, 1], [1, 0], [-1, 0], [0, -1], [2, 0], [0, 2]]) { if (!dest.block[Math.floor(y + dy)][Math.floor(x + dx)]) { x += dx; y += dy; break; } }
   }
-  enterMap(p.to, x, y); mobs = MAP.mobs;
+  enterMap(p.to, x, y); mobs = MAP.mobs; prewarmChunks();
   log(`${MAP.M.name}에 들어섰습니다.`, '#ffd166'); save();
 }
 
@@ -393,7 +398,7 @@ function gainExp(n) {
   updateHUD();
 }
 function mobAttack(m) {
-  m.cd = 1.6; m.dir = Math.atan2(P.gy - m.gy, P.gx - m.gx);
+  m.cd = 1.6; m.atk = .4; m.dir = Math.atan2(P.gy - m.gy, P.gx - m.gx);
   if (m.d.range) arrows.push({ x: m.x, y: m.y, t: 0 });
   const chance = clamp(.3 + m.d.lv * .04 + playerAC() * .035 - P.lv * .01, .08, .95);
   if (Math.random() > chance) { addFloat(P.x, P.y, 'MISS', '#9cf'); return; }
@@ -585,7 +590,7 @@ function update(dt) {
   mobs.forEach(m => {
     m.hit = Math.max(0, m.hit - dt);
     if (!m.alive) { m.dead -= dt; if (m.dead <= 0) Object.assign(m, spawnMob(m.kind, m.zone)); return; }
-    m.cd = Math.max(0, m.cd - dt);
+    m.cd = Math.max(0, m.cd - dt); m.atk = Math.max(0, (m.atk || 0) - dt);
     advanceStep(m, dt);
     if (think) mobThink(m);
   });
@@ -666,7 +671,13 @@ function drawWaterFx(x, y, t, s) {
 function shadow(s, r) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, r, r * .45, 0, 0, 7); ctx.fill(); }
 
 function drawPlayer() {
-  const s = toScreen(P.x, P.y); shadow(s, 13);
+  const s = toScreen(P.x, P.y);
+  if (hasSpr('hero')) {
+    drawSprite('hero', animKey('hero', P, P.anim, .3), s.x, s.y);
+    if (P.name) txt(P.name, s.x, s.y - 62, '#fff');
+    return;
+  }
+  shadow(s, 13);
   const walk = P.step ? [0, 1, 0, -1][Math.min(3, Math.floor(P.step.t / P.step.dur * 4))] : 0, bob = Math.abs(walk) * 1.5, y = s.y - 6 - bob;
   const base = P.arm.id === 'iron_armor' ? '#6d7680' : P.arm.id === 'leather' ? '#8a5a35' : '#2d4f8a';
   ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2;
@@ -696,7 +707,17 @@ function drawPlayer() {
   ctx.strokeStyle = P.wpn.en >= 7 ? '#9ef' : DATA.items[P.wpn.id].silver ? '#e6f0ff' : '#ddd'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(s.x + sx2 * 6, y - 14 + sy2 * 6); ctx.lineTo(s.x + sx2 * 26, y - 14 + sy2 * 26); ctx.stroke();
 }
+const MOB_SPR = { rat: 'rat', boar: 'boar', scarecrow: 'scarecrow' };
 function drawMob(m) {
+  const sp = MOB_SPR[m.kind];
+  if (sp && hasSpr(sp)) {
+    const s = toScreen(m.x, m.y);
+    if (m.hit > 0) ctx.filter = 'brightness(1.8)';
+    drawSprite(sp, ASSETS.spr[sp].rects ? animKey(sp, m, m.atk || 0, .4) : '', s.x, s.y);
+    ctx.filter = 'none';
+    mobLabel(m, s, s.y - sprTop(sp) * .78, 0);
+    return;
+  }
   const s = toScreen(m.x, m.y), r = 12 * m.d.size + 4, sh = m.d.shape; shadow(s, r);
   const y = s.y - r * .9, col = m.hit > 0 ? '#fff' : m.d.color;
   ctx.fillStyle = col;
@@ -733,6 +754,9 @@ function drawMob(m) {
     const er = sh === 'skull' ? 3.5 : 2;
     ctx.beginPath(); ctx.arc(s.x - r * .35, y - r * .1, er, 0, 7); ctx.arc(s.x + r * .35, y - r * .1, er, 0, 7); ctx.fill();
   } else if (sh !== 'scarecrow') { ctx.fillStyle = m.aggro ? '#ff4040' : '#111'; ctx.beginPath(); ctx.arc(s.x + r * 1.1, y - r * .4, 2, 0, 7); ctx.fill(); }
+  mobLabel(m, s, y, r);
+}
+function mobLabel(m, s, y, r) {
   if (P.target === m || m.d.boss) {
     txt(m.d.name, s.x, y - r - 10, m.d.boss ? '#ffd166' : '#fff');
     ctx.fillStyle = '#300'; ctx.fillRect(s.x - 18, y - r - 6, 36, 4);
@@ -742,6 +766,14 @@ function drawMob(m) {
 }
 function drawDeco(o) {
   const s = toScreen(o.x, o.y);
+  const h = hash2(Math.floor(o.x * 3), Math.floor(o.y * 7));
+  const img = { house: 'choga', giwa: 'giwa', tree: ['tree1', 'tree2', 'tree3'][Math.floor(h * 3)], pine: ['pine1', 'pine2'][Math.floor(h * 2)],
+    rock: ['rock1', 'rock2'][Math.floor(h * 2)], fence: 'fence', wall_s: 'stonewall' }[o.k];
+  if (img && hasSpr(img)) {
+    if (o.k === 'house' || o.k === 'giwa') { const c = toScreen(o.x - .5, o.y - .5); drawSprite(img, '', c.x, c.y); }
+    else drawSprite(img, '', s.x, s.y);
+    return;
+  }
   switch (o.k) {
     case 'house': drawHouse(o); break;
     case 'wall_s': {   // 마을 돌담
@@ -859,7 +891,16 @@ function drawPortal(p) {
   txt(p.name, s.x, s.y - 40, '#e8d8a8');
 }
 function drawNpc(n) {
-  const s = toScreen(n.x, n.y); shadow(s, 12);
+  const s = toScreen(n.x, n.y);
+  if (hasSpr('npc_' + n.id)) {
+    drawSprite('npc_' + n.id, 'idle_1_0', s.x, s.y);
+    txt(n.name, s.x, s.y - 62, '#9fe');
+    if (n.quest && typeof questNow === 'function' && questNow() && (P.qid !== questNow().id || questReady(questNow()))) {
+      const b = Math.round(Math.sin(performance.now() / 200) * 2) * 2; txt(P.qid ? '?' : '!', s.x, s.y - 80 + b, '#ffd166', 22);
+    }
+    return;
+  }
+  shadow(s, 12);
   ctx.fillStyle = n.id === 'shop' ? '#b5466a' : n.id === 'guide' ? '#4a7a4a' : '#7a6a58';
   ctx.beginPath(); ctx.moveTo(s.x - 11, s.y - 6); ctx.lineTo(s.x + 11, s.y - 6); ctx.lineTo(s.x + 7, s.y - 28); ctx.lineTo(s.x - 7, s.y - 28); ctx.fill();
   ctx.fillStyle = '#f1cfa6'; ctx.beginPath(); ctx.arc(s.x, s.y - 34, 7, 0, 7); ctx.fill();
@@ -872,9 +913,9 @@ function drawNpc(n) {
 function drawDrop(d) { const s = toScreen(d.x, d.y); shadow({ x: s.x, y: s.y + 2 }, 6); txt(DATA.items[d.id].icon, s.x, s.y, null, 16, 1, ''); }
 
 function render() {
+  ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.fillStyle = MAP.M.type === 'cave' ? '#0b0907' : '#203c58'; ctx.fillRect(0, 0, W, H);
-  ctx.imageSmoothingEnabled = false;
-  chunkBudget = 2;                                        // 한 프레임에 새로 그리는 땅 덩어리 수 제한
+  chunkBudget = 1;                                        // 한 프레임에 새로 그리는 땅 덩어리 수 제한
   const R = Math.ceil(Math.max(W / TW, H / TH)) + 3, cx = Math.floor(cam.x), cy = Math.floor(cam.y);
   const c0x = Math.floor((cx - R) / CS), c1x = Math.floor((cx + R) / CS), c0y = Math.floor((cy - R) / CS), c1y = Math.floor((cy + R) / CS);
   // 가까운 덩어리부터 그림
@@ -886,7 +927,7 @@ function render() {
   }
   want.sort((p, q) => p[2] - q[2]).forEach(([gx, gy]) => {
     const c = getChunk(gx, gy), s0 = toScreen(gx * CS, gy * CS);
-    if (c) ctx.drawImage(c, Math.round(s0.x - CS * TW / 2), Math.round(s0.y));
+    if (c) ctx.drawImage(c, s0.x - CS * TW / 2, s0.y, CS * TW, CS * TH);
     else for (let y = gy * CS; y < gy * CS + CS; y++) for (let x = gx * CS; x < gx * CS + CS; x++) { // 아직이면 임시 타일
       if (x < 0 || y < 0 || x >= MAP.M.w || y >= MAP.M.h) continue; drawTile(x, y, MAP.tiles[y][x], true);
     }
@@ -899,8 +940,8 @@ function render() {
     drawWaterFx(x, y, t, s);
   }
   const list = [];
-  const vis = o => { const s = toScreen(o.x, o.y); return s.x > -80 && s.x < W + 80 && s.y > -40 && s.y < H + 120; };
-  MAP.deco.forEach(o => vis(o) && list.push([o.flat ? -1e9 + o.x + o.y : o.x + o.y, () => drawDeco(o)]));
+  const vis = o => { const s = toScreen(o.x, o.y); return s.x > -160 && s.x < W + 160 && s.y > -60 && s.y < H + 220; };
+  MAP.deco.forEach(o => vis(o) && list.push([o.flat ? -1e9 + o.x + o.y : o.x + o.y + (o.k === 'house' ? 1 : o.k === 'giwa' ? 1.5 : 0), () => drawDeco(o)]));
   MAP.portals.forEach(o => vis(o) && list.push([o.x + o.y - .2, () => drawPortal(o)]));
   drops.forEach(o => vis(o) && list.push([o.x + o.y - .1, () => drawDrop(o)]));
   MAP.npcs.forEach(o => vis(o) && list.push([o.x + o.y, () => drawNpc(o)]));
@@ -927,7 +968,7 @@ function render() {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   // 월드를 화면 배율로 키워서 출력 (도트가 또렷하게)
-  sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.imageSmoothingEnabled = false;
+  sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
   sctx.drawImage(world, 0, 0, cv.width, cv.height);
   flushLabels();
 }
@@ -1029,5 +1070,10 @@ function loop(now) {
 }
 updateHUD(); updateQuestHUD();
 requestAnimationFrame(loop);
-showTitle();
+{
+  const t = document.getElementById('title'); t.hidden = false;
+  t.innerHTML = '<div class="logo"><small>조선 RPG</small>탐라도</div><div class="loading">그림 불러오는 중… <b id="ldp">0%</b></div>';
+  loadAssets(p => { const e = document.getElementById('ldp'); if (e) e.textContent = Math.round(p * 100) + '%'; })
+    .then(() => { chunks.clear(); prewarmChunks(); showTitle(); });
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
