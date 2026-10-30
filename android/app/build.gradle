@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.kakario.joseonrpg'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.kakario.joseonrpg'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '0.1-탐라도'
+    }
+    // 게임 본체는 web 폴더를 그대로 앱에 넣음
+    sourceSets { main { assets.srcDirs = ['../../web'] } }
+    buildTypes { debug { } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

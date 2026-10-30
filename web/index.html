@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>탐라도 조선 RPG</title>
+<style>
+  :root { --gold:#ffd166; --panel:rgba(20,16,12,.92); --line:#7a6440; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#1d3f5e; font-family:-apple-system,"Noto Sans KR",sans-serif; color:#eee; touch-action:none; }
+  canvas { display:block; }
+  #hud { position:fixed; top:calc(8px + env(safe-area-inset-top)); left:8px; width:min(230px,58vw); pointer-events:none; }
+  .bar { position:relative; height:16px; background:#2a1a1a; border:1px solid #000; border-radius:3px; margin-top:4px; overflow:hidden; }
+  .bar i { position:absolute; inset:0 auto 0 0; transition:width .15s; }
+  .bar b { position:relative; display:block; font-size:11px; line-height:14px; padding-left:6px; text-shadow:1px 1px 0 #000; font-weight:600; }
+  #hpbar { background:linear-gradient(#e44,#a11); } #mpbar { background:linear-gradient(#48f,#14a); }
+  #lvrow { display:flex; justify-content:space-between; font-weight:700; text-shadow:1px 1px 0 #000; }
+  #lv { color:var(--gold); }
+  #expwrap { position:fixed; left:0; right:0; bottom:0; height:6px; background:#111; }
+  #expbar { height:100%; background:linear-gradient(90deg,#c9a227,#ffe08a); }
+  #exptx { position:fixed; right:8px; bottom:8px; font-size:10px; color:#ccc; text-shadow:1px 1px 0 #000; }
+  #zone { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:10px; font-size:12px; color:#fff; background:rgba(0,0,0,.45); padding:4px 10px; border-radius:12px; }
+  #log { position:fixed; left:8px; bottom:170px; width:min(320px,80vw); font-size:12px; pointer-events:none; }
+  #log div { text-shadow:1px 1px 0 #000; transition:opacity 1.2s; margin-top:2px; }
+  #log div.fade { opacity:0; }
+  #joy { position:fixed; left:22px; bottom:28px; width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.18); touch-action:none; }
+  #knob { position:absolute; left:40px; top:40px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.35); pointer-events:none; }
+  .btn { position:fixed; border-radius:50%; border:2px solid var(--line); background:radial-gradient(#4a3a25,#20170d); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; flex-direction:column; touch-action:none; box-shadow:0 2px 6px rgba(0,0,0,.5); }
+  .btn:active { filter:brightness(1.4); }
+  #btnAtk { right:24px; bottom:34px; width:92px; height:92px; font-size:30px; }
+  #btnPot { right:126px; bottom:30px; width:58px; height:58px; font-size:22px; }
+  #btnRet { right:30px; bottom:138px; width:54px; height:54px; font-size:20px; }
+  #btnBag { right:118px; bottom:104px; width:52px; height:52px; font-size:20px; }
+  .btn small { font-size:10px; line-height:1; margin-top:-2px; }
+  #panel { position:fixed; inset:12% 6% auto 6%; max-height:76%; display:flex; flex-direction:column; background:var(--panel); border:2px solid var(--line); border-radius:10px; }
+  #panel.hide { display:none; }
+  #panelHead { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); color:var(--gold); font-weight:700; }
+  #panelX { background:none; border:0; color:#ccc; font-size:22px; }
+  #panelBody { overflow:auto; padding:6px 12px 12px; user-select:text; }
+  #panelBody h4 { margin:12px 0 4px; font-size:12px; color:#bba57a; font-weight:600; }
+  .row { display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px; }
+  .row span { flex:1; } .row small { color:#aaa; }
+  .row button { background:#5a4325; color:#fff; border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:13px; }
+  .row button:disabled { opacity:.35; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div id="lvrow"><span id="lv">Lv.1</span><span id="gold">🪙 0</span></div>
+  <div class="bar"><i id="hpbar"></i><b id="hptx"></b></div>
+  <div class="bar"><i id="mpbar"></i><b id="mptx"></b></div>
+</div>
+<div id="zone">탐라도</div>
+<div id="log"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="btnAtk" class="btn">⚔️</div>
+<div id="btnPot" class="btn">🧪<small id="potN">0</small></div>
+<div id="btnRet" class="btn">📜<small id="retN">0</small></div>
+<div id="btnBag" class="btn">🎒</div>
+<div id="expwrap"><div id="expbar"></div></div>
+<div id="exptx"></div>
+<div id="panel" class="hide">
+  <div id="panelHead"><span id="panelTitle"></span><button id="panelX">✕</button></div>
+  <div id="panelBody"></div>
+</div>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
