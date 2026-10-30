@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>탐라도 조선 RPG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;800&display=swap">
 <style>
   :root { --gold:#ffd166; --panel:rgba(20,16,12,.92); --line:#7a6440; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
@@ -44,6 +45,35 @@
   .row span { flex:1; } .row small { color:#aaa; }
   .row button { background:#5a4325; color:#fff; border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:13px; }
   .row button:disabled { opacity:.35; }
+  #quest { position:fixed; top:calc(100px + env(safe-area-inset-top)); left:8px; font-size:12px; color:#ffe9a8; background:rgba(0,0,0,.45); padding:4px 10px; border-radius:10px; pointer-events:none; }
+  .talk { line-height:1.6; font-size:15px; margin:10px 0 14px; color:#f2e8d4; }
+  .talkbtn { width:100%; padding:12px; background:#7a5a2a; color:#fff; border:1px solid var(--line); border-radius:8px; font-size:15px; font-weight:700; }
+  #title { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:36px;
+    background:radial-gradient(ellipse at 50% 35%, rgba(40,70,100,.55), rgba(8,10,14,.96) 70%), #0a0d12; padding:20px max(16px, env(safe-area-inset-left,0px)); overflow:auto; }
+  #title[hidden] { display:none; }
+  .logo { font-family:"Nanum Myeongjo","Noto Serif KR",serif; font-size:64px; font-weight:800; color:#f3e2b0; letter-spacing:8px; text-align:center; text-shadow:0 3px 0 #5a3a1a, 0 0 30px rgba(255,200,120,.35); }
+  .logo small { display:block; font-size:14px; letter-spacing:6px; color:#bba57a; font-weight:400; margin-bottom:6px; text-shadow:none; }
+  .tbtns { display:flex; flex-direction:column; gap:12px; width:min(300px,86vw); }
+  .tbtns.row2 { flex-direction:row; } .tbtns.row2 button { flex:1; }
+  .tbtns button { padding:14px; border-radius:10px; border:1px solid var(--line); background:linear-gradient(#8a6430,#5a3d1a); color:#fff; font-size:16px; font-weight:700; }
+  .tbtns button small { display:block; font-size:12px; font-weight:400; opacity:.8; margin-top:2px; }
+  .tbtns button.ghost { background:rgba(255,255,255,.06); }
+  .tbtns button:disabled { opacity:.45; font-size:13px; }
+  .create { width:min(420px,100%); display:flex; flex-direction:column; gap:14px; align-items:center; }
+  .create h2 { margin:0; color:#f3e2b0; font-family:"Nanum Myeongjo",serif; letter-spacing:3px; }
+  .classes { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:100%; }
+  .cls { padding:10px 2px; border-radius:8px; border:1px solid #3a3020; background:rgba(255,255,255,.05); color:#eee; display:flex; flex-direction:column; gap:3px; }
+  .cls.on { border-color:#ffd166; background:rgba(255,209,102,.15); }
+  .cls:disabled { opacity:.4; } .cls small { font-size:10px; opacity:.8; }
+  .stats { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; background:rgba(0,0,0,.35); border:1px solid #3a3020; border-radius:10px; padding:12px; }
+  .st { display:flex; align-items:center; gap:6px; } .st span { flex:1; color:#bba57a; font-size:13px; }
+  .st b { width:24px; text-align:center; font-variant-numeric:tabular-nums; }
+  .st button { width:28px; height:28px; border-radius:6px; border:1px solid var(--line); background:#4a3a25; color:#fff; font-size:16px; }
+  .st button:disabled { opacity:.3; }
+  .left { grid-column:1/-1; text-align:center; font-size:13px; color:#ccc; } .left b { color:#ffd166; font-size:16px; }
+  #cname { width:min(300px,86vw); padding:12px; font-size:16px; border-radius:8px; border:1px solid var(--line); background:#1a1510; color:#fff; text-align:center; user-select:text; -webkit-user-select:text; }
+  #cname.bad { border-color:#e44; }
+  .warn { margin:0; font-size:12px; color:#ff9a8a; }
 </style>
 </head>
 <body>
@@ -54,6 +84,8 @@
   <div class="bar"><i id="mpbar"></i><b id="mptx"></b></div>
 </div>
 <div id="zone">탐라도</div>
+<div id="quest" hidden></div>
+<div id="title" hidden></div>
 <div id="log"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="btnAtk" class="btn">⚔️</div>
@@ -68,6 +100,7 @@
   <div id="panelBody"></div>
 </div>
 <script src="data.js"></script>
+<script src="intro.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

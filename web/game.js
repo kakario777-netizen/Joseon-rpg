@@ -145,7 +145,7 @@ function newPlayer() {
   return {
     map: 'tamra', x: s.x, y: s.y, dir: 0, cls: 'mugwan',
     lv: 1, exp: 0, hp: C.hp, mhp: C.hp, mp: C.mp, mmp: C.mp,
-    str: C.str, dex: C.dex, con: C.con, gold: 120,
+    str: C.str, dex: C.dex, con: C.con, wis: 9, int: 8, cha: 12, gold: 120, name: '', qdone: [], qid: null, qcnt: 0,
     inv: { potion_s: 10, return_tal: 2 },
     wpn: { id: 'wood_sword', en: 0 }, arm: { id: 'cloth_armor', en: 0 }, bag: [],
   };
@@ -232,6 +232,7 @@ function killMob(m) {
     if (Math.random() < ch) drops.push({ id, n: range ? rnd(range[0], range[1]) : 1, x: m.x + (Math.random() - .5) * .8, y: m.y + (Math.random() - .5) * .8, t: 60 });
   });
   if (m.d.boss) log(`${m.d.name}을(를) 쓰러뜨렸습니다!`, '#ffd166');
+  questProgress(m.kind);
 }
 function gainExp(n) {
   P.exp += n;
@@ -239,7 +240,7 @@ function gainExp(n) {
     P.exp -= needExp(); P.lv++;
     const hp = rnd(C.hpLv[0], C.hpLv[1]) + Math.floor((P.con - 12) / 2), mp = rnd(C.mpLv[0], C.mpLv[1]);
     P.mhp += hp; P.mmp += mp; P.hp = Math.min(P.mhp, P.hp + hp); P.mp = Math.min(P.mmp, P.mp + mp);
-    log(`레벨 ${P.lv} 달성! 최대 체력 +${hp}`, '#ffd166');
+    log(`레벨 ${P.lv} 달성! 최대 체력 +${hp}`, '#ffd166'); updateQuestHUD();
     addFloat(P.x, P.y, 'LEVEL UP', '#ffd166');
     if (P.lv % 5 === 0) { P.str++; log('힘이 1 올랐습니다.', '#ffd166'); }
   }
@@ -440,23 +441,76 @@ function currentZone() {
 const zoneEl = document.getElementById('zone');
 
 // ---------- 그리기 ----------
+// 타일 그림을 미리 만들어 둠 (질감 + 잔디/자갈 무늬)
+const SPR = {};
+function tileSprite(t, v) {
+  const key = t * 10 + v; if (SPR[key]) return SPR[key];
+  const c = document.createElement('canvas'); c.width = TW * 2; c.height = TH * 2;
+  const g = c.getContext('2d'); g.scale(2, 2);
+  g.beginPath(); g.moveTo(TW / 2, 0); g.lineTo(TW, TH / 2); g.lineTo(TW / 2, TH); g.lineTo(0, TH / 2); g.closePath(); g.clip();
+  g.fillStyle = TILE_COL[t][v & 1]; g.fillRect(0, 0, TW, TH);
+  const r = seeded(t * 97 + v * 13 + 5);
+  const dots = (n, cols, w, h) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(r() * TW, r() * TH, w, h); } };
+  if (t === T.GRASS || t === T.GRASS2 || t === T.DARK) {
+    dots(26, ['rgba(255,255,200,.10)', 'rgba(0,40,0,.14)'], 2, 2);
+    g.strokeStyle = t === T.DARK ? 'rgba(20,50,20,.5)' : 'rgba(40,80,20,.45)'; g.lineWidth = 1;
+    for (let i = 0; i < 9; i++) { const x = r() * TW, y = 4 + r() * (TH - 6); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 1.5, y - 4); g.moveTo(x, y); g.lineTo(x + 1.5, y - 3.5); g.stroke(); }
+    if (v === 3 && t !== T.DARK) { ['#f5e663', '#f2f2f2', '#e88ab0'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(14 + i * 14 + r() * 6, 10 + r() * 12, 1.6, 0, 7); g.fill(); }); }
+  } else if (t === T.PATH || t === T.TOWN || t === T.SAND) {
+    dots(30, ['rgba(255,255,255,.12)', 'rgba(60,40,20,.16)'], 2, 1.5);
+    if (t === T.TOWN) { g.strokeStyle = 'rgba(80,60,40,.25)'; g.beginPath(); g.moveTo(TW / 2, 0); g.lineTo(TW / 2, TH); g.moveTo(0, TH / 2); g.lineTo(TW, TH / 2); g.stroke(); }
+  } else if (t === T.ROCK || t === T.MOUNT || t === T.CAVE) {
+    dots(18, ['rgba(255,255,255,.10)', 'rgba(0,0,0,.18)'], 3, 2);
+    for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(r() * TW, r() * TH, 4, 2, 0, 0, 7); g.fill(); }
+  } else if (t === T.WEB) {
+    dots(24, ['rgba(220,220,200,.12)', 'rgba(0,0,0,.15)'], 2, 2);
+  } else if (t === T.WATER) {
+    dots(10, ['rgba(255,255,255,.06)'], 6, 1);
+  }
+  // 위쪽 모서리 빛, 아래쪽 그늘 → 입체감
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(0, TH / 2); g.lineTo(TW / 2, 0); g.lineTo(TW, TH / 2); g.stroke();
+  return (SPR[key] = c);
+}
 function drawTile(x, y, t) {
   const s = toScreen(x, y);
-  ctx.fillStyle = TILE_COL[t][(x + y) & 1];
-  ctx.beginPath();
-  ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + TW / 2, s.y + TH / 2); ctx.lineTo(s.x, s.y + TH); ctx.lineTo(s.x - TW / 2, s.y + TH / 2);
-  ctx.closePath(); ctx.fill();
+  const v = ((x * 7 + y * 13) % 5 === 0) ? 3 : (x + y) & 1;
+  ctx.drawImage(tileSprite(t, v), s.x - TW / 2, s.y, TW, TH);
+  if (t === T.WATER) { // 물결
+    const k = Math.sin(performance.now() / 700 + x * .9 + y * 1.3);
+    if (k > .55) { ctx.strokeStyle = `rgba(200,230,255,${(k - .55) * .6})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(s.x - 10, s.y + TH / 2); ctx.quadraticCurveTo(s.x, s.y + TH / 2 - 3, s.x + 10, s.y + TH / 2); ctx.stroke(); }
+  } else if (t === T.SAND && MAP.tiles[y - 1] && (MAP.tiles[y][x + 1] === T.WATER || MAP.tiles[y + 1]?.[x] === T.WATER)) { // 파도 거품
+    const k = (Math.sin(performance.now() / 500 + x + y) + 1) / 2;
+    ctx.fillStyle = `rgba(255,255,255,${.12 + k * .18})`; ctx.beginPath(); ctx.ellipse(s.x + 8, s.y + TH * .75, 12, 3, -.45, 0, 7); ctx.fill();
+  }
 }
 function shadow(s, r) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, r, r * .45, 0, 0, 7); ctx.fill(); }
 
 function drawPlayer() {
   const s = toScreen(P.x, P.y); shadow(s, 13);
-  const bob = P.moving ? Math.sin(performance.now() / 90) * 1.5 : 0, y = s.y - 6 + bob;
-  ctx.fillStyle = P.arm.id === 'iron_armor' ? '#6d7680' : P.arm.id === 'leather' ? '#8a5a35' : '#2d4f8a';
-  ctx.beginPath(); ctx.moveTo(s.x - 11, y); ctx.lineTo(s.x + 11, y); ctx.lineTo(s.x + 8, y - 22); ctx.lineTo(s.x - 8, y - 22); ctx.fill();
-  ctx.fillStyle = '#c33'; ctx.fillRect(s.x - 8, y - 12, 16, 3);
-  ctx.fillStyle = '#f1cfa6'; ctx.beginPath(); ctx.arc(s.x, y - 28, 7, 0, 7); ctx.fill();
-  ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.ellipse(s.x, y - 33, 14, 4, 0, 0, 7); ctx.fill(); ctx.fillRect(s.x - 5, y - 43, 10, 10);
+  const t = performance.now(), walk = P.moving ? Math.sin(t / 90) : 0, bob = Math.abs(walk) * 1.5, y = s.y - 6 - bob;
+  const base = P.arm.id === 'iron_armor' ? '#6d7680' : P.arm.id === 'leather' ? '#8a5a35' : '#2d4f8a';
+  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2;
+  // 다리
+  ctx.fillStyle = '#e8e0d0';
+  ctx.fillRect(s.x - 6 + walk * 2, y - 2, 4, 6); ctx.fillRect(s.x + 2 - walk * 2, y - 2, 4, 6);
+  ctx.fillStyle = '#222'; ctx.fillRect(s.x - 7 + walk * 2, y + 3, 6, 3); ctx.fillRect(s.x + 1 - walk * 2, y + 3, 6, 3);
+  // 철릭 (명암)
+  const gr = ctx.createLinearGradient(s.x - 11, 0, s.x + 11, 0);
+  gr.addColorStop(0, base); gr.addColorStop(.6, base); gr.addColorStop(1, 'rgba(0,0,0,.35)');
+  ctx.fillStyle = base; ctx.beginPath(); ctx.moveTo(s.x - 12, y); ctx.lineTo(s.x + 12, y); ctx.lineTo(s.x + 8, y - 22); ctx.lineTo(s.x - 8, y - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = gr; ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(s.x - 1, y - 22, 2, 22);         // 앞섶
+  ctx.fillStyle = '#b02a2a'; ctx.fillRect(s.x - 9, y - 13, 18, 3);                       // 띠
+  ctx.fillStyle = '#b02a2a'; ctx.fillRect(s.x + 5, y - 11, 2, 7);
+  // 얼굴
+  ctx.fillStyle = '#f1cfa6'; ctx.beginPath(); ctx.arc(s.x, y - 28, 7, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#222'; ctx.fillRect(s.x - 3.5, y - 29, 2, 2); ctx.fillRect(s.x + 1.5, y - 29, 2, 2);
+  // 갓 (챙 + 모자 + 갓끈)
+  ctx.fillStyle = 'rgba(20,20,20,.85)'; ctx.beginPath(); ctx.ellipse(s.x, y - 33, 15, 4.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(s.x - 6, y - 33); ctx.lineTo(s.x - 5, y - 44); ctx.lineTo(s.x + 5, y - 44); ctx.lineTo(s.x + 6, y - 33); ctx.fill();
+  ctx.strokeStyle = '#3a2a5a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(s.x - 6, y - 32); ctx.quadraticCurveTo(s.x - 4, y - 22, s.x, y - 20); ctx.stroke();
+  // 이름
+  if (P.name) { ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(P.name, s.x + 1, y - 50); ctx.fillStyle = '#fff'; ctx.fillText(P.name, s.x, y - 51); }
   const a = P.dir + (P.anim > 0 ? -1.2 + (.25 - P.anim) * 9 : 0);
   const sx2 = Math.cos(a) - Math.sin(a), sy2 = (Math.cos(a) + Math.sin(a)) * .5;
   ctx.strokeStyle = P.wpn.en >= 7 ? '#9ef' : DATA.items[P.wpn.id].silver ? '#e6f0ff' : '#ddd'; ctx.lineWidth = 3;
@@ -566,12 +620,16 @@ function drawPortal(p) {
 }
 function drawNpc(n) {
   const s = toScreen(n.x, n.y); shadow(s, 12);
-  ctx.fillStyle = n.id === 'shop' ? '#b5466a' : '#7a6a58';
+  ctx.fillStyle = n.id === 'shop' ? '#b5466a' : n.id === 'guide' ? '#4a7a4a' : '#7a6a58';
   ctx.beginPath(); ctx.moveTo(s.x - 11, s.y - 6); ctx.lineTo(s.x + 11, s.y - 6); ctx.lineTo(s.x + 7, s.y - 28); ctx.lineTo(s.x - 7, s.y - 28); ctx.fill();
   ctx.fillStyle = '#f1cfa6'; ctx.beginPath(); ctx.arc(s.x, s.y - 34, 7, 0, 7); ctx.fill();
   ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(s.x, s.y - 38, 6, Math.PI, 0); ctx.fill();
   ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
   ctx.fillStyle = '#000'; ctx.fillText(n.name, s.x + 1, s.y - 47); ctx.fillStyle = '#9fe'; ctx.fillText(n.name, s.x, s.y - 48);
+  if (n.quest && typeof questNow === 'function' && questNow() && (P.qid !== questNow().id || questReady(questNow()))) {
+    const b = Math.sin(performance.now() / 200) * 3; ctx.font = 'bold 22px sans-serif';
+    ctx.fillStyle = '#000'; ctx.fillText(P.qid ? '?' : '!', s.x + 1, s.y - 64 + b + 1); ctx.fillStyle = '#ffd166'; ctx.fillText(P.qid ? '?' : '!', s.x, s.y - 64 + b);
+  }
 }
 function drawDrop(d) { const s = toScreen(d.x, d.y); ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(DATA.items[d.id].icon, s.x, s.y); }
 
@@ -632,7 +690,7 @@ let panelMode = null, panelNpc = null;
 function closePanel() { panel.classList.add('hide'); panelMode = null; }
 $('panelX').addEventListener('click', closePanel);
 function openBag() { panelMode = 'bag'; renderPanel(); panel.classList.remove('hide'); }
-function openShop(n) { panelMode = 'shop'; panelNpc = n; renderPanel(); panel.classList.remove('hide'); }
+function openShop(n) { panelMode = n.quest ? 'talk' : 'shop'; panelNpc = n; renderPanel(); panel.classList.remove('hide'); }
 function openMap() { panelMode = 'map'; renderPanel(); panel.classList.remove('hide'); }
 const eqName = e => `${e.en ? '+' + e.en + ' ' : ''}${DATA.items[e.id].name}`;
 
@@ -645,6 +703,7 @@ function renderPanel() {
   };
   const h = t => { const d = document.createElement('h4'); d.textContent = t; body.appendChild(d); };
 
+  if (panelMode === 'talk') { renderTalk(body, row, h); return; }
   if (panelMode === 'map') {
     $('panelTitle').textContent = MAP.M.name;
     const c = document.createElement('canvas'), S = 3; c.width = MAP.M.w * S; c.height = MAP.M.h * S; c.className = 'minimap';
@@ -652,7 +711,7 @@ function renderPanel() {
     g.font = 'bold 13px sans-serif'; g.textAlign = 'center';
     const label = (t, x, y, col) => { g.fillStyle = '#000'; g.fillText(t, x * S + 1, y * S + 1); g.fillStyle = col; g.fillText(t, x * S, y * S); };
     MAP.zones.forEach(z => { if (!z.all) label(z.name, z.x + z.w / 2, z.y + z.h / 2, '#fff'); });
-    if (MAP.M.village) label('탐라 마을', MAP.M.village.x + MAP.M.village.w / 2, MAP.M.village.y + MAP.M.village.h / 2, '#ffd166');
+    if (MAP.M.village) label('탐라 마을', MAP.M.village.x + MAP.M.village.w / 2, MAP.M.village.y - 1, '#ffd166');
     MAP.portals.forEach(p => { g.fillStyle = '#e8d8a8'; g.fillRect(p.x * S - 4, p.y * S - 4, 8, 8); label(p.name, p.x, p.y - 3, '#e8d8a8'); });
     g.fillStyle = '#ff3b3b'; g.beginPath(); g.arc(P.x * S, P.y * S, 6, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
     body.appendChild(c);
@@ -661,7 +720,7 @@ function renderPanel() {
   if (panelMode === 'bag') {
     $('panelTitle').textContent = `가방 — ${DATA.classes[P.cls].name} Lv.${P.lv}`;
     const w = DATA.items[P.wpn.id];
-    h(`능력치  힘 ${P.str} · 민첩 ${P.dex} · 체력 ${P.con} · AC ${playerAC()}`);
+    h(`능력치  힘 ${P.str} · 민첩 ${P.dex} · 체력 ${P.con} · 지혜 ${P.wis} · 지능 ${P.int} · 매력 ${P.cha} · AC ${playerAC()}`);
     h('착용 장비');
     row(`${w.icon} ${eqName(P.wpn)} <small>(${w.dmg[0] + P.wpn.en}~${w.dmg[1] + P.wpn.en}${w.silver ? ', 은' : ''})</small>`, [['강화', () => enchant('wpn'), !P.inv.ench_wpn]]);
     row(`${DATA.items[P.arm.id].icon} ${eqName(P.arm)} <small>(AC ${DATA.items[P.arm.id].ac + P.arm.en})</small>`, [['강화', () => enchant('arm'), !P.inv.ench_arm]]);
@@ -701,15 +760,14 @@ function renderPanel() {
 cam = { x: P.x, y: P.y };
 { const s = { x: P.x, y: P.y }; enterMap(P.map, s.x, s.y); mobs = MAP.mobs;
   if (!walkable(P.x, P.y)) { const sp = DATA.maps.tamra.spawn; enterMap('tamra', sp.x, sp.y); mobs = MAP.mobs; } }
-let last = performance.now();
+let last = performance.now(), paused = true;
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (!panelMode) update(dt);
+  if (!panelMode && !paused) update(dt);
   render();
   requestAnimationFrame(loop);
 }
-updateHUD();
-log('탐라도에 오신 것을 환영합니다.', '#ffd166');
-log('🗺️ 버튼으로 지도를 볼 수 있어요.');
+updateHUD(); updateQuestHUD();
 requestAnimationFrame(loop);
+showTitle();
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

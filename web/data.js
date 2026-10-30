@@ -84,7 +84,7 @@ const DATA = {
       houses: [[45, 61], [54, 61], [45, 70], [54, 70]],
       fences: [[16, 50, 12, 18]],                        // 산채 목책
       zones: [
-        { name: '허수아비 수련장', x: 42, y: 73, w: 16, h: 5,  mobs: [['scarecrow', 6]] },
+        { name: '허수아비 수련장', x: 33, y: 62, w: 8, h: 9,  mobs: [['scarecrow', 6]] },
         { name: '마을 앞 들판',     x: 34, y: 42, w: 26, h: 16, mobs: [['rat', 10], ['boar', 6]] },
         { name: '북녘섬',           x: 26, y: 8,  w: 38, h: 18, mobs: [['dog', 8], ['wolf', 8], ['changgwi', 4]] },
         { name: '산적 산채',        x: 10, y: 46, w: 22, h: 26, mobs: [['bandit', 8], ['bandit_ar', 5], ['bandit_boss', 1]] },
@@ -95,7 +95,7 @@ const DATA = {
         { x: 63.5, y: 42.5, to: 'cave1', tx: 0, ty: 0, name: '탐라 동굴', kind: 'cave' },
         { x: 21.5, y: 73.5, name: '무너진 해저굴', kind: 'blocked', msg: '해저굴이 무너져 본토로 갈 수 없습니다.' },
       ],
-      npcs: ['shop', 'smith'],
+      npcs: ['guide', 'shop', 'smith'],
     },
     cave1: {
       name: '탐라 동굴 1층', w: 60, h: 60, type: 'cave', seed: 31, rooms: 13,
@@ -114,6 +114,7 @@ const DATA = {
   },
 
   npcs: {
+    guide: { name: '길잡이 복실', x: 51.5, y: 62.5, quest: true },
     shop:  { name: '주막 상인 순덕', x: 47, y: 64, sells: ['potion_s', 'potion_m', 'return_tal', 'ench_arm', 'ench_wpn'] },
     smith: { name: '대장장이 돌쇠', x: 53, y: 64, sells: ['hwando', 'leather', 'woldo', 'iron_armor'] },
   },
