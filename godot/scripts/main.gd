@@ -164,22 +164,28 @@ func _deco() -> void:
 		if k == "house" or k == "giwa":
 			x -= 0.5; y -= 0.5
 		var rot := 0.0 if k in ["house", "giwa", "fence", "wall_s"] else float(h % 628) / 100.0
-		if not groups.has(m): groups[m] = []
-		groups[m].append(Transform3D(Basis(Vector3.UP, rot), Vector3(x, 0, y)))
-	for m in groups:
-		var inst = _model(m)
-		if inst == null: continue
-		for part in _parts(inst):
+		# 16×16칸 구역별로 나눠야 화면 밖 구역은 그리지 않음
+		var key := "%s|%d|%d" % [m, int(x) / 16, int(y) / 16]
+		if not groups.has(key): groups[key] = []
+		groups[key].append(Transform3D(Basis(Vector3.UP, rot), Vector3(x, 0, y)))
+	var parts_of := {}
+	for key in groups:
+		var m: String = key.split("|")[0]
+		if not parts_of.has(m):
+			var inst = _model(m)
+			parts_of[m] = _parts(inst) if inst else []
+			if inst: inst.free()
+		for part in parts_of[m]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = part[0]
-			mm.instance_count = groups[m].size()
-			for i in groups[m].size():
-				mm.set_instance_transform(i, groups[m][i] * part[1])
+			mm.instance_count = groups[key].size()
+			for i in groups[key].size():
+				mm.set_instance_transform(i, groups[key][i] * part[1])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
+			mmi.visibility_range_end = 45.0
 			add_child(mmi)
-		inst.free()
 
 func _npcs() -> void:
 	for n in map.npcs:
