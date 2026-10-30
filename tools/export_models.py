@@ -51,7 +51,9 @@ def export(name, anim=False):
 ANIMS = [('idle', 1, 1, False), ('walk', 4, 5, True), ('attack', 4, 5, False), ('hit', 2, 4, False), ('death', 4, 6, False)]
 def person(name, look, anims=ANIMS):
     R.reset()
+    print('step: build', flush=True)
     rig, arm = R.person(look)
+    print('step: built', len(bpy.data.objects), 'objects', flush=True)
     arm.animation_data_create()
     for kind, nf, step, loop in anims:
         act = bpy.data.actions.new(kind); act.use_fake_user = True; arm.animation_data.action = act
@@ -61,6 +63,7 @@ def person(name, look, anims=ANIMS):
             for pb in arm.pose.bones:
                 pb.keyframe_insert('rotation_quaternion', frame=t); pb.keyframe_insert('location', frame=t)
             arm.keyframe_insert('location', frame=t); arm.keyframe_insert('rotation_euler', frame=t)
+    print('step: keyed', flush=True)
     MHH.clear_pose(arm); arm.animation_data.action = bpy.data.actions['idle']
     export(name, anim=True)
 
