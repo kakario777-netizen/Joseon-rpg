@@ -33,20 +33,6 @@ jobs:
           godot --headless --export-debug "Android" ../build/tamra.apk 2>&1 | grep -iE "error|fail|warn|export" | head -60 > ../godot_shots/export_log.txt || true; cat ../godot_shots/export_log.txt
           ls -la ../build
           test -f ../build/tamra.apk
-      - name: 화면 캡처 (확인용)
-        continue-on-error: true
-        run: |
-          apt-get update -qq > /dev/null && apt-get install -y -qq xvfb xauth libgl1-mesa-dri > /dev/null
-          cd godot
-          timeout 600 xvfb-run -a -s "-screen 0 540x1110x24" godot --rendering-method gl_compatibility --resolution 540x1110 -- --screenshot /tmp/shot.png > ../godot_shots/run_log.txt 2>&1 || true
-          grep -iE "error|script|warn" ../godot_shots/run_log.txt | head -60 > ../godot_shots/run_errors.txt || true
-          cp /tmp/shot*.png ../godot_shots/ 2>/dev/null; ls ../godot_shots
-      - name: 캡처 올리기
-        if: always()
-        continue-on-error: true
-        run: |
-          git config user.name "kakario777-netizen"; git config user.email "kakario777@gmail.com"
-          git add godot_shots && git commit -qm "고도 화면 캡처 [skip ci]" && git pull --rebase -q && git push || true
       - name: 릴리스
         uses: softprops/action-gh-release@v2
         continue-on-error: true
@@ -64,3 +50,17 @@ jobs:
           tag_name: godot-${{ github.run_number }}
           files: build/tamra.apk
           make_latest: true
+      - name: 화면 캡처 (확인용)
+        continue-on-error: true
+        run: |
+          apt-get update -qq > /dev/null && apt-get install -y -qq xvfb xauth libgl1-mesa-dri > /dev/null
+          cd godot
+          timeout 240 xvfb-run -a -s "-screen 0 540x1110x24" godot --rendering-method gl_compatibility --resolution 540x1110 -- --screenshot /tmp/shot.png > ../godot_shots/run_log.txt 2>&1 || true
+          grep -iE "error|script|warn" ../godot_shots/run_log.txt | head -60 > ../godot_shots/run_errors.txt || true
+          cp /tmp/shot*.png ../godot_shots/ 2>/dev/null; ls ../godot_shots
+      - name: 캡처 올리기
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "kakario777-netizen"; git config user.email "kakario777@gmail.com"
+          git add godot_shots && git commit -qm "고도 화면 캡처 [skip ci]" && git pull --rebase -q && git push || true
