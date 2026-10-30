@@ -1,18 +1,38 @@
 extends Node3D
-# 탐라도 — 고도 버전 (1회차: 지형 · 오브젝트 · 3D 무관 · 리니지식 터치 이동)
+# 탐라도 — 고도 버전 (리니지식 싱글 RPG)
+# 세계(지형·오브젝트·몬스터) · 규칙(전투·아이템·퀘스트) · 입력. 화면 UI는 ui.gd
 
-const STEP_TIME := 0.42            # 한 칸 걷는 시간 (리니지 템포)
+const STEP_TIME := 0.42            # 한 칸 걷는 시간
+const ATK_CD := 1.0                # 내 공격 간격
+const MOB_CD := 1.6                # 몬스터 공격 간격
 const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave"]
-const CAM_WIDTH := 10.0            # 화면 가로에 보이는 월드 폭
+const CAM_WIDTH := 10.0
+const ACTIVE_R := 16               # 몬스터 3D 모델을 띄우는 거리(칸)
+const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
+const T_WATER := 0
+const MOB_MODEL := {"rat": "m_rat", "boar": "m_boar", "dog": "m_dog", "wolf": "m_wolf", "changgwi": "m_tiger", "bandit": "m_bandit",
+	"bandit_ar": "m_bandit_ar", "bandit_boss": "m_bandit_boss", "dokkaebi": "m_dokkaebi", "spider": "m_spider", "spider_k": "m_spider_k",
+	"skeleton": "m_skeleton", "wonggwi": "m_wonggwi", "skel_knight": "m_skel_knight", "imugi": "m_imugi", "scarecrow": "scarecrow"}
 
+var G := {}                        # 게임 데이터 (아이템·몬스터·퀘스트…)
+var P := {}                        # 플레이어 (저장되는 값)
 var map := {}
 var W := 0
 var H := 0
 var tiles := PackedByteArray()
 var block := PackedByteArray()
 var astar := AStarGrid2D.new()
-
+var world: Node3D
+var ui
 var cam: Camera3D
+var sun: DirectionalLight3D
+var env: Environment
+var torch: OmniLight3D
+var terrain_mat: ShaderMaterial
+var ground_arr: Texture2DArray
+var noise_tex: ImageTexture
+
+# 주인공 상태 (저장 안 함)
 var hero: Node3D
 var hero_anim: AnimationPlayer
 var gx := 0
@@ -25,33 +45,111 @@ var dest := Vector2i(-1, -1)
 var holding := false
 var hold_pos := Vector2()
 var face := PI / 4
-var zone_label: Label
+var target = null
+var talk_to = null
+var cd := 0.0
+var atk_anim := 0.0
+var hurt := 0.0
+var dying := 0.0
+var regen := 0.0
+var save_t := 0.0
+var think_t := 0.0
+var active_t := 0.0
+var paused := true
+var shot_mode := false
+
+var mobs: Array = []
+var occ := {}                      # 칸 → 몬스터
+var drops: Array = []
+var npcs: Array = []
+var portals: Array = []
 var tap_mark: MeshInstance3D
 var tap_t := 0.0
-var shot_mode := false
-var sun: DirectionalLight3D
+var ring: MeshInstance3D
+var _models := {}
+var _ph_mats := {}
+var _serif: Font = preload("res://assets/fonts/serif.otf")
 
+class Mob:
+	var kind: String
+	var d: Dictionary
+	var zone: Dictionary
+	var gx := 0
+	var gy := 0
+	var from := Vector2i()
+	var t := 0.0
+	var dur := 0.5
+	var stepping := false
+	var node: Node3D
+	var anim: AnimationPlayer
+	var hp := 0
+	var alive := true
+	var dead := 0.0
+	var aggro := false
+	var cd := 0.0
+	var atk := 0.0
+	var wander := 0.0
+	var dir := 0.0
+	var label: Label3D
+
+# ======================================================================
 func _ready() -> void:
 	shot_mode = "--screenshot" in OS.get_cmdline_user_args()
-	map = JSON.parse_string(FileAccess.get_file_as_string("res://data/map_tamra.json"))
-	W = int(map.w); H = int(map.h)
-	tiles = PackedByteArray(map.tiles)
-	block = PackedByteArray(map.block)
-	_setup_astar()
+	G = JSON.parse_string(FileAccess.get_file_as_string("res://data/game_data.json"))
 	_env()
-	_terrain()
-	_deco()
-	_npcs()
-	_hero()
-	_camera()
-	_hud()
+	_build_ground_resources()
+	world = Node3D.new(); add_child(world)
+	cam = Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.size = CAM_WIDTH
+	cam.far = 200.0
+	add_child(cam)
+	_hero_node()
+	ui = load("res://scripts/ui.gd").new()
+	ui.main = self
+	add_child(ui)
+	_load_game()
+	if not shot_mode: enter_map(P.map, Vector2(P.x, P.y))
 	if shot_mode:
 		_screenshot()
+	else:
+		ui.show_title()
+
+# ---------------- 저장 ----------------
+func new_player(name := "", cls := "mugwan", stats := {}) -> Dictionary:
+	var C: Dictionary = G.classes.mugwan
+	var sp: Dictionary = {"x": 128.5, "y": 169.5}
+	var p := {"name": name, "cls": cls, "map": "tamra", "x": sp.x, "y": sp.y, "lv": 1, "exp": 0,
+		"hp": C.hp, "mhp": C.hp, "mp": C.mp, "mmp": C.mp, "str": C.str, "dex": C.dex, "con": C.con, "wis": 9, "int": 8, "cha": 12,
+		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2}, "wpn": {"id": "wood_sword", "en": 0}, "arm": {"id": "cloth_armor", "en": 0},
+		"bag": [], "qdone": [], "qid": "", "qcnt": 0}
+	for k in stats: p[k] = stats[k]
+	if stats.has("con"):
+		p.mhp = int(C.hp) + int(stats.con) - 14; p.hp = p.mhp
+		p.mmp = int(C.mp) + int((int(stats.wis) - 9) / 3); p.mp = p.mmp
+	return p
+
+func _load_game() -> void:
+	P = new_player()
+	if FileAccess.file_exists("user://save.json"):
+		var s = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+		if s is Dictionary:
+			for k in s: P[k] = s[k]
+
+func save() -> void:
+	if P.name == "": return
+	P.x = gx + 0.5; P.y = gy + 0.5
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(P))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST: save()
 
 # ---------------- 환경 · 빛 ----------------
 func _env() -> void:
 	var we := WorldEnvironment.new()
-	var env := Environment.new()
+	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.09, 0.2, 0.32)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -69,19 +167,23 @@ func _env() -> void:
 	sun = DirectionalLight3D.new()
 	sun.light_energy = 1.5
 	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.shadow_enabled = not shot_mode   # 빌드 서버(그래픽카드 없음) 확인용 캡처에선 그림자 끔
+	sun.shadow_enabled = not shot_mode
 	sun.shadow_blur = 1.5
 	sun.directional_shadow_max_distance = 45.0
 	add_child(sun)
-	sun.basis = Basis.looking_at(Vector3(1.0, -1.6, 0.25).normalized(), Vector3.UP)   # 화면 왼쪽 위에서 비춤
+	sun.basis = Basis.looking_at(Vector3(1.0, -1.6, 0.25).normalized(), Vector3.UP)
 	var rim := DirectionalLight3D.new()
 	rim.light_energy = 0.45
 	rim.light_color = Color(0.75, 0.85, 1.0)
 	add_child(rim)
 	rim.basis = Basis.looking_at(Vector3(-0.8, -0.6, -1.0).normalized(), Vector3.UP)
+	torch = OmniLight3D.new()
+	torch.light_color = Color(1.0, 0.75, 0.45)
+	torch.omni_range = 9.0
+	torch.light_energy = 0.0
+	add_child(torch)
 
-# ---------------- 지형 ----------------
-func _terrain() -> void:
+func _build_ground_resources() -> void:
 	var imgs: Array[Image] = []
 	for n in TEX_ORDER:
 		var im: Image = (load("res://data/tex/%s.png" % n) as Texture2D).get_image()
@@ -90,10 +192,8 @@ func _terrain() -> void:
 		if im.get_width() != 512: im.resize(512, 512)
 		im.generate_mipmaps()
 		imgs.append(im)
-	var arr := Texture2DArray.new()
-	arr.create_from_images(imgs)
-	var tmap := ImageTexture.create_from_image(Image.create_from_data(W, H, false, Image.FORMAT_R8, tiles))
-	# 경계 비틀기용 노이즈
+	ground_arr = Texture2DArray.new()
+	ground_arr.create_from_images(imgs)
 	var n1 := FastNoiseLite.new(); n1.frequency = 0.03; n1.seed = 3
 	var n2 := FastNoiseLite.new(); n2.frequency = 0.03; n2.seed = 9
 	var n3 := FastNoiseLite.new(); n3.frequency = 0.02; n3.seed = 21
@@ -102,23 +202,55 @@ func _terrain() -> void:
 	for y in 256:
 		for x in 256:
 			nimg.set_pixel(x, y, Color(a.get_pixel(x, y).r, b.get_pixel(x, y).r, c.get_pixel(x, y).r))
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/terrain.gdshader")
-	mat.set_shader_parameter("tilemap", tmap)
-	mat.set_shader_parameter("noise_tex", ImageTexture.create_from_image(nimg))
-	mat.set_shader_parameter("ground", arr)
-	mat.set_shader_parameter("map_size", Vector2(W, H))
+	noise_tex = ImageTexture.create_from_image(nimg)
+
+# ======================================================================
+# 맵 들어가기
+func enter_map(id: String, pos: Vector2) -> void:
+	for ch in world.get_children(): ch.queue_free()
+	mobs.clear(); occ.clear(); drops.clear(); npcs.clear(); portals.clear()
+	target = null; talk_to = null; dest = Vector2i(-1, -1); path = []
+	map = JSON.parse_string(FileAccess.get_file_as_string("res://data/map_%s.json" % id))
+	P.map = id
+	W = int(map.w); H = int(map.h)
+	tiles = PackedByteArray(map.tiles)
+	block = PackedByteArray(map.block)
+	_terrain()
+	_deco()
+	_npcs()
+	_portals()
+	_setup_astar()
+	_spawn_mobs()
+	gx = int(floor(pos.x)); gy = int(floor(pos.y))
+	if not walkable(gx, gy):
+		var f := _nearest_free(Vector2i(gx, gy))
+		if f.x >= 0: gx = f.x; gy = f.y
+	stepping = false
+	_place_hero(Vector2(gx + 0.5, gy + 0.5))
+	var cave: bool = map.type == "cave"
+	sun.light_energy = 0.35 if cave else 1.5
+	env.ambient_light_energy = 0.25 if cave else 0.6
+	env.background_color = Color(0.02, 0.015, 0.01) if cave else Color(0.09, 0.2, 0.32)
+	torch.light_energy = 2.2 if cave else 0.0
+	_follow()
+
+func _terrain() -> void:
+	terrain_mat = ShaderMaterial.new()
+	terrain_mat.shader = load("res://scripts/terrain.gdshader")
+	terrain_mat.set_shader_parameter("tilemap", ImageTexture.create_from_image(Image.create_from_data(W, H, false, Image.FORMAT_R8, tiles)))
+	terrain_mat.set_shader_parameter("noise_tex", noise_tex)
+	terrain_mat.set_shader_parameter("ground", ground_arr)
+	terrain_mat.set_shader_parameter("map_size", Vector2(W, H))
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(W + 40, H + 40)
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
-	mi.material_override = mat
+	mi.material_override = terrain_mat
 	mi.position = Vector3(W / 2.0, 0, H / 2.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	world.add_child(mi)
 
-# ---------------- 오브젝트 (같은 모델은 MultiMesh로 한꺼번에) ----------------
-var _ph_mats := {}
+# ---------------- 모델 불러오기 ----------------
 func _ph_material(tex: String) -> Material:
 	if _ph_mats.has(tex): return _ph_mats[tex]
 	var m := StandardMaterial3D.new()
@@ -145,26 +277,32 @@ func _parts(scene: Node, xf := Transform3D()) -> Array:
 		out += _parts(ch, t)
 	return out
 
-func _model(name: String) -> Node:
+func model(name: String) -> Node3D:
 	var p := "res://assets/models/%s.glb" % name
-	if not ResourceLoader.exists(p): return null
-	return (load(p) as PackedScene).instantiate()
+	if not _models.has(name):
+		_models[name] = load(p) if ResourceLoader.exists(p) else null
+	if _models[name] == null: return null
+	var n: Node3D = (_models[name] as PackedScene).instantiate()
+	_parts(n)   # ph_ 재질 바꿔 끼우기
+	return n
 
 func _deco() -> void:
 	var KIND := {"house": "choga", "giwa": "giwa", "tree": ["tree1", "tree2"], "pine": "tree2", "rock": ["rock1", "rock2"],
 		"fence": "fence", "wall_s": "stonewall", "shrub": "shrub1", "fern": "fern", "barrels": "barrels", "crate": "crate", "lantern": "lantern"}
 	var groups := {}
+	var walls: Array = []
 	for d in map.deco:
 		var k: String = d[0]
+		var x: float = d[1]; var y: float = d[2]
+		if k == "wall":
+			walls.append(Vector3(x, 0, y)); continue
 		if not KIND.has(k): continue
 		var m = KIND[k]
 		var h := hash(str(d[1]) + "," + str(d[2]))
 		if m is Array: m = m[h % m.size()]
-		var x: float = d[1]; var y: float = d[2]
 		if k == "house" or k == "giwa":
 			x -= 0.5; y -= 0.5
 		var rot := 0.0 if k in ["house", "giwa", "fence", "wall_s"] else float(h % 628) / 100.0
-		# 16×16칸 구역별로 나눠야 화면 밖 구역은 그리지 않음
 		var key := "%s|%d|%d" % [m, int(x) / 16, int(y) / 16]
 		if not groups.has(key): groups[key] = []
 		groups[key].append(Transform3D(Basis(Vector3.UP, rot), Vector3(x, 0, y)))
@@ -172,91 +310,84 @@ func _deco() -> void:
 	for key in groups:
 		var m: String = key.split("|")[0]
 		if not parts_of.has(m):
-			var inst = _model(m)
+			var inst = model(m)
 			parts_of[m] = _parts(inst) if inst else []
 			if inst: inst.free()
 		for part in parts_of[m]:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = part[0]
-			mm.instance_count = groups[key].size()
-			for i in groups[key].size():
-				mm.set_instance_transform(i, groups[key][i] * part[1])
-			var mmi := MultiMeshInstance3D.new()
-			mmi.multimesh = mm
-			mmi.visibility_range_end = 95.0   # 카메라가 60 떨어져 있어서 그보다 넉넉히
-			add_child(mmi)
+			_multimesh(part[0], groups[key], part[1])
+	if walls.size():   # 동굴 벽
+		var bm := BoxMesh.new(); bm.size = Vector3(1.0, 1.8, 1.0)
+		bm.material = _ph_material("rock_ground")
+		var xs: Array = []
+		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.9, 0)))
+		_multimesh(bm, xs, Transform3D())
+
+func _multimesh(mesh: Mesh, xs: Array, local: Transform3D) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i] * local)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.visibility_range_end = 95.0
+	world.add_child(mmi)
+
+func _label(text: String, col: Color, h: float, size := 64) -> Label3D:
+	var lb := Label3D.new()
+	lb.text = text
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.no_depth_test = true
+	lb.font_size = size
+	lb.outline_size = 10
+	lb.modulate = col
+	lb.position = Vector3(0, h, 0)
+	lb.pixel_size = 0.005
+	lb.font = _serif
+	return lb
 
 func _npcs() -> void:
 	for n in map.npcs:
-		var inst = _model("npc_" + str(n.id))
-		if inst == null: continue
-		add_child(inst)
-		inst.position = Vector3(n.x, 0, n.y)
-		inst.rotation.y = -PI / 4
-		var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
+		var node = model("npc_" + str(n.id))
+		if node == null: node = Node3D.new()
+		world.add_child(node)
+		node.position = Vector3(n.x, 0, n.y)
+		node.rotation.y = -PI / 4
+		var ap: AnimationPlayer = node.find_child("AnimationPlayer", true, false)
 		if ap and ap.has_animation("idle"): ap.play("idle")
-		var lb := Label3D.new()
-		lb.text = n.name
-		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		lb.no_depth_test = true
-		lb.font_size = 64
-		lb.outline_size = 8
-		lb.modulate = Color(0.6, 1, 0.95)
-		lb.position = Vector3(0, 2.0, 0)
-		lb.pixel_size = 0.005
-		inst.add_child(lb)
+		node.add_child(_label(n.name, Color(0.6, 1, 0.95), 2.0))
+		var mark := _label("!", Color(1, 0.82, 0.4), 2.45, 110)
+		mark.visible = false
+		node.add_child(mark)
+		npcs.append({"id": n.id, "name": n.name, "gx": int(floor(n.x)), "gy": int(floor(n.y)), "quest": n.quest, "sells": n.sells, "node": node, "mark": mark})
 
-# ---------------- 주인공 ----------------
-func _hero() -> void:
-	var sp: Dictionary = map.spawn
-	gx = int(floor(sp.x)); gy = int(floor(sp.y))
-	hero = _model("hero") as Node3D
-	if hero == null:   # 모델이 아직 없으면 임시 기둥
-		hero = MeshInstance3D.new()
-		var cm := CapsuleMesh.new(); cm.height = 1.6; cm.radius = 0.25
-		(hero as MeshInstance3D).mesh = cm
-	add_child(hero)
-	hero_anim = hero.find_child("AnimationPlayer", true, false)
-	if hero_anim:
-		if hero_anim.has_animation("walk"): hero_anim.get_animation("walk").loop_mode = Animation.LOOP_LINEAR
-		_play("idle")
-	_place_hero(Vector2(gx + 0.5, gy + 0.5))
-	tap_mark = MeshInstance3D.new()
-	var tm := TorusMesh.new(); tm.inner_radius = 0.38; tm.outer_radius = 0.46; tm.rings = 24
-	tap_mark.mesh = tm
-	var tmm := StandardMaterial3D.new(); tmm.albedo_color = Color(1, 0.88, 0.45); tmm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	tmm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tap_mark.material_override = tmm
-	tap_mark.visible = false
-	add_child(tap_mark)
-
-func _play(a: String) -> void:
-	if hero_anim and hero_anim.has_animation(a) and hero_anim.current_animation != a:
-		hero_anim.play(a, 0.12)
-
-func _place_hero(p: Vector2) -> void:
-	hero.position = Vector3(p.x, 0, p.y)
-	hero.rotation.y = -face
-
-# ---------------- 카메라 (리니지 각도 직교) ----------------
-func _camera() -> void:
-	cam = Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.size = CAM_WIDTH
-	cam.near = 0.1
-	cam.far = 200.0
-	add_child(cam)
-	_follow()
-
-func _follow() -> void:
-	var t := hero.position
-	cam.position = t + Vector3(1, 0.8165, 1).normalized() * 60.0
-	cam.look_at(t, Vector3.UP)
+func _portals() -> void:
+	for p in map.portals:
+		var root := Node3D.new()
+		root.position = Vector3(p.x, 0, p.y)
+		world.add_child(root)
+		var mi := MeshInstance3D.new()
+		if p.kind == "cave" or p.kind == "blocked":
+			var sm := SphereMesh.new(); sm.radius = 1.1; sm.height = 1.6; sm.is_hemisphere = true
+			mi.mesh = sm; mi.scale = Vector3(1, 1.2, 0.7)
+			var m := StandardMaterial3D.new(); m.albedo_color = Color(0.08, 0.06, 0.05); mi.material_override = m
+			mi.position = Vector3(-0.4, 0, -0.4)
+		else:
+			var tm := TorusMesh.new(); tm.inner_radius = 0.45; tm.outer_radius = 0.6
+			mi.mesh = tm
+			var m := StandardMaterial3D.new()
+			m.albedo_color = Color(0.6, 0.4, 1.0) if p.kind == "down" else Color(1.0, 0.85, 0.5)
+			m.emission_enabled = true; m.emission = m.albedo_color; m.emission_energy_multiplier = 1.5
+			mi.material_override = m
+			mi.position.y = 0.05
+		root.add_child(mi)
+		root.add_child(_label(p.name, Color(0.95, 0.88, 0.65), 1.8))
+		portals.append({"gx": int(floor(p.x)), "gy": int(floor(p.y)), "data": p})
 
 # ---------------- 칸 · 길찾기 ----------------
 func _setup_astar() -> void:
+	astar = AStarGrid2D.new()
 	astar.region = Rect2i(0, 0, W, H)
 	astar.cell_size = Vector2(1, 1)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -266,28 +397,379 @@ func _setup_astar() -> void:
 	for y in H:
 		for x in W:
 			if block[y * W + x]: astar.set_point_solid(Vector2i(x, y), true)
-	for n in map.npcs:
-		astar.set_point_solid(Vector2i(int(floor(n.x)), int(floor(n.y))), true)
+	for n in npcs:
+		block[n.gy * W + n.gx] = 1
+		astar.set_point_solid(Vector2i(n.gx, n.gy), true)
 
 func walkable(x: int, y: int) -> bool:
 	return x >= 0 and y >= 0 and x < W and y < H and block[y * W + x] == 0
 
+func in_village(x: int, y: int) -> bool:
+	var v = map.village
+	return v != null and x >= v.x and x < v.x + v.w and y >= v.y and y < v.y + v.h
+
 func _nearest_free(t: Vector2i) -> Vector2i:
 	if walkable(t.x, t.y): return t
-	for r in range(1, 4):
+	for r in range(1, 5):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				if walkable(t.x + dx, t.y + dy): return Vector2i(t.x + dx, t.y + dy)
 	return Vector2i(-1, -1)
 
-# ---------------- 입력: 터치 이동 ----------------
+func cheb(ax: int, ay: int, bx: int, by: int) -> int:
+	return maxi(absi(ax - bx), absi(ay - by))
+
+func can_step(fx: int, fy: int, dx: int, dy: int, self_mob = null) -> bool:
+	var nx := fx + dx; var ny := fy + dy
+	if not walkable(nx, ny): return false
+	if dx != 0 and dy != 0 and (not walkable(fx + dx, fy) or not walkable(fx, fy + dy)): return false
+	if self_mob != null and nx == gx and ny == gy: return false
+	var o = occ.get(Vector2i(nx, ny))
+	return o == null or o == self_mob
+
+# ======================================================================
+# 몬스터
+func _rand_in_zone(z: Dictionary) -> Vector2i:
+	for i in 80:
+		var x := int(z.x + randf() * z.w); var y := int(z.y + randf() * z.h)
+		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)):
+			var av = z.get("avoid")
+			if av != null and x >= av.x and x < av.x + av.w and y >= av.y and y < av.y + av.h: continue
+			return Vector2i(x, y)
+	return Vector2i(int(z.x + z.w / 2), int(z.y + z.h / 2))
+
+func _spawn_mobs() -> void:
+	for z in map.zones:
+		for pair in z.mobs:
+			for i in int(pair[1]):
+				var m := Mob.new()
+				m.kind = pair[0]; m.d = G.monsters[m.kind]; m.zone = z
+				_respawn(m)
+				mobs.append(m)
+
+func _respawn(m: Mob) -> void:
+	var p := _rand_in_zone(m.zone)
+	m.gx = p.x; m.gy = p.y; m.hp = int(m.d.hp); m.alive = true; m.aggro = false; m.stepping = false
+	m.wander = randf() * 3.0; m.dir = randf() * TAU
+	occ[p] = m
+	if m.node: _place_mob(m, Vector2(m.gx + 0.5, m.gy + 0.5)); m.node.visible = true
+
+func _mob_node(m: Mob) -> void:
+	var n = model(MOB_MODEL.get(m.kind, ""))
+	if n == null:
+		var mi := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = 0.25; cm.height = 1.0; mi.mesh = cm
+		var mt := StandardMaterial3D.new(); mt.albedo_color = Color(m.d.color); mi.material_override = mt; mi.position.y = 0.5
+		n = Node3D.new(); n.add_child(mi)
+	m.node = n
+	world.add_child(n)
+	m.anim = n.find_child("AnimationPlayer", true, false)
+	if m.anim:
+		for a in ["walk", "idle"]:
+			if m.anim.has_animation(a): m.anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+		if m.anim.has_animation("idle"): m.anim.play("idle")
+	var h := 2.0 if m.d.size >= 0.9 else 1.0
+	if m.d.get("boss", false): h = 3.0
+	m.label = _label(m.d.name, Color(1, 0.82, 0.4) if m.d.get("boss", false) else Color.WHITE, h, 52)
+	m.label.visible = m.d.get("boss", false)
+	n.add_child(m.label)
+	_place_mob(m, Vector2(m.gx + 0.5, m.gy + 0.5))
+
+func _place_mob(m: Mob, p: Vector2) -> void:
+	m.node.position = Vector3(p.x, 0, p.y)
+	m.node.rotation.y = -m.dir
+
+func _mob_play(m: Mob, a: String) -> void:
+	if m.anim and m.anim.has_animation(a) and m.anim.current_animation != a: m.anim.play(a, 0.1)
+
+func _update_active() -> void:
+	for m in mobs:
+		var near: bool = cheb(m.gx, m.gy, gx, gy) <= ACTIVE_R
+		if near and m.node == null: _mob_node(m)
+		elif not near and m.node != null and cheb(m.gx, m.gy, gx, gy) > ACTIVE_R + 4:
+			m.node.queue_free(); m.node = null; m.anim = null; m.label = null
+		if m.node: m.node.visible = m.alive
+
+func _mob_think(m: Mob) -> void:
+	if m.stepping or m.d.get("passive", false) or dying > 0: return
+	var d := cheb(m.gx, m.gy, gx, gy)
+	var spd: float = 0.8 / max(0.3, float(m.d.speed))
+	if m.d.get("aggr", false) and d <= 4 and not in_village(gx, gy): m.aggro = true
+	if m.aggro and (d > 12 or in_village(gx, gy)): m.aggro = false
+	if m.aggro:
+		var reach := int(m.d.get("range", 1))
+		if d <= reach:
+			if m.cd <= 0 and not stepping: _mob_attack(m)
+			return
+		var best := Vector2i(); var bs := 1e9
+		for dv in DIRS:
+			if not can_step(m.gx, m.gy, dv.x, dv.y, m): continue
+			var s := cheb(m.gx + dv.x, m.gy + dv.y, gx, gy) + Vector2(m.gx + dv.x - gx, m.gy + dv.y - gy).length() * 0.01
+			if s < bs: bs = s; best = dv
+		if bs < d + 0.5: _mob_step(m, best, spd)
+	else:
+		m.wander -= 1.0
+		if m.wander <= 0:
+			m.wander = 1.0 + randf() * 3.0
+			var dv: Vector2i = DIRS[randi() % 8]
+			var z: Dictionary = m.zone
+			var nx := m.gx + dv.x; var ny := m.gy + dv.y
+			if nx >= z.x and ny >= z.y and nx < z.x + z.w and ny < z.y + z.h and not in_village(nx, ny) and can_step(m.gx, m.gy, dv.x, dv.y, m):
+				_mob_step(m, dv, spd * 1.6)
+
+func _mob_step(m: Mob, dv: Vector2i, dur: float) -> void:
+	occ.erase(Vector2i(m.gx, m.gy))
+	m.from = Vector2i(m.gx, m.gy); m.gx += dv.x; m.gy += dv.y; m.t = 0.0; m.dur = dur; m.stepping = true
+	m.dir = atan2(dv.y, dv.x)
+	occ[Vector2i(m.gx, m.gy)] = m
+
+func _mob_attack(m: Mob) -> void:
+	m.cd = MOB_CD; m.atk = 0.5; m.dir = atan2(gy - m.gy, gx - m.gx)
+	_mob_play(m, "attack")
+	var chance: float = clamp(0.3 + m.d.lv * 0.04 + player_ac() * 0.035 - P.lv * 0.01, 0.08, 0.95)
+	if randf() > chance:
+		float_text(hero.position, "MISS", Color(0.6, 0.8, 1)); return
+	var dmg := randi_range(int(m.d.dmg[0]), int(m.d.dmg[1]))
+	P.hp -= dmg; hurt = 0.3
+	float_text(hero.position, "-%d" % dmg, Color(1, 0.42, 0.42))
+	if P.hp <= 0 and dying <= 0:
+		dying = 1.8; target = null; dest = Vector2i(-1, -1)
+		ui.msg("쓰러졌습니다...", Color(1, 0.42, 0.42))
+	ui.update_hud()
+
+# ======================================================================
+# 전투 · 성장
+func player_ac() -> int:
+	return 10 - int(G.items[P.arm.id].ac) - int(P.arm.en)
+
+func need_exp() -> int:
+	var t: Array = G.expTable
+	return int(t[P.lv]) if P.lv < t.size() else 999999999
+
+func _player_attack(m: Mob) -> void:
+	cd = ATK_CD; atk_anim = 0.6; face = atan2(m.gy - gy, m.gx - gx)
+	_play("attack", true)
+	var chance: float = clamp(0.4 + P.lv * 0.02 + (P.dex - 10) * 0.02 + m.d.ac * 0.035 - m.d.lv * 0.025 + P.wpn.en * 0.02, 0.15, 0.95)
+	if randf() > chance:
+		float_text(m.node.position if m.node else hero.position, "MISS", Color(0.8, 0.8, 0.8)); return
+	var w: Dictionary = G.items[P.wpn.id]
+	var dmg := randi_range(int(w.dmg[0]), int(w.dmg[1])) + int(P.wpn.en) + int((P.str - 12) / 2)
+	if w.get("silver", false) and m.d.get("undead", false): dmg += randi_range(1, 20)
+	dmg = max(1, dmg)
+	m.hp -= dmg
+	if not m.d.get("passive", false): m.aggro = true
+	if m.node:
+		float_text(m.node.position, str(dmg), Color.WHITE)
+		_mob_play(m, "hit")
+	if m.hp <= 0: _kill(m)
+
+func _kill(m: Mob) -> void:
+	m.alive = false; m.dead = float(m.d.get("respawn", 20))
+	occ.erase(Vector2i(m.gx, m.gy))
+	if target == m: target = null
+	if m.node and m.anim and m.anim.has_animation("death"):
+		_mob_play(m, "death")
+		var n := m.node
+		get_tree().create_timer(1.2).timeout.connect(func(): if is_instance_valid(n) and not m.alive: n.visible = false)
+	elif m.node: m.node.visible = false
+	gain_exp(int(m.d.exp))
+	for dr in m.d.drops:
+		if randf() < float(dr[1]):
+			var n := 1
+			if dr.size() > 2: n = randi_range(int(dr[2][0]), int(dr[2][1]))
+			var dv: Vector2i = ([Vector2i.ZERO] + DIRS)[randi() % 9]
+			var p := Vector2i(m.gx, m.gy) + dv
+			if not walkable(p.x, p.y): p = Vector2i(m.gx, m.gy)
+			_add_drop(dr[0], n, p)
+	if m.d.get("boss", false): ui.msg("%s을(를) 쓰러뜨렸습니다!" % m.d.name, Color(1, 0.82, 0.4))
+	quest_progress(m.kind)
+
+func gain_exp(n: int) -> void:
+	P.exp += n
+	var C: Dictionary = G.classes.mugwan
+	while P.exp >= need_exp():
+		P.exp -= need_exp(); P.lv += 1
+		var hp := randi_range(int(C.hpLv[0]), int(C.hpLv[1])) + int((P.con - 12) / 2)
+		var mp := randi_range(int(C.mpLv[0]), int(C.mpLv[1]))
+		P.mhp += hp; P.mmp += mp; P.hp = min(P.mhp, P.hp + hp); P.mp = min(P.mmp, P.mp + mp)
+		ui.msg("레벨 %d 달성! 최대 체력 +%d" % [P.lv, hp], Color(1, 0.82, 0.4))
+		float_text(hero.position, "LEVEL UP", Color(1, 0.82, 0.4))
+		if P.lv % 5 == 0:
+			P.str += 1; ui.msg("힘이 1 올랐습니다.", Color(1, 0.82, 0.4))
+	ui.update_hud(); ui.update_quest()
+
+func _player_die() -> void:
+	dying = 0.0
+	if P.lv >= 10:
+		var lose := int(need_exp() * 0.05); P.exp = max(0, P.exp - lose)
+		ui.msg("경험치 %d 손실" % lose, Color(1, 0.42, 0.42))
+	P.hp = int(ceil(P.mhp * 0.5))
+	ui.msg("마을에서 깨어납니다.", Color(1, 0.42, 0.42))
+	go_home(); save()
+
+func go_home() -> void:
+	enter_map("tamra", Vector2(128.5, 169.5))
+	ui.update_hud()
+
+# ---------------- 드롭 ----------------
+func _add_drop(id: String, n: int, p: Vector2i) -> void:
+	var it: Dictionary = G.items[id]
+	var mi := MeshInstance3D.new()
+	var m := StandardMaterial3D.new()
+	match it.type:
+		"gold":
+			var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.12; cm.height = 0.08; mi.mesh = cm
+			m.albedo_color = Color(0.95, 0.75, 0.25); m.metallic = 0.9; m.roughness = 0.3
+		"potion":
+			var sm := SphereMesh.new(); sm.radius = 0.1; sm.height = 0.24; mi.mesh = sm
+			m.albedo_color = Color(0.85, 0.15, 0.15); m.emission_enabled = true; m.emission = Color(0.5, 0.05, 0.05)
+		"weapon", "armor":
+			var bm := BoxMesh.new(); bm.size = Vector3(0.5, 0.06, 0.12); mi.mesh = bm
+			m.albedo_color = Color(0.75, 0.78, 0.82); m.metallic = 0.8; m.roughness = 0.3
+		_:
+			var bm := BoxMesh.new(); bm.size = Vector3(0.22, 0.04, 0.3); mi.mesh = bm
+			m.albedo_color = Color(0.92, 0.86, 0.7); m.emission_enabled = true; m.emission = Color(0.3, 0.25, 0.1)
+	mi.material_override = m
+	mi.position = Vector3(p.x + 0.5 + randf_range(-0.15, 0.15), 0.06, p.y + 0.5 + randf_range(-0.15, 0.15))
+	world.add_child(mi)
+	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": mi, "t": 60.0})
+
+func _pickup() -> void:
+	for i in range(drops.size() - 1, -1, -1):
+		var d: Dictionary = drops[i]
+		if cheb(d.gx, d.gy, gx, gy) > (1 if target == null else 0): continue
+		var it: Dictionary = G.items[d.id]
+		if it.type == "gold":
+			P.gold += d.n; ui.msg("엽전 %d닢 획득" % d.n, Color(1, 0.82, 0.4))
+		elif it.type in ["weapon", "armor"]:
+			P.bag.append({"id": d.id, "en": 0}); ui.msg("%s 획득!" % it.name, Color(0.4, 0.8, 1))
+		else:
+			P.inv[d.id] = int(P.inv.get(d.id, 0)) + d.n; ui.msg("%s 획득" % it.name, Color(0.8, 1, 0.93))
+		d.node.queue_free(); drops.remove_at(i)
+		ui.update_hud()
+
+# ---------------- 아이템 ----------------
+func use_potion() -> void:
+	var id := ""
+	if P.inv.has("potion_m") and P.hp < P.mhp * 0.4: id = "potion_m"
+	elif P.inv.has("potion_s"): id = "potion_s"
+	elif P.inv.has("potion_m"): id = "potion_m"
+	if id == "": ui.msg("회복탕이 없습니다."); return
+	if P.hp >= P.mhp: return
+	P.inv[id] = int(P.inv[id]) - 1
+	if P.inv[id] <= 0: P.inv.erase(id)
+	var h := int(G.items[id].heal)
+	P.hp = min(P.mhp, P.hp + h)
+	float_text(hero.position, "+%d" % h, Color(0.48, 0.96, 0.6))
+	ui.update_hud()
+
+func use_return() -> void:
+	if not P.inv.has("return_tal"): ui.msg("귀환 부적이 없습니다."); return
+	P.inv.return_tal = int(P.inv.return_tal) - 1
+	if P.inv.return_tal <= 0: P.inv.erase("return_tal")
+	go_home(); ui.msg("귀환 부적을 태워 마을로 돌아왔습니다."); save()
+
+func enchant(slot: String) -> void:
+	var key := "ench_wpn" if slot == "wpn" else "ench_arm"
+	if not P.inv.has(key): ui.msg("%s이 없습니다." % G.items[key].name); return
+	P.inv[key] = int(P.inv[key]) - 1
+	if P.inv[key] <= 0: P.inv.erase(key)
+	var eq: Dictionary = P[slot]; var it: Dictionary = G.items[eq.id]
+	var nm := "+%d %s" % [eq.en, it.name]
+	if eq.en < it.safe or randf() < max(0.1, 0.34 - (eq.en - it.safe) * 0.06):
+		eq.en += 1; ui.msg("%s이(가) 한 순간 파랗게 빛납니다. (+%d)" % [nm, eq.en], Color(0.4, 0.8, 1))
+	else:
+		ui.msg("%s이(가) 강렬하게 빛나더니 증발했습니다." % nm, Color(1, 0.42, 0.42))
+		P[slot] = {"id": "wood_sword" if slot == "wpn" else "cloth_armor", "en": 0}
+	ui.update_hud(); save()
+
+# ---------------- 퀘스트 ----------------
+func quest_now():
+	for q in G.quests:
+		if not (q.id in P.qdone): return q
+	return null
+
+func quest_ready(q) -> bool:
+	if P.qid != q.id: return false
+	if q.goal.has("level"): return P.lv >= q.goal.level
+	return P.qcnt >= q.goal.n
+
+func quest_progress(kind: String) -> void:
+	var q = quest_now()
+	if q == null or P.qid != q.id or not q.goal.has("kind") or q.goal.kind != kind: return
+	P.qcnt += 1
+	if P.qcnt == int(q.goal.n): ui.msg("[%s] 완료! 길잡이 복실에게 돌아가세요." % q.hud, Color(0.6, 1, 0.93))
+	ui.update_quest()
+
+# ======================================================================
+# 주인공
+func _hero_node() -> void:
+	hero = model("hero")
+	if hero == null:
+		hero = MeshInstance3D.new()
+		var cm := CapsuleMesh.new(); cm.height = 1.6; cm.radius = 0.25
+		(hero as MeshInstance3D).mesh = cm
+	add_child(hero)
+	hero_anim = hero.find_child("AnimationPlayer", true, false)
+	if hero_anim and hero_anim.has_animation("walk"): hero_anim.get_animation("walk").loop_mode = Animation.LOOP_LINEAR
+	tap_mark = MeshInstance3D.new()
+	var tm := TorusMesh.new(); tm.inner_radius = 0.38; tm.outer_radius = 0.46; tm.rings = 24
+	tap_mark.mesh = tm
+	var tmm := StandardMaterial3D.new(); tmm.albedo_color = Color(1, 0.88, 0.45); tmm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tmm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tap_mark.material_override = tmm
+	tap_mark.visible = false
+	add_child(tap_mark)
+	ring = MeshInstance3D.new()
+	var rt := TorusMesh.new(); rt.inner_radius = 0.5; rt.outer_radius = 0.58; rt.rings = 32
+	ring.mesh = rt
+	var rm := StandardMaterial3D.new(); rm.albedo_color = Color(1, 0.82, 0.4); rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = rm
+	ring.visible = false
+	add_child(ring)
+
+func _play(a: String, restart := false) -> void:
+	if hero_anim == null or not hero_anim.has_animation(a): return
+	if restart or hero_anim.current_animation != a: hero_anim.play(a, 0.1)
+
+func _place_hero(p: Vector2) -> void:
+	hero.position = Vector3(p.x, 0, p.y)
+	hero.rotation.y = -face
+
+func _follow() -> void:
+	var t := hero.position
+	cam.position = t + Vector3(1, 0.8165, 1).normalized() * 60.0
+	cam.look_at(t, Vector3.UP)
+	torch.position = t + Vector3(0, 2.5, 0)
+
+# ---------------- 입력 ----------------
 func _unhandled_input(e: InputEvent) -> void:
+	if paused: return
 	if e is InputEventScreenTouch:
-		holding = e.pressed
+		holding = e.pressed and _ground_touch
 		hold_pos = e.position
-		if e.pressed: _set_dest(e.position, true)
+		if e.pressed: _tap(e.position)
 	elif e is InputEventScreenDrag:
 		hold_pos = e.position
+
+var _ground_touch := false
+func _tap(sp: Vector2) -> void:
+	_ground_touch = false
+	# NPC · 몬스터를 눌렀는지 (화면에서 가까운 것)
+	var best = null; var bd := 70.0
+	for n in npcs:
+		var s := cam.unproject_position(n.node.position + Vector3(0, 0.9, 0))
+		if s.distance_to(sp) < bd: bd = s.distance_to(sp); best = n
+	for m in mobs:
+		if not m.alive or m.node == null: continue
+		var s := cam.unproject_position(m.node.position + Vector3(0, 0.6, 0))
+		if s.distance_to(sp) < bd: bd = s.distance_to(sp); best = m
+	if best is Mob:
+		target = best; talk_to = null; dest = Vector2i(-1, -1); return
+	if best is Dictionary:
+		talk_to = best; target = null; dest = Vector2i(-1, -1); return
+	_ground_touch = true; holding = true
+	target = null; talk_to = null
+	_set_dest(sp, true)
 
 func _screen_to_tile(sp: Vector2) -> Vector2i:
 	var o := cam.project_ray_origin(sp)
@@ -300,85 +782,221 @@ func _set_dest(sp: Vector2, mark: bool) -> void:
 	var t := _nearest_free(_screen_to_tile(sp))
 	if t.x < 0: return
 	if t != dest:
-		dest = t
-		path = []
+		dest = t; path = []
 	if mark:
 		tap_mark.position = Vector3(t.x + 0.5, 0.03, t.y + 0.5)
 		tap_mark.visible = true
 		tap_t = 0.6
 
-# ---------------- 매 프레임 ----------------
+func attack_button() -> void:
+	for n in npcs:
+		if cheb(n.gx, n.gy, gx, gy) <= 1:
+			ui.open_npc(n); return
+	if target == null or not target.alive:
+		var best = null; var bd := 8
+		for m in mobs:
+			if not m.alive or (m.d.get("passive", false) and bd > 3): continue
+			var d := cheb(m.gx, m.gy, gx, gy)
+			if d < bd: bd = d; best = m
+		target = best
+	if target == null: ui.msg("주변에 대상이 없습니다.")
+	else: dest = Vector2i(-1, -1)
+
+# ======================================================================
 func _process(dt: float) -> void:
+	_follow()
+	if paused: return
+	cd = max(0.0, cd - dt); atk_anim = max(0.0, atk_anim - dt); hurt = max(0.0, hurt - dt)
 	if tap_t > 0:
 		tap_t -= dt
 		(tap_mark.material_override as StandardMaterial3D).albedo_color.a = clamp(tap_t / 0.6, 0, 1)
 		if tap_t <= 0: tap_mark.visible = false
+	if dying > 0:
+		dying -= dt
+		_play("death")
+		if dying <= 0: _player_die()
+		return
+	# 주인공 이동
 	if stepping:
 		step_t += dt
 		var k: float = clamp(step_t / STEP_TIME, 0.0, 1.0)
 		_place_hero(Vector2(step_from).lerp(Vector2(gx, gy), k) + Vector2(0.5, 0.5))
-		if k >= 1.0: stepping = false
+		if k >= 1.0:
+			stepping = false
+			_arrived()
 	if not stepping:
-		if holding: _set_dest(hold_pos, false)
+		if holding and _ground_touch: _set_dest(hold_pos, false)
 		_think()
-	_play("walk" if stepping else "idle")
-	_follow()
-	_update_zone()
+	if atk_anim <= 0:
+		if stepping: _play("walk")
+		elif hurt > 0: _play("hit")
+		else: _play("idle")
+	hero.rotation.y = -face
+	# 자연 회복
+	regen += dt
+	if regen > (2.0 if in_village(gx, gy) else 6.0):
+		regen = 0.0
+		if not stepping and P.hp < P.mhp: P.hp = min(P.mhp, P.hp + 1 + int(P.lv / 4)); ui.update_hud()
+		if P.mp < P.mmp: P.mp += 1
+	# 몬스터
+	think_t += dt
+	var think := think_t >= 0.25
+	if think: think_t = 0.0
+	active_t += dt
+	if active_t > 0.5:
+		active_t = 0.0; _update_active()
+	for m in mobs:
+		if not m.alive:
+			m.dead -= dt
+			if m.dead <= 0: _respawn(m)
+			continue
+		m.cd = max(0.0, m.cd - dt); m.atk = max(0.0, m.atk - dt)
+		if m.stepping:
+			m.t += dt
+			var k: float = clamp(m.t / m.dur, 0.0, 1.0)
+			if m.node: _place_mob(m, Vector2(m.from).lerp(Vector2(m.gx, m.gy), k) + Vector2(0.5, 0.5))
+			if k >= 1.0: m.stepping = false
+		elif m.node:
+			_place_mob(m, Vector2(m.gx + 0.5, m.gy + 0.5))
+		if m.node and m.atk <= 0: _mob_play(m, "walk" if m.stepping else "idle")
+		if think and m.node: _mob_think(m)
+		if m.label: m.label.visible = m.d.get("boss", false) or m == target
+	# 대상 표시
+	ring.visible = target != null and target.node != null
+	if ring.visible: ring.position = target.node.position + Vector3(0, 0.04, 0)
+	for dr in drops:
+		dr.t -= dt
+	for i in range(drops.size() - 1, -1, -1):
+		if drops[i].t <= 0: drops[i].node.queue_free(); drops.remove_at(i)
+	_update_npc_marks()
+	ui.update_zone(_zone_name())
+	save_t += dt
+	if save_t > 10.0: save_t = 0.0; save()
+
+func _arrived() -> void:
+	for p in portals:
+		if p.gx == gx and p.gy == gy:
+			var d: Dictionary = p.data
+			if d.kind == "blocked":
+				ui.msg(d.msg, Color(0.7, 0.7, 0.8)); dest = Vector2i(-1, -1)
+			else:
+				_travel(d)
+			return
+	_pickup()
+
+func _travel(d: Dictionary) -> void:
+	var from: String = map.id
+	var to: String = d.to
+	var tx := float(d.get("tx", 0)); var ty := float(d.get("ty", 0))
+	var pos := Vector2(tx, ty)
+	if tx <= 0:
+		var dm = JSON.parse_string(FileAccess.get_file_as_string("res://data/map_%s.json" % to))
+		pos = Vector2(dm.w / 2.0, dm.h / 2.0)
+		for q in dm.portals:
+			if q.get("to", "") == from: pos = Vector2(q.x + 1.0, q.y + 1.0)
+	enter_map(to, pos)
+	ui.msg("%s에 들어섰습니다." % map.name, Color(1, 0.82, 0.4))
+	save()
 
 func _think() -> void:
-	if dest.x < 0 or (dest.x == gx and dest.y == gy):
-		dest = Vector2i(-1, -1) if not holding else dest
+	if talk_to != null:
+		var n = talk_to
+		if cheb(n.gx, n.gy, gx, gy) <= 1:
+			talk_to = null; face = atan2(n.gy - gy, n.gx - gx); ui.open_npc(n); return
+		_step_toward(Vector2i(n.gx, n.gy), true)
 		return
-	if path.is_empty() or Vector2i(path[0]) != Vector2i(gx, gy):
-		path = astar.get_id_path(Vector2i(gx, gy), dest) if not astar.is_point_solid(dest) else []
-		if path.is_empty():
-			dest = Vector2i(-1, -1)
+	if target != null:
+		var m: Mob = target
+		if not m.alive: target = null; return
+		if cheb(m.gx, m.gy, gx, gy) <= 1:
+			if cd <= 0 and not m.stepping: _player_attack(m)
 			return
-	if path.size() < 2:
-		dest = Vector2i(-1, -1)
+		_step_toward(Vector2i(m.gx, m.gy), true)
 		return
+	if dest.x < 0 or (dest.x == gx and dest.y == gy):
+		if not holding: dest = Vector2i(-1, -1)
+		return
+	_step_toward(dest, false)
+
+func _step_toward(goal: Vector2i, near: bool) -> void:
+	var g := goal
+	if near:   # 대상 옆 칸으로
+		var best := Vector2i(-1, -1); var bd := 1e9
+		for dv in DIRS:
+			var c: Vector2i = goal + dv
+			if walkable(c.x, c.y) and (not occ.has(c) or (c.x == gx and c.y == gy)):
+				var dd := Vector2(c - Vector2i(gx, gy)).length()
+				if dd < bd: bd = dd; best = c
+		if best.x < 0: return
+		g = best
+	if g == Vector2i(gx, gy): return
+	if path.is_empty() or Vector2i(path[0]) != Vector2i(gx, gy) or Vector2i(path[path.size() - 1]) != g:
+		path = astar.get_id_path(Vector2i(gx, gy), g) if not astar.is_point_solid(g) else []
+		if path.size() < 2:
+			path = []
+			if not near: dest = Vector2i(-1, -1)
+			return
 	var nx := Vector2i(path[1])
-	path.remove_at(0)
+	var dv := nx - Vector2i(gx, gy)
+	if not can_step(gx, gy, dv.x, dv.y):
+		path = []   # 몬스터가 막으면 다시 찾기
+		for alt in DIRS:
+			if absi(alt.x - dv.x) + absi(alt.y - dv.y) <= 1 and can_step(gx, gy, alt.x, alt.y):
+				dv = alt; break
+		if not can_step(gx, gy, dv.x, dv.y): return
+	else:
+		path.remove_at(0)
 	step_from = Vector2i(gx, gy)
-	face = atan2(nx.y - gy, nx.x - gx)
-	gx = nx.x; gy = nx.y
+	face = atan2(dv.y, dv.x)
+	gx += dv.x; gy += dv.y
 	step_t = 0.0
 	stepping = true
 
-# ---------------- 화면 글자 ----------------
-func _hud() -> void:
-	var cl := CanvasLayer.new()
-	add_child(cl)
-	zone_label = Label.new()
-	zone_label.position = Vector2(20, 40)
-	zone_label.add_theme_font_size_override("font_size", 30)
-	zone_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	zone_label.add_theme_constant_override("outline_size", 8)
-	cl.add_child(zone_label)
+func _update_npc_marks() -> void:
+	var q = quest_now()
+	for n in npcs:
+		if n.quest:
+			n.mark.visible = q != null and (P.qid != q.id or quest_ready(q))
+			n.mark.text = "?" if P.qid != "" else "!"
 
-func _update_zone() -> void:
-	var name: String = map.name
-	var v = map.village
-	if v and gx >= v.x and gx < v.x + v.w and gy >= v.y and gy < v.y + v.h:
-		name = "탐라 마을 (안전지대)"
-	else:
-		for z in map.zones:
-			if not z.all and gx >= z.x and gx < z.x + z.w and gy >= z.y and gy < z.y + z.h:
-				name = z.name
-				break
-	zone_label.text = name
+func _zone_name() -> String:
+	if in_village(gx, gy): return "탐라 마을 (안전지대)"
+	for z in map.zones:
+		if not z.all and gx >= z.x and gx < z.x + z.w and gy >= z.y and gy < z.y + z.h: return z.name
+	return map.name
 
-# ---------------- 빌드 서버 확인용 화면 저장 ----------------
+# ---------------- 떠오르는 숫자 ----------------
+func float_text(at: Vector3, text: String, col: Color) -> void:
+	var lb := _label(text, col, 1.8, 72)
+	lb.position = at + Vector3(0, 1.8, 0)
+	add_child(lb)
+	var tw := create_tween()
+	tw.tween_property(lb, "position:y", lb.position.y + 0.8, 0.9)
+	tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(lb.queue_free)
+
+func start_game() -> void:
+	paused = false
+	ui.hud.visible = true
+	ui.update_hud(); ui.update_quest()
+
+# ---------------- 빌드 확인용 캡처 ----------------
 func _screenshot() -> void:
+	P = new_player("길동")
+	enter_map("tamra", Vector2(128.5, 169.5))
+	start_game()
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[args.find("--screenshot") + 1] if args.find("--screenshot") + 1 < args.size() else "user://shot.png"
-	print("shot: waiting")
 	for i in 6: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)
 	print("shot: saved ", out)
-	# 조금 걸어간 모습도
-	dest = Vector2i(gx - 4, gy - 6)
-	for i in 40: await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_walk.png"))
-	print("shot: saved walk")
+	enter_map("tamra", Vector2(108.5, 128.5))   # 마을 앞 들판
+	attack_button()
+	for i in 60: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_field.png"))
+	print("shot: saved field")
+	ui.open_bag()
+	for i in 3: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_bag.png"))
+	print("shot: saved bag")
 	get_tree().quit()

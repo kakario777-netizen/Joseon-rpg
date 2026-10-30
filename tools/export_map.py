@@ -15,7 +15,7 @@ async def main():
                 npcs: B.npcs.map(n => ({ id: n.id, name: n.name, x: n.x, y: n.y, quest: !!n.quest, sells: n.sells || [] })) }; }''', mid)
             json.dump(m, open(f'{ROOT}/godot/data/map_{mid}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
             print(mid, m['w'], m['h'], len(m['deco']))
-        data = await pg.evaluate('(() => { const d = JSON.parse(JSON.stringify(DATA)); delete d.maps; return d; })()')
+        data = await pg.evaluate('(() => { const d = JSON.parse(JSON.stringify(DATA)); delete d.maps; d.quests = QUESTS; d.class_info = CLASS_INFO; d.stat_names = STAT_NAMES; return d; })()')
         json.dump(data, open(f'{ROOT}/godot/data/game_data.json', 'w'), ensure_ascii=False, indent=1)
         await b.close()
 asyncio.run(main())
