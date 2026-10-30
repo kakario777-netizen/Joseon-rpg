@@ -280,7 +280,14 @@ func _parts(scene: Node, xf := Transform3D()) -> Array:
 		out += _parts(ch, t)
 	return out
 
+var _sprite_meta = null
 func model(name: String) -> Node3D:
+	if _sprite_meta == null:
+		_sprite_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites.json")) if FileAccess.file_exists("res://data/sprites.json") else {}
+	if _sprite_meta.has(name):   # 2D 그림 캐릭터
+		var a: Node3D = load("res://scripts/actor.gd").new()
+		a.setup(name, _sprite_meta[name])
+		return a
 	var p := "res://assets/models/%s.glb" % name
 	if not _models.has(name):
 		_models[name] = load(p) if ResourceLoader.exists(p) else null
@@ -482,6 +489,7 @@ func _place_mob(m: Mob, p: Vector2) -> void:
 	m.node.rotation.y = -m.dir
 
 func _mob_play(m: Mob, a: String) -> void:
+	if m.node and m.node.has_method("play_anim"): m.node.play_anim(a, a in ["attack", "hit"]); return
 	if m.anim and m.anim.has_animation(a) and m.anim.current_animation != a: m.anim.play(a, 0.1)
 
 func _update_active() -> void:
@@ -562,14 +570,14 @@ func _player_attack(m: Mob) -> void:
 	if not m.d.get("passive", false): m.aggro = true
 	if m.node:
 		float_text(m.node.position, str(dmg), Color.WHITE)
-		_mob_play(m, "hit")
+		if m.atk <= 0: m.atk = 0.3; _mob_play(m, "hit")
 	if m.hp <= 0: _kill(m)
 
 func _kill(m: Mob) -> void:
 	m.alive = false; m.dead = float(m.d.get("respawn", 20))
 	occ.erase(Vector2i(m.gx, m.gy))
 	if target == m: target = null
-	if m.node and m.anim and m.anim.has_animation("death"):
+	if m.node and (m.node.has_method("play_anim") or (m.anim and m.anim.has_animation("death"))):
 		_mob_play(m, "death")
 		var n := m.node
 		get_tree().create_timer(1.2).timeout.connect(func(): if is_instance_valid(n) and not m.alive: n.visible = false)
@@ -731,6 +739,7 @@ func _hero_node() -> void:
 	add_child(ring)
 
 func _play(a: String, restart := false) -> void:
+	if hero.has_method("play_anim"): hero.play_anim(a, restart); return
 	if hero_anim == null or not hero_anim.has_animation(a): return
 	if restart or hero_anim.current_animation != a: hero_anim.play(a, 0.1)
 
