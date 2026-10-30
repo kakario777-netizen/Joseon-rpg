@@ -1,0 +1,43 @@
+name: 동물 8방향 그림 찍기 (0 A.D., Blender)
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '이름 (쉼표, 비우면 전부)'
+        required: false
+        default: ''
+  push:
+    branches: [ main ]
+    paths: [ 'tools/render_0ad.py' ]
+permissions:
+  contents: write
+concurrency: { group: render-0ad, cancel-in-progress: true }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Blender 설치
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 > /dev/null
+          curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar -xJ
+          echo "$PWD/blender-4.2.3-linux-x64" >> $GITHUB_PATH
+      - name: 찍기 (동물마다 따로 — 병렬)
+        run: |
+          ONLY="${{ github.event.inputs.only }}"; [ -z "$ONLY" ] && ONLY="m_wolf,m_dog,m_tiger,m_boar"
+          mkdir -p /tmp/o
+          for n in ${ONLY//,/ }; do
+            ( blender -b -P tools/render_0ad.py -- /tmp/o $n > /tmp/o/$n.log 2>&1; echo "== $n exit $?"; grep -E "Error|error:|Traceback" -A3 /tmp/o/$n.log | head -20 ) &
+          done
+          wait
+          ls /tmp/o
+      - name: 시트로 묶고 올리기
+        run: |
+          pip install -q pillow numpy
+          python3 tools/pack_0ad.py /tmp/o
+          mkdir -p art/render0ad && cp /tmp/o/*.log art/render0ad/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"; git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/sprites godot/data/sprites.json art/render0ad
+          git commit -m "동물 8방향 그림 (0 A.D. 렌더) [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push -q && break; sleep 5; done

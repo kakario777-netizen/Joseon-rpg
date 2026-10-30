@@ -1,0 +1,3 @@
+0 A.D. art assets (Wildfire Games) — CC BY-SA 3.0
+https://play0ad.com  /  https://github.com/0ad/0ad
+Used: wolf, mastiff, tiger (feline animations), boar meshes/animations/textures.
