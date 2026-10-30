@@ -19,7 +19,7 @@ def reset():
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
-    sc.cycles.samples = 48
+    sc.cycles.samples = 32
     sc.cycles.use_denoising = True
     try: sc.cycles.denoiser = 'OPENIMAGEDENOISE'
     except Exception: pass
@@ -31,11 +31,11 @@ def reset():
     sc.render.resolution_percentage = 100
     # 하늘빛 (은은한 주변광)
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
-    bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.62, 0.70, 0.82, 1); bg.inputs[1].default_value = 0.55
+    bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.62, 0.70, 0.82, 1); bg.inputs[1].default_value = 0.75
     # 해: 화면 왼쪽 위에서
-    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 3.6; sun.angle = math.radians(6); sun.color = (1.0, 0.95, 0.86)
+    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 3.2; sun.angle = math.radians(14); sun.color = (1.0, 0.95, 0.86)
     so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so)
-    d = Vector((1.0, 0.25, -1.25)).normalized(); so.rotation_euler = (-d).to_track_quat('Z', 'Y').to_euler()
+    d = Vector((1.0, 0.3, -2.4)).normalized(); so.rotation_euler = (-d).to_track_quat('Z', 'Y').to_euler()
     # 그림자 받는 바닥
     bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, 0)); pl = bpy.context.object; pl.is_shadow_catcher = True; pl.name = 'ground'
     # 카메라 (게임 좌표 x→블렌더 x, y→블렌더 -y)
@@ -182,13 +182,13 @@ def human(sc, look):
     ball(0.11, (0, 0, 0), skin, head, scale=(1, 0.95, 1.08))
     ball(0.015, (0.1, 0.035, 0.01), blk, head); ball(0.015, (0.1, -0.035, 0.01), blk, head)   # 눈
     if look.get('hair', '#151210'):
-        ball(0.112, (-0.025, 0, 0.03), mat('hair', look.get('hair', '#151210'), 0.5, noise=0.1), head, scale=(1, 1, 1))
+        ball(0.104, (-0.04, 0, 0.035), mat('hair', look.get('hair', '#151210'), 0.5, noise=0.1), head, scale=(1, 1, 1))
     if look.get('beard'):
         ball(0.05, (0.08, 0, -0.08), blk, head, scale=(0.7, 1.2, 1.4))
     hat = look.get('hat', 'gat')
     if hat == 'gat':        # 갓: 넓은 챙 + 원통 모자
-        cyl(0.30, 0.012, (0, 0, 0.085), mat('gatbrim', '#0d0d0d', 0.4, noise=0.0, alpha=0.82), head, verts=40)
-        cyl(0.085, 0.16, (0, 0, 0.17), blk, head, r2=0.075, verts=24)
+        cyl(0.27, 0.01, (0, 0, 0.11), mat('gatbrim', '#0d0d0d', 0.4, noise=0.0, alpha=0.55), head, verts=40)
+        cyl(0.08, 0.15, (0, 0, 0.19), mat('gatcrown', '#0d0d0d', 0.4, noise=0.0, alpha=0.85), head, r2=0.07, verts=24)
     elif hat == 'bun':      # 쪽진 머리
         ball(0.06, (-0.1, 0, 0.0), mat('hair', '#151210', 0.5), head)
         cyl(0.006, 0.18, (-0.1, 0, 0.0), mat('binyeo', '#d8b048', 0.3, metal=0.8, noise=0), head, rot=(math.radians(90), 0, 0))
@@ -240,6 +240,7 @@ def render_human(name, look, anims):
 def beast(sc, kind):
     root = empty((0, 0, 0)); P = {}
     if kind == 'rat':
+        root.scale = (1.35, 1.35, 1.35)
         fur = mat('fur', '#7d6e60', 0.95, noise=0.25, scale=60, bump=0.3)
         body = empty((0, 0, 0), root); P['body'] = body
         ball(0.2, (0, 0, 0.13), fur, body, scale=(1.5, 0.85, 0.75))
@@ -358,7 +359,6 @@ def b_giwa(sc):
         if abs(y) < 0.18 and abs(x) < 0.55: v.co.z += 0.12   # 용마루
     put(rf, tile_roof_mat()); rf.modifiers.new('s', 'SOLIDIFY').thickness = 0.08
     sub = rf.modifiers.new('ss', 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
-    cyl(0.06, 1.3, (0, 0, 2.47), mat('ridge', '#e8e4dc', 0.6, noise=0), rot=(0, math.radians(90), 0))
 
 def b_tree(seed):
     def f(sc):
