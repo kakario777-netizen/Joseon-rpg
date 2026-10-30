@@ -546,8 +546,8 @@ def person(look):
     # 머리카락 (이마 위·뒤통수)
     reg2 = ['hair' if (r == 'head' and (body.data.vertices[i].co.z > eyez + 0.035 or (body.data.vertices[i].co.x < cx - 0.02 and body.data.vertices[i].co.z > eyez - 0.06))) else 'x'
             for i, r in enumerate(reg)]
-    hair = mat('hair', look.get('hair', '#0e0b09'), 0.45, noise=0.2, scale=200, bump=0.3)
-    MHH.shell(body, {'hair'}, reg2, 0.006, hair, 'hair')
+    hair = mat('hair', look.get('hair') or '#0e0b09', 0.45, noise=0.2, scale=200, bump=0.3)
+    if look.get('hair', '#0e0b09'): MHH.shell(body, {'hair'}, reg2, 0.006, hair, 'hair')
     # 눈
     eye = mat('eye', '#120d0a', 0.15, noise=0)
     for sd in ('L', 'R'):
@@ -565,8 +565,21 @@ def person(look):
         ball(0.045, Vector((cx - 0.075, 0, eyez - 0.02)), hair, scale=(1, 1.2, 0.9)); MHH.attach(bpy.context.object, arm, 'head')
         cyl(0.004, 0.13, Vector((cx - 0.08, 0, eyez - 0.02)), mat('binyeo', '#d0a040', 0.25, metal=0.9, noise=0), rot=(math.radians(90), 0, 0)); MHH.attach(bpy.context.object, arm, 'head')
     elif hat == 'band':
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.011, location=(cx, 0, eyez + 0.045)); put(bpy.context.object, fabric('band', '#cfc6ae'))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.011, location=(cx, 0, eyez + 0.045)); put(bpy.context.object, fabric('band', look.get('band_color', '#cfc6ae')))
         MHH.attach(bpy.context.object, arm, 'head')
+    if look.get('mask'):      # 복면 (코 아래를 가림)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.098, depth=0.075, location=(cx + 0.012, 0, eyez - 0.06)); put(bpy.context.object, fabric('mask', look['mask']))
+        MHH.attach(bpy.context.object, arm, 'head')
+    if look.get('horns'):     # 뿔 (도깨비)
+        for sd in (1, -1):
+            cyl(0.03, 0.12, Vector((cx, 0.05 * sd, topz + 0.02)), mat('horn', look['horns'], 0.5, noise=0.2), r2=0.003, rot=(math.radians(-25 * sd), 0, 0), verts=12)
+            MHH.attach(bpy.context.object, arm, 'head')
+    if look.get('club'):      # 방망이
+        hand = J['wrist.R____tail']; g = empty(hand)
+        cyl(0.03, 0.75, (0, 0, 0.36), mat('club', '#5a3a1e', 0.8, noise=0.3), g, r2=0.06, verts=12)
+        for i in range(5): ball(0.02, (0.05 * math.cos(i * 1.3), 0.05 * math.sin(i * 1.3), 0.5 + i * 0.05), mat('stud', '#888070', 0.4, metal=0.7), g, sub=1)
+        g.rotation_euler = (0, math.radians(70), 0); bpy.context.view_layer.update()
+        for ch in list(g.children): MHH.attach(ch, arm, 'wrist.R')
     if look.get('topknot', hat == 'gat'):
         ball(0.025, Vector((cx - 0.01, 0, topz + 0.01)), hair); MHH.attach(bpy.context.object, arm, 'head')
     if look.get('beard'):
