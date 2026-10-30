@@ -1,0 +1,37 @@
+name: 스프라이트 렌더 (Blender)
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '렌더할 이름 (쉼표로 구분, 비우면 전부)'
+        required: false
+        default: ''
+  push:
+    branches: [ main ]
+    paths: [ 'tools/render_sprites.py' ]
+permissions:
+  contents: write
+concurrency: { group: render, cancel-in-progress: true }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Blender 설치
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 > /dev/null
+          curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar -xJ
+          echo "$PWD/blender-4.2.3-linux-x64" >> $GITHUB_PATH
+      - name: 렌더
+        run: |
+          mkdir -p art/sprites
+          blender -b --factory-startup -P tools/render_sprites.py -- art/sprites "${{ github.event.inputs.only }}" 2>&1 | grep -E "== render|done|Error|Traceback|line [0-9]+" | tail -80
+          ls art/sprites | wc -l
+          test -f art/sprites/manifest.json
+      - name: 결과 올리기
+        run: |
+          git config user.name "kakario777-netizen"; git config user.email "kakario777@gmail.com"
+          git add art/sprites
+          git commit -m "스프라이트 렌더 결과 [skip ci]" || echo "변경 없음"
+          git pull --rebase -q && git push
