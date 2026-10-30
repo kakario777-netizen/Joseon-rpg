@@ -1,9 +1,120 @@
+== m_bandit
+== export m_bandit
+step: build
+step: built 19 objects
+step: keyed
+exported m_bandit 2508 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_bandit_ar
+== export m_bandit_ar
+step: build
+step: built 21 objects
+step: keyed
+exported m_bandit_ar 2511 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_bandit_boss
+== export m_bandit_boss
+step: build
+step: built 47 objects
+step: keyed
+exported m_bandit_boss 3378 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_dokkaebi
+== export m_dokkaebi
+step: build
+step: built 20 objects
+step: keyed
+exported m_dokkaebi 2441 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_skeleton
+== export m_skeleton
+step: build
+step: built 15 objects
+step: keyed
+exported m_skeleton 1919 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_wonggwi
+== export m_wonggwi
+step: build
+step: built 11 objects
+step: keyed
+exported m_wonggwi 2430 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_skel_knight
+== export m_skel_knight
+step: build
+step: built 35 objects
+step: keyed
+exported m_skel_knight 2845 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_rat
+== export m_rat
+exported m_rat 72 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_boar
+== export m_boar
+exported m_boar 78 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_dog
+== export m_dog
+exported m_dog 72 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_wolf
+== export m_wolf
+exported m_wolf 72 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_tiger
+== export m_tiger
+exported m_tiger 95 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_spider
+== export m_spider
+exported m_spider 67 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_spider_k
+== export m_spider_k
+exported m_spider_k 67 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
+== m_imugi
+== export m_imugi
+exported m_imugi 159 KB
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+Blender quit
 == hero
 == export hero
 step: build
 step: built 47 objects
 step: keyed
-exported hero 3438 KB
+exported hero 3437 KB
 Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
 
 Blender quit
@@ -12,7 +123,7 @@ Blender quit
 step: build
 step: built 23 objects
 step: keyed
-exported npc_guide 2031 KB
+exported npc_guide 2032 KB
 Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
 
 Blender quit
@@ -21,7 +132,7 @@ Blender quit
 step: build
 step: built 13 objects
 step: keyed
-exported npc_shop 1959 KB
+exported npc_shop 1958 KB
 Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
 
 Blender quit
@@ -107,11 +218,11 @@ Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
 
 Blender quit
 == pine1
-!! low memory (847 MB) — stopped pine1
+!! low memory (208 MB) — stopped pine1
 == export pine1
-14:31:28 | INFO: Blender create Mesh node NurbsPath.022
-14:31:44 | INFO: Blender create Mesh node NurbsPath.023
-14:31:53 | INFO: Blender create Mesh node NurbsPath.024
+16:04:05 | INFO: Blender create Mesh node NurbsPath.023
+16:04:14 | INFO: Blender create Mesh node NurbsPath.024
+16:04:27 | INFO: glTF import finished in 37.77s
 == tree2
 == export tree2
 exported tree2 7557 KB
