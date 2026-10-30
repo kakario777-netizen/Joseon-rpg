@@ -7,8 +7,14 @@ var spr: Sprite3D
 var anim := "idle"
 var t := 0.0
 var cxs: Array = []
+var foot := 0.0
 var cw := 0.0
 var dir_i := 0
+var ch := 0.0
+var anims := {}            # 동작 프레임 그림이 있으면: 이름 → [시작 줄, 장수]
+var row := 0
+const FPS := {"idle": 3.0, "walk": 11.0, "attack": 12.0, "death": 6.0, "hit": 12.0}
+const WORLD := 0.8         # 0 A.D. 단위 → 게임 칸
 
 func setup(name: String, meta: Dictionary) -> void:
 	spr = Sprite3D.new()
@@ -20,15 +26,25 @@ func setup(name: String, meta: Dictionary) -> void:
 	spr.centered = false
 	spr.region_enabled = true
 	cw = float(meta.w)
+	ch = float(meta.h)
 	cxs = meta.cx
-	spr.pixel_size = PX * SCALE.get(name, 1.0)
+	foot = float(meta.get("foot", meta.h))
+	anims = meta.get("anims", {})
+	if meta.has("unit_px"):
+		spr.pixel_size = WORLD / float(meta.unit_px) * SCALE.get(name, 1.0)
+	else:
+		spr.pixel_size = PX * SCALE.get(name, 1.0)
 	add_child(spr)
 	_set_dir(0)
 
 func _set_dir(i: int) -> void:
 	dir_i = i
-	spr.region_rect = Rect2(i * cw, 0, cw, spr.texture.get_height())
-	spr.offset = Vector2(-float(cxs[i]), 0)
+	_region()
+
+func _region() -> void:
+	var h := ch if anims.size() else float(spr.texture.get_height())
+	spr.region_rect = Rect2(dir_i * cw, row * h, cw, h)
+	spr.offset = Vector2(-float(cxs[dir_i]), -(h - 1.0 - foot) if anims.size() else 0.0)
 
 func play_anim(a: String, restart := false) -> void:
 	if a == anim and not restart: return
@@ -44,6 +60,9 @@ func _process(dt: float) -> void:
 		var th := atan2(sy, sx)                       # 0 = 동, PI/2 = 남(화면 아래)
 		var i := posmod(int(round((th - PI / 2) / (PI / 4))), 8)
 		if i != dir_i: _set_dir(i)
+	if anims.size():
+		_frames()
+		return
 	var p := Vector3.ZERO
 	var col := Color.WHITE
 	match anim:
@@ -65,3 +84,18 @@ func _process(dt: float) -> void:
 			p.y = sin(t * 2.0) * 0.006
 	spr.position = p
 	spr.modulate = col
+
+func _frames() -> void:
+	# 프레임 그림으로 움직이기 (맞기는 서기 그림 + 붉은 번쩍임)
+	var a := anim if anims.has(anim) else "idle"
+	var r: Array = anims[a]
+	var n := int(r[1])
+	var f := int(t * FPS.get(anim, 8.0))
+	if a == "attack" or a == "death": f = min(f, n - 1)
+	else: f = f % n
+	if a == "attack" and t > n / FPS.attack + 0.1: anim = "idle"; t = 0.0
+	if anim == "hit" and t > 0.3: anim = "idle"
+	var nr := int(r[0]) + f
+	if nr != row: row = nr; _region()
+	spr.modulate = Color(1, 0.45, 0.45) if anim == "hit" and t < 0.18 else Color.WHITE
+	spr.position = Vector3.ZERO
