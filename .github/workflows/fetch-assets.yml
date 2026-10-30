@@ -1,0 +1,26 @@
+name: 오픈소스 에셋 받기
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'tools/fetch_assets.py' ]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q requests
+      - name: 받기
+        run: python3 tools/fetch_assets.py art/vendor 2>&1 | tail -150
+      - name: 크기
+        run: du -sh art/vendor; du -sh art/vendor/* art/vendor/*/* 2>/dev/null | head -40
+      - name: 결과 올리기
+        run: |
+          find art/vendor -type f -size +95M -print -delete
+          git config user.name "kakario777-netizen"; git config user.email "kakario777@gmail.com"
+          git add art/vendor
+          git commit -qm "오픈소스(CC0) 에셋 받기 [skip ci]" || echo "변경 없음"
+          git pull --rebase -q && git push
