@@ -1,0 +1,785 @@
+{
+ "expTable": [
+  0,
+  65,
+  253,
+  603,
+  1139,
+  1881,
+  2845,
+  4047,
+  5500,
+  7215,
+  9204,
+  11477,
+  14044,
+  16914,
+  20095,
+  23595,
+  27423,
+  31586,
+  36091,
+  40944,
+  46154,
+  51725,
+  57665,
+  63979,
+  70673,
+  77754,
+  85226,
+  93094,
+  101365,
+  110043,
+  119134,
+  128642,
+  138572,
+  148929,
+  159717,
+  170941,
+  182606,
+  194716,
+  207274,
+  220286,
+  233756,
+  247686,
+  262083,
+  276949,
+  292288,
+  308104,
+  324401,
+  341183,
+  358453,
+  376215,
+  394473,
+  413230,
+  432489,
+  452254,
+  472528,
+  493315,
+  514617,
+  536439,
+  558784,
+  581654,
+  605053
+ ],
+ "classes": {
+  "mugwan": {
+   "name": "무관",
+   "hp": 32,
+   "mp": 4,
+   "hpLv": [
+    10,
+    14
+   ],
+   "mpLv": [
+    1,
+    2
+   ],
+   "str": 16,
+   "dex": 12,
+   "con": 16
+  }
+ },
+ "items": {
+  "yeopjeon": {
+   "name": "엽전",
+   "type": "gold",
+   "icon": "🪙"
+  },
+  "potion_s": {
+   "name": "회복탕",
+   "type": "potion",
+   "heal": 18,
+   "price": 25,
+   "icon": "🧪"
+  },
+  "potion_m": {
+   "name": "진한 회복탕",
+   "type": "potion",
+   "heal": 45,
+   "price": 80,
+   "icon": "🍶"
+  },
+  "return_tal": {
+   "name": "귀환 부적",
+   "type": "return",
+   "price": 40,
+   "icon": "📜"
+  },
+  "ench_wpn": {
+   "name": "무기 강화부적",
+   "type": "enchant_w",
+   "price": 300,
+   "icon": "🔥"
+  },
+  "ench_arm": {
+   "name": "갑옷 강화부적",
+   "type": "enchant_a",
+   "price": 200,
+   "icon": "🛡️"
+  },
+  "wood_sword": {
+   "name": "목검",
+   "type": "weapon",
+   "dmg": [
+    1,
+    6
+   ],
+   "safe": 6,
+   "price": 0,
+   "icon": "🗡️"
+  },
+  "hwando": {
+   "name": "환도",
+   "type": "weapon",
+   "dmg": [
+    2,
+    9
+   ],
+   "safe": 6,
+   "price": 600,
+   "icon": "⚔️"
+  },
+  "woldo": {
+   "name": "월도",
+   "type": "weapon",
+   "dmg": [
+    3,
+    12
+   ],
+   "safe": 6,
+   "price": 2200,
+   "icon": "🔱"
+  },
+  "silver_sword": {
+   "name": "은장도검",
+   "type": "weapon",
+   "dmg": [
+    2,
+    10
+   ],
+   "safe": 6,
+   "price": 0,
+   "silver": true,
+   "icon": "🗡️"
+  },
+  "cloth_armor": {
+   "name": "무명 철릭",
+   "type": "armor",
+   "ac": 1,
+   "safe": 4,
+   "price": 0,
+   "icon": "👘"
+  },
+  "leather": {
+   "name": "가죽 두정갑",
+   "type": "armor",
+   "ac": 3,
+   "safe": 4,
+   "price": 500,
+   "icon": "🥋"
+  },
+  "iron_armor": {
+   "name": "철 두정갑",
+   "type": "armor",
+   "ac": 5,
+   "safe": 4,
+   "price": 1800,
+   "icon": "🦺"
+  }
+ },
+ "monsters": {
+  "scarecrow": {
+   "name": "허수아비",
+   "lv": 1,
+   "hp": 20,
+   "ac": 10,
+   "dmg": [
+    0,
+    0
+   ],
+   "exp": 4,
+   "speed": 0,
+   "color": "#c9a75a",
+   "size": 0.8,
+   "shape": "scarecrow",
+   "passive": true,
+   "respawn": 5,
+   "drops": []
+  },
+  "rat": {
+   "name": "들쥐",
+   "lv": 1,
+   "hp": 8,
+   "ac": 10,
+   "dmg": [
+    1,
+    2
+   ],
+   "exp": 6,
+   "speed": 1.2,
+   "color": "#9b8a7a",
+   "size": 0.5,
+   "shape": "blob",
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      2,
+      6
+     ]
+    ],
+    [
+     "potion_s",
+     0.06
+    ]
+   ]
+  },
+  "boar": {
+   "name": "멧돼지",
+   "lv": 3,
+   "hp": 22,
+   "ac": 9,
+   "dmg": [
+    1,
+    4
+   ],
+   "exp": 18,
+   "speed": 1.4,
+   "color": "#6b4a36",
+   "size": 0.75,
+   "shape": "beast",
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      5,
+      14
+     ]
+    ],
+    [
+     "potion_s",
+     0.1
+    ]
+   ]
+  },
+  "dog": {
+   "name": "들개",
+   "lv": 4,
+   "hp": 26,
+   "ac": 8,
+   "dmg": [
+    1,
+    5
+   ],
+   "exp": 24,
+   "speed": 1.8,
+   "color": "#8a7a5a",
+   "size": 0.7,
+   "shape": "beast",
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      6,
+      16
+     ]
+    ],
+    [
+     "potion_s",
+     0.1
+    ]
+   ]
+  },
+  "wolf": {
+   "name": "늑대",
+   "lv": 6,
+   "hp": 38,
+   "ac": 7,
+   "dmg": [
+    2,
+    6
+   ],
+   "exp": 40,
+   "speed": 2,
+   "color": "#6a6a72",
+   "size": 0.85,
+   "shape": "beast",
+   "aggr": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      10,
+      24
+     ]
+    ],
+    [
+     "potion_s",
+     0.14
+    ],
+    [
+     "return_tal",
+     0.04
+    ]
+   ]
+  },
+  "changgwi": {
+   "name": "창귀",
+   "lv": 9,
+   "hp": 62,
+   "ac": 6,
+   "dmg": [
+    3,
+    8
+   ],
+   "exp": 80,
+   "speed": 1.8,
+   "color": "#c47a2c",
+   "size": 1,
+   "shape": "tiger",
+   "aggr": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      20,
+      45
+     ]
+    ],
+    [
+     "potion_m",
+     0.08
+    ],
+    [
+     "ench_arm",
+     0.012
+    ]
+   ]
+  },
+  "bandit": {
+   "name": "산적",
+   "lv": 7,
+   "hp": 44,
+   "ac": 7,
+   "dmg": [
+    2,
+    6
+   ],
+   "exp": 50,
+   "speed": 1.5,
+   "color": "#4a5a6a",
+   "size": 0.85,
+   "shape": "mask",
+   "aggr": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      12,
+      30
+     ]
+    ],
+    [
+     "potion_s",
+     0.15
+    ],
+    [
+     "return_tal",
+     0.05
+    ],
+    [
+     "ench_arm",
+     0.008
+    ]
+   ]
+  },
+  "bandit_ar": {
+   "name": "산적 궁수",
+   "lv": 8,
+   "hp": 36,
+   "ac": 8,
+   "dmg": [
+    2,
+    7
+   ],
+   "exp": 58,
+   "speed": 1.4,
+   "color": "#3d5a3a",
+   "size": 0.8,
+   "shape": "mask",
+   "aggr": true,
+   "range": 4,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      14,
+      32
+     ]
+    ],
+    [
+     "potion_s",
+     0.15
+    ],
+    [
+     "ench_wpn",
+     0.006
+    ]
+   ]
+  },
+  "bandit_boss": {
+   "name": "산적 두목 막쇠",
+   "lv": 14,
+   "hp": 320,
+   "ac": 4,
+   "dmg": [
+    5,
+    13
+   ],
+   "exp": 600,
+   "speed": 1.4,
+   "color": "#2a3440",
+   "size": 1.4,
+   "shape": "mask",
+   "aggr": true,
+   "boss": true,
+   "respawn": 150,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      200,
+      400
+     ]
+    ],
+    [
+     "ench_wpn",
+     0.35
+    ],
+    [
+     "ench_arm",
+     0.35
+    ],
+    [
+     "hwando",
+     0.2
+    ]
+   ]
+  },
+  "dokkaebi": {
+   "name": "도깨비",
+   "lv": 10,
+   "hp": 85,
+   "ac": 5,
+   "dmg": [
+    3,
+    9
+   ],
+   "exp": 110,
+   "speed": 1.6,
+   "color": "#3b7a5a",
+   "size": 1,
+   "shape": "horn",
+   "aggr": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      30,
+      70
+     ]
+    ],
+    [
+     "potion_m",
+     0.12
+    ],
+    [
+     "ench_wpn",
+     0.012
+    ],
+    [
+     "ench_arm",
+     0.02
+    ],
+    [
+     "hwando",
+     0.01
+    ]
+   ]
+  },
+  "spider": {
+   "name": "독거미",
+   "lv": 11,
+   "hp": 70,
+   "ac": 6,
+   "dmg": [
+    3,
+    9
+   ],
+   "exp": 120,
+   "speed": 1.7,
+   "color": "#4a3a4a",
+   "size": 0.8,
+   "shape": "spider",
+   "aggr": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      25,
+      60
+     ]
+    ],
+    [
+     "potion_m",
+     0.1
+    ],
+    [
+     "ench_arm",
+     0.015
+    ]
+   ]
+  },
+  "spider_k": {
+   "name": "왕거미",
+   "lv": 14,
+   "hp": 140,
+   "ac": 4,
+   "dmg": [
+    5,
+    12
+   ],
+   "exp": 230,
+   "speed": 1.6,
+   "color": "#2a1a2a",
+   "size": 1.3,
+   "shape": "spider",
+   "aggr": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      50,
+      110
+     ]
+    ],
+    [
+     "potion_m",
+     0.15
+    ],
+    [
+     "ench_wpn",
+     0.02
+    ],
+    [
+     "iron_armor",
+     0.006
+    ]
+   ]
+  },
+  "skeleton": {
+   "name": "해골 병사",
+   "lv": 12,
+   "hp": 90,
+   "ac": 5,
+   "dmg": [
+    4,
+    10
+   ],
+   "exp": 150,
+   "speed": 1.4,
+   "color": "#e8e2d0",
+   "size": 0.9,
+   "shape": "skull",
+   "aggr": true,
+   "undead": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      30,
+      70
+     ]
+    ],
+    [
+     "potion_m",
+     0.12
+    ],
+    [
+     "ench_wpn",
+     0.015
+    ],
+    [
+     "silver_sword",
+     0.004
+    ]
+   ]
+  },
+  "wonggwi": {
+   "name": "원귀",
+   "lv": 13,
+   "hp": 100,
+   "ac": 6,
+   "dmg": [
+    4,
+    11
+   ],
+   "exp": 170,
+   "speed": 1.1,
+   "color": "#b8c8d8",
+   "size": 0.95,
+   "shape": "ghost",
+   "aggr": true,
+   "undead": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      30,
+      80
+     ]
+    ],
+    [
+     "potion_m",
+     0.14
+    ],
+    [
+     "ench_arm",
+     0.02
+    ]
+   ]
+  },
+  "skel_knight": {
+   "name": "해골 무사",
+   "lv": 16,
+   "hp": 180,
+   "ac": 3,
+   "dmg": [
+    6,
+    14
+   ],
+   "exp": 320,
+   "speed": 1.5,
+   "color": "#cfc6b0",
+   "size": 1.1,
+   "shape": "skull",
+   "aggr": true,
+   "undead": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      60,
+      130
+     ]
+    ],
+    [
+     "potion_m",
+     0.18
+    ],
+    [
+     "ench_wpn",
+     0.03
+    ],
+    [
+     "ench_arm",
+     0.03
+    ],
+    [
+     "woldo",
+     0.006
+    ]
+   ]
+  },
+  "imugi": {
+   "name": "새끼 이무기",
+   "lv": 20,
+   "hp": 900,
+   "ac": 1,
+   "dmg": [
+    8,
+    20
+   ],
+   "exp": 2500,
+   "speed": 1.3,
+   "color": "#5a3a8a",
+   "size": 1.8,
+   "shape": "horn",
+   "aggr": true,
+   "boss": true,
+   "respawn": 300,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      600,
+      1200
+     ]
+    ],
+    [
+     "ench_wpn",
+     0.8
+    ],
+    [
+     "ench_arm",
+     0.8
+    ],
+    [
+     "woldo",
+     0.15
+    ],
+    [
+     "silver_sword",
+     0.1
+    ]
+   ]
+  }
+ },
+ "npcs": {
+  "guide": {
+   "name": "길잡이 복실",
+   "x": 130.5,
+   "y": 166.5,
+   "quest": true
+  },
+  "shop": {
+   "name": "주막 상인 순덕",
+   "x": 121.5,
+   "y": 163.5,
+   "sells": [
+    "potion_s",
+    "potion_m",
+    "return_tal",
+    "ench_arm",
+    "ench_wpn"
+   ]
+  },
+  "smith": {
+   "name": "대장장이 돌쇠",
+   "x": 135.5,
+   "y": 163.5,
+   "sells": [
+    "hwando",
+    "leather",
+    "woldo",
+    "iron_armor"
+   ]
+  }
+ }
+}

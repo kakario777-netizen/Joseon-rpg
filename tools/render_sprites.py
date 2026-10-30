@@ -737,7 +737,7 @@ JOBS = [
     ('rat', lambda: render_beast('rat', 'rat', [('idle', 1), ('walk', 4), ('attack', 4)], 140, 110)),
     ('boar', lambda: render_beast('boar', 'boar', [('idle', 1), ('walk', 4), ('attack', 4)], 220, 180)),
 ]
-for name, job in JOBS:
+for name, job in (JOBS if __name__ == '__main__' else []):
     if ONLY and name not in ONLY: continue
     if not ONLY and name in ('test', 'hero_test'): continue
     print('== render', name, flush=True)
@@ -746,8 +746,9 @@ for name, job in JOBS:
         import traceback; traceback.print_exc(); print('!! FAILED', name, e, flush=True)
     _mf = f'{OUT}/manifest.json'; _old = json.load(open(_mf)) if os.path.exists(_mf) else {}
     _old.update(MANIFEST); json.dump(_old, open(_mf, 'w'), ensure_ascii=False, indent=1)
-mf = f'{OUT}/manifest.json'
-old = json.load(open(mf)) if os.path.exists(mf) else {}
-old.update(MANIFEST)
-json.dump(old, open(mf, 'w'), ensure_ascii=False, indent=1)
-print('done', len(MANIFEST))
+if __name__ == '__main__':
+    mf = f'{OUT}/manifest.json'
+    old = json.load(open(mf)) if os.path.exists(mf) else {}
+    old.update(MANIFEST)
+    json.dump(old, open(mf, 'w'), ensure_ascii=False, indent=1)
+    print('done', len(MANIFEST))
