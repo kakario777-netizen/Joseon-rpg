@@ -1,4 +1,4 @@
-# 고도용 3D 모델(glb) 내보내기 — GitHub Actions의 Blender에서 실행
+# 고도용 3D 모델(glb) 내보내기 — GitHub Actions의 Blender에서 실행 (모델마다 따로)
 #   blender -b --factory-startup -P tools/export_models.py -- godot/assets/models [이름필터]
 import bpy, os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
