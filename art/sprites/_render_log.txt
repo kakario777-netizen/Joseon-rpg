@@ -1,0 +1,35 @@
+== render choga
+Blender 4.2.3 LTS (hash 0e22e4fcea03 built 2024-10-14 23:31:34)
+
+== render tree1
+10:13:51 | INFO: Data are loaded, start creating Blender stuff
+10:13:51 | INFO: Blender create Mesh node island_trees_01_blockout_cleaned
+10:13:54 | INFO: glTF import finished in 2.28s
+
+== render pine1
+10:14:17 | INFO: Data are loaded, start creating Blender stuff
+10:14:17 | INFO: Blender create Mesh node NurbsPath.022
+10:14:17 | ERROR: Couldn't read file: /home/runner/work/Joseon-rpg/Joseon-rpg/art/vendor/polyhaven/models/pine_tree_01/pine_tree_01.bin
+Traceback (most recent call last):
+  File "/home/runner/work/Joseon-rpg/Joseon-rpg/tools/render_sprites.py", line 683, in <module>
+    job()
+  File "/home/runner/work/Joseon-rpg/Joseon-rpg/tools/render_sprites.py", line 653, in <lambda>
+    ('pine1', lambda: render_ph('pine1', 'pine_tree_01', 380, 500, 0.88, height=3.8)),
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Joseon-rpg/Joseon-rpg/tools/render_sprites.py", line 606, in render_ph
+    render_static(name, f, w, h, ay)
+  File "/home/runner/work/Joseon-rpg/Joseon-rpg/tools/render_sprites.py", line 301, in render_static
+    build(sc)
+  File "/home/runner/work/Joseon-rpg/Joseon-rpg/tools/render_sprites.py", line 605, in f
+    look_setup(sc); import_ph(model, **kw)
+                    ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Joseon-rpg/Joseon-rpg/tools/render_sprites.py", line 487, in import_ph
+    bpy.ops.import_scene.gltf(filepath=p)
+  File "/home/runner/work/Joseon-rpg/Joseon-rpg/blender-4.2.3-linux-x64/4.2/scripts/modules/bpy/ops.py", line 109, in __call__
+    ret = _op_call(self.idname_py(), kw)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Error: Missing resource, 'pine_tree_01.bin'.
+
+Error: Missing resource, 'pine_tree_01.bin'.
+
+Blender quit
