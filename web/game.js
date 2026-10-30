@@ -142,6 +142,10 @@ function buildMap(id) {
     const gx_ = Math.floor(v.x + v.w / 2), gy_ = v.y + 5;
     deco.push({ k: 'giwa', x: gx_ + .5, y: gy_ + .5 });
     for (let yy = gy_ - 2; yy <= gy_ + 1; yy++) for (let xx = gx_ - 2; xx <= gx_ + 1; xx++) block[yy][xx] = true;
+    [['barrels', 3, 3], ['crate', -3, 3], ['basket', -2, 4], ['lantern', 2, 3], ['lantern', -2, 3], ['basket', 4, 2]].forEach(([k, dx, dy]) => {
+      const x = gx_ + dx, y = gy_ + dy; if (!block[y][x]) { deco.push({ k, x: x + .5, y: y + .5 }); if (k !== 'basket') block[y][x] = true; }
+    });
+    { const fx = Math.floor(v.x + v.w / 2) - 4, fy = Math.floor(v.y + v.h / 2) + 3; deco.push({ k: 'firepit', x: fx + .5, y: fy + .5 }); block[fy][fx] = true; }
     // 마을 집: 광장(가운데)과 길을 비우고 둘레에
     const npcT = (M.npcs || []).map(id => DATA.npcs[id]), cxv = v.x + v.w / 2, cyv = v.y + v.h / 2;
     for (let y = v.y + 2; y < v.y + v.h - 1; y += 6) for (let x = v.x + 2; x < v.x + v.w - 1; x += 7) {
@@ -174,6 +178,10 @@ function buildMap(id) {
         : (t === T.ROCK && r() < .06) ? 'rock' : (t === T.MOUNT && r() < .35) ? 'rock' : null;
       if (k) { deco.push({ k, x: x + .5, y: y + .5 }); block[y][x] = true; }
       else if (t === T.WEB && r() < .05) deco.push({ k: 'web', x: x + .5, y: y + .5, flat: true });
+      // 덤불·고사리·그루터기 (지나갈 수 있는 풀은 막지 않음)
+      else if ((t === T.GRASS || t === T.GRASS2) && r() < .035) deco.push({ k: 'shrub', x: x + .5, y: y + .5 });
+      else if (t === T.DARK && r() < .07) deco.push({ k: r() < .7 ? 'fern' : 'stump', x: x + .5, y: y + .5 });
+      else if ((t === T.ROCK || t === T.SAND) && r() < .01) { deco.push({ k: 'rock', x: x + .5, y: y + .5 }); block[y][x] = true; }
     }
   } else { // 동굴: 방 + 통로
     fill(T.VOID, true);
@@ -403,13 +411,14 @@ function mobAttack(m) {
   const chance = clamp(.3 + m.d.lv * .04 + playerAC() * .035 - P.lv * .01, .08, .95);
   if (Math.random() > chance) { addFloat(P.x, P.y, 'MISS', '#9cf'); return; }
   const dmg = rnd(m.d.dmg[0], m.d.dmg[1]);
-  P.hp -= dmg; addFloat(P.x, P.y, '-' + dmg, '#ff6b6b');
-  if (P.hp <= 0) playerDie();
+  P.hp -= dmg; addFloat(P.x, P.y, '-' + dmg, '#ff6b6b'); P.hurt = .3;
+  if (P.hp <= 0 && !P.dying) { P.dying = 1.8; P.target = null; P.dest = null; log('쓰러졌습니다...', '#ff6b6b'); }
   updateHUD();
 }
 const arrows = [];
 function playerDie() {
-  log('쓰러졌습니다... 마을에서 깨어납니다.', '#ff6b6b');
+  P.dying = 0;
+  log('마을에서 깨어납니다.', '#ff6b6b');
   if (P.lv >= 10) { const lose = Math.floor(needExp() * .05); P.exp = Math.max(0, P.exp - lose); log(`경험치 ${lose} 손실`, '#ff6b6b'); }
   P.hp = Math.ceil(P.mhp * .5);
   goHome(); save();
@@ -517,7 +526,7 @@ function stepAlong(goalX, goalY, near) {
   return false;
 }
 function playerThink() {
-  if (P.step) return;
+  if (P.step || P.dying) return;
   // 손가락을 누르고 있으면 그쪽으로 계속 걸어감
   if (hold.on && hold.ground) { const t = screenToTile(hold.x, hold.y); P.dest = t; }
   if (P.talkTo) {
@@ -544,7 +553,7 @@ function playerThink() {
   }
 }
 function mobThink(m) {
-  if (m.step || m.d.passive) return;
+  if (m.step || m.d.passive || P.dying) return;
   const d = cheb(P, m), sp = .8 / m.d.speed;
   if (m.d.aggr && d <= 4 && !inVillage(P)) m.aggro = true;
   if (m.aggro && (d > 12 || inVillage(P))) m.aggro = false;
@@ -567,7 +576,8 @@ function mobThink(m) {
 }
 let saveT = 0, thinkT = 0;
 function update(dt) {
-  P.cd = Math.max(0, P.cd - dt); P.anim = Math.max(0, P.anim - dt);
+  P.cd = Math.max(0, P.cd - dt); P.anim = Math.max(0, P.anim - dt); P.hurt = Math.max(0, (P.hurt || 0) - dt);
+  if (P.dying) { P.dying -= dt; if (P.dying <= 0) { playerDie(); return; } }
   const wasStep = !!P.step;
   advanceStep(P, dt);
   // 칸에 도착한 순간: 포탈 확인
@@ -673,7 +683,11 @@ function shadow(s, r) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.
 function drawPlayer() {
   const s = toScreen(P.x, P.y);
   if (hasSpr('hero')) {
-    drawSprite('hero', animKey('hero', P, P.anim, .3), s.x, s.y);
+    const A = ASSETS.spr.hero.anims || {}, d = dir8(P.dir || Math.PI / 4);
+    let key = animKey('hero', P, P.anim, .3);
+    if (P.dying && A.death) key = `death_${d}_${Math.min(A.death - 1, Math.floor((1.8 - P.dying) / .9 * A.death))}`;
+    else if (P.hurt > 0 && A.hit && !P.anim) key = `hit_${d}_${P.hurt > .15 ? 0 : 1}`;
+    drawSprite('hero', key, s.x, s.y);
     if (P.name) txt(P.name, s.x, s.y - 62, '#fff');
     return;
   }
@@ -768,7 +782,9 @@ function drawDeco(o) {
   const s = toScreen(o.x, o.y);
   const h = hash2(Math.floor(o.x * 3), Math.floor(o.y * 7));
   const img = { house: 'choga', giwa: 'giwa', tree: ['tree1', 'tree2', 'tree3'][Math.floor(h * 3)], pine: ['pine1', 'pine2'][Math.floor(h * 2)],
-    rock: ['rock1', 'rock2'][Math.floor(h * 2)], fence: 'fence', wall_s: 'stonewall' }[o.k];
+    rock: ['rock1', 'rock2', 'rock3'][Math.floor(h * 3)], fence: 'fence', wall_s: 'stonewall', shrub: ['shrub1', 'shrub2'][Math.floor(h * 2)],
+    fern: 'fern', stump: 'stump', barrels: 'barrels', crate: 'crate', basket: 'basket', lantern: 'lantern', firepit: 'firepit' }[o.k];
+  if (img && !hasSpr(img) && ['shrub', 'fern', 'stump', 'barrels', 'crate', 'basket', 'lantern', 'firepit'].includes(o.k)) return;
   if (img && hasSpr(img)) {
     if (o.k === 'house' || o.k === 'giwa') { const c = toScreen(o.x - .5, o.y - .5); drawSprite(img, '', c.x, c.y); }
     else drawSprite(img, '', s.x, s.y);
