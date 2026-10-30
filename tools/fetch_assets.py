@@ -42,6 +42,7 @@ def polyhaven():
             for k in tex:
                 if w in k and k not in picks: picks.append(k)
         for k in picks[:4]:
+            if os.path.isdir(f'{d}/tex/{k}'): got.setdefault(kind, []).append(k); continue
             try:
                 files = get(f'https://api.polyhaven.com/files/{k}').json()
                 maps = {}
@@ -58,11 +59,16 @@ def polyhaven():
                 print('skip', k, e)
     # 바위·돌·나무 모델 (glTF 1k)
     mwant = ['rock', 'boulder', 'stone', 'tree', 'stump', 'log', 'bush', 'shrub', 'fern', 'grass']
-    mpicks = []
-    for w in mwant:
-        for k in models:
-            if w in k and k not in mpicks: mpicks.append(k)
-    for k in mpicks[:28]:
+    mpicks = ['pine_tree_01', 'fir_tree_01', 'island_tree_01', 'island_tree_02', 'island_tree_03', 'tree_small_02', 'jacaranda_tree',
+              'dead_tree_trunk', 'tree_stump_01', 'shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02', 'grass_medium_01', 'grass_medium_02',
+              'nettle_plant', 'weed_plant_02', 'wooden_barrels_01', 'wine_barrel_01', 'wooden_crate_01', 'wooden_crate_02', 'wicker_basket_01',
+              'wicker_basket_02', 'wooden_lantern_01', 'stone_fire_pit', 'street_rat', 'ceramic_pot', 'planter_pot_clay', 'pine_roots']
+    if os.environ.get('PH_ONLY_LIST') != '1':
+        for w in mwant:
+            for k in models:
+                if w in k and k not in mpicks and len(mpicks) < 60: mpicks.append(k)
+    for k in mpicks:
+        if os.path.exists(f'{d}/models/{k}/{k}.gltf'): continue
         try:
             files = get(f'https://api.polyhaven.com/files/{k}').json()
             g = files.get('gltf', {}); res = g.get('1k') or g.get('2k') or next(iter(g.values()), None)
@@ -106,9 +112,7 @@ def itch(game_url, name, pick=None):
         files.append(fname)
     log.append((f'Quaternius — {name}', game_url, 'CC0', files))
 
-for fn, args in ((polyhaven, ()),
-                 (itch, ('https://quaternius.itch.io/universal-base-characters', 'base_characters')),
-                 (itch, ('https://quaternius.itch.io/universal-animation-library', 'animation_library'))):
+for fn, args in ((polyhaven, ()),):
     try: fn(*args)
     except Exception as e: print('FAILED', fn.__name__, args, repr(e))
 
