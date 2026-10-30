@@ -3,7 +3,7 @@ extends Node3D
 
 const STEP_TIME := 0.42            # 한 칸 걷는 시간 (리니지 템포)
 const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave"]
-const CAM_WIDTH := 12.0            # 화면 가로에 보이는 월드 폭
+const CAM_WIDTH := 10.0            # 화면 가로에 보이는 월드 폭
 
 var map := {}
 var W := 0
@@ -63,7 +63,7 @@ func _env() -> void:
 	env.glow_intensity = 0.35
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.1
+	env.adjustment_saturation = 0.95
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
@@ -184,7 +184,7 @@ func _deco() -> void:
 				mm.set_instance_transform(i, groups[key][i] * part[1])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
-			mmi.visibility_range_end = 45.0
+			mmi.visibility_range_end = 95.0   # 카메라가 60 떨어져 있어서 그보다 넉넉히
 			add_child(mmi)
 
 func _npcs() -> void:
@@ -200,11 +200,11 @@ func _npcs() -> void:
 		lb.text = n.name
 		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lb.no_depth_test = true
-		lb.font_size = 36
+		lb.font_size = 64
 		lb.outline_size = 8
 		lb.modulate = Color(0.6, 1, 0.95)
 		lb.position = Vector3(0, 2.0, 0)
-		lb.pixel_size = 0.004
+		lb.pixel_size = 0.005
 		inst.add_child(lb)
 
 # ---------------- 주인공 ----------------

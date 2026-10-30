@@ -19,7 +19,7 @@ int ttype(vec2 p) {
 }
 
 vec3 tex(int t, vec2 p) {
-	float sc = t == 4 ? 0.67 : (t == 0 ? 0.12 : 0.25);   // 돌바닥은 촘촘히, 물은 크게
+	float sc = t == 4 ? 0.4 : (t == 0 ? 0.12 : 0.25);   // 돌바닥은 촘촘히, 물은 크게
 	int layer = t >= 11 ? 10 : t;
 	vec3 c = texture(ground, vec3(p * sc, float(layer))).rgb;
 	if (t >= 11) c *= 0.12;
@@ -46,5 +46,5 @@ void fragment() {
 		ROUGHNESS = 0.95;
 		SPECULAR = 0.2;
 	}
-	ALBEDO = c * lit;
+	ALBEDO = c * lit * vec3(0.92, 0.94, 0.9);
 }
