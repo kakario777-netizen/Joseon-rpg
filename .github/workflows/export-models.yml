@@ -37,11 +37,17 @@ jobs:
               for rel, inc in f.get('include', {}).items():
                   p = f'{base}/{rel}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(requests.get(inc['url']).content)
           PY
-      - name: 내보내기
+      - name: 내보내기 (모델마다 따로 실행 — 메모리 절약)
         continue-on-error: true
         run: |
           mkdir -p godot/assets/models
-          blender -b --factory-startup -P tools/export_models.py -- godot/assets/models "${{ github.event.inputs.only }}" 2>&1 | grep -E "== export|exported|FAILED|Error|Traceback|File \"|line [0-9]+|done" | tail -100 | tee godot/assets/models/_export_log.txt
+          ONLY="${{ github.event.inputs.only }}"
+          [ -z "$ONLY" ] && ONLY="hero,npc_guide,npc_shop,npc_smith,choga,giwa,stonewall,fence,scarecrow,rock1,rock2,shrub1,fern,barrels,crate,lantern,pine1,tree2,tree1"
+          : > godot/assets/models/_export_log.txt
+          for n in ${ONLY//,/ }; do
+            timeout 900 blender -b --factory-startup -P tools/export_models.py -- godot/assets/models "$n" 2>&1 | grep -E "== export|exported|FAILED|Error|Traceback|File \"|line [0-9]+" | tail -30 >> godot/assets/models/_export_log.txt || echo "!! killed $n" >> godot/assets/models/_export_log.txt
+            free -m | head -2 | tail -1 >> godot/assets/models/_export_log.txt
+          done
           ls -la godot/assets/models
       - name: 결과 올리기
         if: always()
