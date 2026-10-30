@@ -683,6 +683,8 @@ for name, job in JOBS:
     try: job()
     except Exception as e:
         import traceback; traceback.print_exc(); print('!! FAILED', name, e, flush=True)
+    _mf = f'{OUT}/manifest.json'; _old = json.load(open(_mf)) if os.path.exists(_mf) else {}
+    _old.update(MANIFEST); json.dump(_old, open(_mf, 'w'), ensure_ascii=False, indent=1)
 mf = f'{OUT}/manifest.json'
 old = json.load(open(mf)) if os.path.exists(mf) else {}
 old.update(MANIFEST)
