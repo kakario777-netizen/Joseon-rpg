@@ -23,4 +23,5 @@
 ## 구조
 - `web/` — 게임 본체 (브라우저에서 index.html 열면 바로 실행)
 - `android/` — 앱 포장
-- 메인에 올리면 GitHub Actions가 APK 자동 빌드 → Actions 탭 → `tamra-apk` 다운로드
+- 메인에 올리면 GitHub Actions가 APK 자동 빌드 → 릴리스에 자동 등록
+- **항상 최신 APK**: https://github.com/kakario777-netizen/joseon-rpg/releases/latest/download/tamra.apk
