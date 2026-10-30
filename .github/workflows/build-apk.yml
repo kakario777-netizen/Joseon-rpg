@@ -1,8 +1,6 @@
 name: APK 빌드
 on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+  workflow_dispatch:   # 웹 버전은 이제 수동으로만 (고도로 이전)
 permissions:
   contents: write
 jobs:

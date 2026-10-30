@@ -1,0 +1,52 @@
+name: 고도 APK 빌드
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'godot/**', '.github/workflows/godot-apk.yml' ]
+permissions:
+  contents: write
+concurrency: { group: godot-apk, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 준비
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p ~/.local/share/godot/export_templates/ ~/.config/
+          cp -r /root/.config/godot ~/.config/godot 2>/dev/null || true
+          cp -r /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/ 2>/dev/null || true
+          ls ~/.config/godot ~/.local/share/godot/export_templates
+      - name: 가져오기(import)
+        run: cd godot && (godot --headless --import 2>&1 | grep -iE "error|warn|script" | head -40 || true)
+      - name: APK 만들기
+        run: |
+          mkdir -p build
+          cd godot
+          sed -i "s/^version\/code=1$/version\/code=${{ github.run_number }}/" export_presets.cfg
+          godot --headless --export-debug "Android" ../build/tamra.apk 2>&1 | grep -iE "error|fail|warn|export" | head -40 || true
+          ls -la ../build
+          test -f ../build/tamra.apk
+      - name: 화면 캡처 (확인용)
+        continue-on-error: true
+        run: |
+          apt-get update -qq > /dev/null && apt-get install -y -qq xvfb xauth libgl1-mesa-dri > /dev/null
+          cd godot
+          timeout 120 xvfb-run -a -s "-screen 0 720x1480x24" godot --rendering-method gl_compatibility --resolution 720x1480 -- --screenshot /tmp/shot.png 2>&1 | grep -iE "error|script" | head -30 || true
+          mkdir -p ../godot_shots && cp /tmp/shot*.png ../godot_shots/ && ls ../godot_shots
+      - name: 캡처 올리기
+        continue-on-error: true
+        run: |
+          git config user.name "kakario777-netizen"; git config user.email "kakario777@gmail.com"
+          git add godot_shots && git commit -qm "고도 화면 캡처 [skip ci]" && git pull --rebase -q && git push || true
+      - name: 릴리스
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: godot-${{ github.run_number }}
+          name: 탐라도 고도 빌드 ${{ github.run_number }}
+          files: build/tamra.apk
+          make_latest: true
