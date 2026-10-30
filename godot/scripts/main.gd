@@ -133,7 +133,7 @@ func _parts(scene: Node, xf := Transform3D()) -> Array:
 	if scene is MeshInstance3D and scene.mesh:
 		var mesh = scene.mesh
 		for s in mesh.get_surface_count():
-			var sm := mesh.surface_get_material(s)
+			var sm: Material = mesh.surface_get_material(s)
 			if sm and sm.resource_name.begins_with("ph_"):
 				mesh.surface_set_material(s, _ph_material(sm.resource_name.substr(3)))
 		out.append([mesh, t])
