@@ -53,7 +53,9 @@ jobs:
         with:
           tag_name: godot-${{ github.run_number }}
           name: 탐라도 고도 빌드 ${{ github.run_number }}
-          files: build/tamra.apk
+          files: |
+            build/tamra.apk
+            godot_shots/*
           make_latest: true
       - name: 릴리스 (다시 시도)
         if: failure()
