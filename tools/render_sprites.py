@@ -555,8 +555,8 @@ def person(look):
     hat = look.get('hat', 'gat')
     if hat == 'gat':        # 갓: 반투명한 챙 + 원통 모자 + 갓끈
         c = Vector((cx, 0, topz))
-        cyl(0.19, 0.006, c + Vector((0, 0, -0.035)), mat('gatbrim', '#0b0b0b', 0.35, noise=0.0, alpha=0.62), verts=48); MHH.attach(bpy.context.object, arm, 'head')
-        cyl(0.058, 0.10, c + Vector((0, 0, 0.02)), mat('gatcrown', '#0b0b0b', 0.35, noise=0.0, alpha=0.88), r2=0.05, verts=32); MHH.attach(bpy.context.object, arm, 'head')
+        cyl(0.155, 0.005, c + Vector((0, 0, -0.012)), mat('gatbrim', '#0b0b0b', 0.35, noise=0.0, alpha=0.42), verts=48); MHH.attach(bpy.context.object, arm, 'head')
+        cyl(0.052, 0.10, c + Vector((0, 0, 0.04)), mat('gatcrown', '#0b0b0b', 0.35, noise=0.0, alpha=0.8), r2=0.045, verts=32); MHH.attach(bpy.context.object, arm, 'head')
         bead = mat('bead', '#5a2a1a', 0.3, noise=0.05)
         for i in range(7):
             ball(0.006, c + Vector((0.05, 0.055 - i * 0.002, -0.06 - i * 0.022)), bead, sub=1); MHH.attach(bpy.context.object, arm, 'head')
@@ -578,9 +578,9 @@ def person(look):
         MHH.copy_weights(body, ap, 0.7); ap.modifiers.new('arm', 'ARMATURE').object = arm; ap.parent = arm
     if look.get('sword'):
         hand = J['wrist.R____tail']
-        steel = mat('steel', '#c9ced6', 0.22, metal=0.95, noise=0.04)
+        steel = mat('steel', '#d6dbe2', 0.18, metal=0.95, noise=0.04)
         g = empty(hand)
-        box((0.022, 0.008, 0.62), (0, 0, 0.34), steel, g); box((0.03, 0.1, 0.02), (0, 0, 0.03), mat('guard', '#7a5a22', 0.35, metal=0.7), g)
+        box((0.04, 0.012, 0.6), (0, 0, 0.34), steel, g); box((0.012, 0.014, 0.6), (0.012, 0, 0.34), mat('edge', '#eef2f6', 0.12, metal=1.0, noise=0), g); box((0.03, 0.1, 0.02), (0, 0, 0.03), mat('guard', '#7a5a22', 0.35, metal=0.7), g)
         cyl(0.014, 0.11, (0, 0, -0.03), mat('grip', '#2a1a10', 0.8), g, verts=10)
         g.rotation_euler = (0, math.radians(70), 0)        # 칼끝이 앞쪽 위로
         bpy.context.view_layer.update()
