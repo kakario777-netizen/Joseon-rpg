@@ -8,3 +8,8 @@
 - 라이선스: CC0 (LICENSE.ASSETS.md 참고)
 - 받은 것: base.obj, default.mhskel, default_weights.mhw, 체형 target 8종
 
+## Poly Haven
+- 출처: https://polyhaven.com
+- 라이선스: CC0
+- 받은 것: {"grass": ["aerial_grass_rock", "grass_concrete_pavement", "grass_ground", "grass_path_2"], "forest": ["forest_ground_04", "forest_ground_05", "forest_ground_06", "leaves_forest_ground"], "dirt": ["dirt", "dirt_aerial_02", "dirt_aerial_03", "dirt_floor"], "sand": ["aerial_sand", "coast_sand_01", "coast_sand_02", "coast_sand_03"], "cobble": ["cobblestone_01", "cobblestone_02", "cobblestone_03", "cobblestone_04"], "rock": ["rock_ground", "rock_ground_02", "rocky_gravel", "rocky_terrain"], "cliff": ["cliff_side", "marble_cliff_01", "marble_cliff_02", "marble_cliff_03"], "thatch": ["thatch_roof_angled"], "roof": ["clay_roof_tiles", "clay_roof_tiles_02", "clay_roof_tiles_03", "grey_roof_tiles"], "wood": ["oak_wood_planks", "wood_planks", "wood_planks_dirt", "wood_planks_grey"], "plaster": ["blue_plaster_wall", "blue_plaster_weathered", "clay_plaster", "damaged_plaster"], "fabric": ["denim_fabric", "denim_fabric_03", "denim_fabric_04", "denim_fabric_05"], "models": ["pine_tree_01", "fir_tree_01", "island_tree_01", "island_tree_02", "island_tree_03", "tree_small_02", "jacaranda_tree", "dead_tree_trunk", "tree_stump_01", "shrub_01", "shrub_02", "shrub_03", "shrub_04", "fern_02", "grass_medium_01", "grass_medium_02", "nettle_plant", "weed_plant_02", "wooden_barrels_01", "wine_barrel_01", "wooden_crate_01", "wooden_crate_02", "wicker_basket_01", "wicker_basket_02", "wooden_lantern_01", "stone_fire_pit", "street_rat", "ceramic_pot", "planter_pot_clay", "pine_roots"]}
+
