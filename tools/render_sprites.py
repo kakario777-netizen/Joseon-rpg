@@ -614,7 +614,7 @@ def b_choga2(sc):
             'stonebase': ph_mat('stone', 'cobblestone_02', 1.5)}
     mat = lambda n, *a, **k: repl.get(n) or _orig_mat(n, *a, **k)
     global straw_mat
-    _s = straw_mat; straw_mat = lambda: ph_mat('thatch', 'thatch_roof_angled', 0.9, bump=1.5)
+    _s = straw_mat; straw_mat = lambda: ph_mat('thatch', 'thatch_roof_angled', 0.9, tint='#e2bf72', bump=1.5)
     try: b_choga(sc)
     finally: mat = _orig_mat; straw_mat = _s
 
