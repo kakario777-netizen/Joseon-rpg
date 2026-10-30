@@ -87,7 +87,7 @@ const DATA = {
         { name: '허수아비 수련장', x: 33, y: 62, w: 8, h: 9,  mobs: [['scarecrow', 6]] },
         { name: '마을 앞 들판',     x: 34, y: 42, w: 26, h: 16, mobs: [['rat', 10], ['boar', 6]] },
         { name: '북녘섬',           x: 26, y: 8,  w: 38, h: 18, mobs: [['dog', 8], ['wolf', 8], ['changgwi', 4]] },
-        { name: '산적 산채',        x: 10, y: 46, w: 22, h: 26, mobs: [['bandit', 8], ['bandit_ar', 5], ['bandit_boss', 1]] },
+        { name: '산적 산채',        x: 17, y: 51, w: 11, h: 17, mobs: [['bandit', 8], ['bandit_ar', 5], ['bandit_boss', 1]] },
         { name: '도깨비 마을',      x: 68, y: 42, w: 26, h: 28, mobs: [['dokkaebi', 10]] },
         { name: '거미 밭',          x: 28, y: 80, w: 42, h: 12, mobs: [['spider', 9], ['spider_k', 3]] },
       ],

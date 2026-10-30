@@ -21,11 +21,9 @@
   #expbar { height:100%; background:linear-gradient(90deg,#c9a227,#ffe08a); }
   #exptx { position:fixed; right:8px; bottom:8px; font-size:10px; color:#ccc; text-shadow:1px 1px 0 #000; }
   #zone { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:10px; font-size:12px; color:#fff; background:rgba(0,0,0,.45); padding:4px 10px; border-radius:12px; }
-  #log { position:fixed; left:8px; bottom:170px; width:min(320px,80vw); font-size:12px; pointer-events:none; }
+  #log { position:fixed; left:8px; bottom:24px; width:min(320px,80vw); font-size:12px; pointer-events:none; }
   #log div { text-shadow:1px 1px 0 #000; transition:opacity 1.2s; margin-top:2px; }
   #log div.fade { opacity:0; }
-  #joy { position:fixed; left:22px; bottom:28px; width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.18); touch-action:none; }
-  #knob { position:absolute; left:40px; top:40px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.35); pointer-events:none; }
   .btn { position:fixed; border-radius:50%; border:2px solid var(--line); background:radial-gradient(#4a3a25,#20170d); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; flex-direction:column; touch-action:none; box-shadow:0 2px 6px rgba(0,0,0,.5); }
   .btn:active { filter:brightness(1.4); }
   #btnAtk { right:24px; bottom:34px; width:92px; height:92px; font-size:30px; }
@@ -87,7 +85,6 @@
 <div id="quest" hidden></div>
 <div id="title" hidden></div>
 <div id="log"></div>
-<div id="joy"><div id="knob"></div></div>
 <div id="btnAtk" class="btn">⚔️</div>
 <div id="btnPot" class="btn">🧪<small id="potN">0</small></div>
 <div id="btnRet" class="btn">📜<small id="retN">0</small></div>

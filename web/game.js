@@ -121,7 +121,7 @@ function buildMap(id) {
     if (z.lastRoom) { const o = rooms[rooms.length - 1]; return Object.assign({}, z, { x: o.x + 1, y: o.y + 1, w: o.w - 2, h: o.h - 2 }); }
     return z;
   });
-  const npcs = (M.npcs || []).map(id => Object.assign({ id }, DATA.npcs[id]));
+  const npcs = (M.npcs || []).map(id => { const n = Object.assign({ id }, DATA.npcs[id]); n.x = Math.floor(n.x) + .5; n.y = Math.floor(n.y) + .5; block[Math.floor(n.y)][Math.floor(n.x)] = true; return n; });
   // 미니맵 그림
   const mini = document.createElement('canvas'); mini.width = M.w; mini.height = M.h;
   const mc = mini.getContext('2d');
@@ -162,6 +162,54 @@ P.target = null; P.cd = 0; P.anim = 0; P.regen = 0;
 const playerAC = () => 10 - DATA.items[P.arm.id].ac - P.arm.en;
 const needExp = () => DATA.expTable[P.lv] || 1e12;
 
+// ---------- 칸 단위 이동 (리니지식) ----------
+const STEP_P = .42;                                   // 플레이어 한 칸 걷는 시간
+const snap = o => { o.gx = Math.floor(o.x); o.gy = Math.floor(o.y); o.x = o.gx + .5; o.y = o.gy + .5; o.step = null; return o; };
+const cheb = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+function occupied(x, y, self) {
+  if (self !== P && P.gx === x && P.gy === y) return true;
+  if (MAP.npcs.some(n => Math.floor(n.x) === x && Math.floor(n.y) === y)) return true;
+  return mobs.some(m => m !== self && m.alive && m.gx === x && m.gy === y);
+}
+function canStep(o, dx, dy, ignoreMobs) {
+  const nx = o.gx + dx, ny = o.gy + dy;
+  if (!walkable(nx, ny)) return false;
+  if (dx && dy && (!walkable(o.gx + dx, o.gy) || !walkable(o.gx, o.gy + dy))) return false; // 모서리 끼기 금지
+  return ignoreMobs || !occupied(nx, ny, o);
+}
+function startStep(o, dx, dy, dur) {
+  o.step = { fx: o.gx, fy: o.gy, t: 0, dur };
+  o.gx += dx; o.gy += dy; o.dir = Math.atan2(dy, dx);
+}
+function advanceStep(o, dt) {
+  if (!o.step) return;
+  o.step.t += dt;
+  const p = Math.min(1, o.step.t / o.step.dur), q = Math.floor(p * 4) / 4;      // 4프레임으로 끊어서 이동
+  o.x = o.step.fx + .5 + (o.gx - o.step.fx) * q; o.y = o.step.fy + .5 + (o.gy - o.step.fy) * q;
+  if (p >= 1) { o.step = null; o.x = o.gx + .5; o.y = o.gy + .5; }
+}
+// 8방향 길찾기 (A*)
+function findPath(sx, sy, tx, ty, near) {
+  const W_ = MAP.M.w, key = (x, y) => y * W_ + x;
+  const goal = (x, y) => near ? Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= 1 && !(x === tx && y === ty) : x === tx && y === ty;
+  if (goal(sx, sy)) return [];
+  const open = [{ x: sx, y: sy, g: 0, f: 0 }], came = new Map(), gs = new Map([[key(sx, sy), 0]]);
+  let n = 0;
+  while (open.length && n++ < 2500) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
+    const c = open.splice(bi, 1)[0];
+    if (goal(c.x, c.y)) { const path = []; let k = key(c.x, c.y); while (came.has(k)) { path.unshift([k % W_, Math.floor(k / W_)]); k = came.get(k); } return path; }
+    for (const [dx, dy] of DIRS) {
+      const nx = c.x + dx, ny = c.y + dy;
+      if (!walkable(nx, ny) || (dx && dy && (!walkable(c.x + dx, c.y) || !walkable(c.x, c.y + dy)))) continue;
+      const g = c.g + (dx && dy ? 1.01 : 1), k = key(nx, ny);
+      if (g < (gs.get(k) ?? 1e9)) { gs.set(k, g); came.set(k, key(c.x, c.y)); open.push({ x: nx, y: ny, g, f: g + Math.max(Math.abs(nx - tx), Math.abs(ny - ty)) }); }
+    }
+  }
+  return null;
+}
+
 // ---------- 몬스터 ----------
 function randInZone(z) {
   for (let i = 0; i < 80; i++) {
@@ -172,15 +220,15 @@ function randInZone(z) {
 }
 function spawnMob(kind, zone) {
   const d = DATA.monsters[kind], p = randInZone(zone);
-  return { kind, d, zone, x: p.x, y: p.y, hp: d.hp, alive: true, dead: 0, aggro: false, cd: 0, wander: Math.random() * 3, wx: p.x, wy: p.y, hit: 0 };
+  return snap({ kind, d, zone, x: p.x, y: p.y, hp: d.hp, alive: true, dead: 0, aggro: false, cd: 0, wander: Math.random() * 3, hit: 0 });
 }
 function enterMap(id, x, y) {
   MAP = buildMap(id); P.map = id;
   if (!MAP.mobs) { MAP.mobs = []; MAP.zones.forEach(z => z.mobs.forEach(([k, n]) => { for (let i = 0; i < n; i++) MAP.mobs.push(spawnMob(k, z)); })); }
-  P.x = x; P.y = y; P.target = null; P.goto = null;
+  P.x = x; P.y = y; snap(P); P.target = null; P.dest = null; P.talkTo = null; tapMark = null;
   MAP.mobs.forEach(m => m.aggro = false);
   drops.length = 0;
-  if (cam) { cam.x = x; cam.y = y; }
+  if (cam) { cam.x = P.x; cam.y = P.y; }
 }
 let mobs = [];
 const drops = [], floats = [];
@@ -194,7 +242,7 @@ function travel(p) {
   if (!(x > 0)) {
     const back = dest.portals.find(q => q.to === from) || { x: dest.M.w / 2, y: dest.M.h / 2 };
     x = back.x; y = back.y;
-    for (const [dx, dy] of [[1.6, 0], [0, 1.6], [-1.6, 0], [0, -1.6], [1.6, 1.6]]) { if (!dest.block[Math.floor(y + dy)][Math.floor(x + dx)]) { x += dx; y += dy; break; } }
+    for (const [dx, dy] of [[1, 1], [0, 1], [1, 0], [-1, 0], [0, -1], [2, 0], [0, 2]]) { if (!dest.block[Math.floor(y + dy)][Math.floor(x + dx)]) { x += dx; y += dy; break; } }
   }
   enterMap(p.to, x, y); mobs = MAP.mobs;
   log(`${MAP.M.name}에 들어섰습니다.`, '#ffd166'); save();
@@ -212,7 +260,7 @@ function log(msg, color) {
 
 // ---------- 전투 ----------
 function playerAttack(m) {
-  P.cd = .85; P.anim = .25; P.dir = Math.atan2(m.y - P.y, m.x - P.x);
+  P.cd = 1.0; P.anim = .3; P.dir = Math.atan2(m.gy - P.gy, m.gx - P.gx);
   if (m.d.passive) m.hit = .15;
   const chance = clamp(.4 + P.lv * .02 + (P.dex - 10) * .02 + m.d.ac * .035 - m.d.lv * .025 + P.wpn.en * .02, .15, .95);
   if (Math.random() > chance) { addFloat(m.x, m.y, 'MISS', '#ccc'); return; }
@@ -229,7 +277,10 @@ function killMob(m) {
   if (P.target === m) P.target = null;
   gainExp(m.d.exp);
   m.d.drops.forEach(([id, ch, range]) => {
-    if (Math.random() < ch) drops.push({ id, n: range ? rnd(range[0], range[1]) : 1, x: m.x + (Math.random() - .5) * .8, y: m.y + (Math.random() - .5) * .8, t: 60 });
+    if (Math.random() < ch) {
+      const [dx, dy] = [[0, 0], ...DIRS][rnd(0, 8)], ok = walkable(m.gx + dx, m.gy + dy);
+      drops.push({ id, n: range ? rnd(range[0], range[1]) : 1, x: (ok ? m.gx + dx : m.gx) + .5 + (Math.random() - .5) * .3, y: (ok ? m.gy + dy : m.gy) + .5 + (Math.random() - .5) * .3, t: 60 });
+    }
   });
   if (m.d.boss) log(`${m.d.name}을(를) 쓰러뜨렸습니다!`, '#ffd166');
   questProgress(m.kind);
@@ -247,7 +298,7 @@ function gainExp(n) {
   updateHUD();
 }
 function mobAttack(m) {
-  m.cd = 1.4;
+  m.cd = 1.6; m.dir = Math.atan2(P.gy - m.gy, P.gx - m.gx);
   if (m.d.range) arrows.push({ x: m.x, y: m.y, t: 0 });
   const chance = clamp(.3 + m.d.lv * .04 + playerAC() * .035 - P.lv * .01, .08, .95);
   if (Math.random() > chance) { addFloat(P.x, P.y, 'MISS', '#9cf'); return; }
@@ -293,36 +344,26 @@ function enchant(slot) {
   updateHUD(); save(); renderPanel();
 }
 
-// ---------- 입력 ----------
-const joy = { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
-const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
-joyEl.addEventListener('pointerdown', e => {
-  joy.on = true; joy.id = e.pointerId; const r = joyEl.getBoundingClientRect();
-  joy.ox = r.left + r.width / 2; joy.oy = r.top + r.height / 2; joyMove(e); joyEl.setPointerCapture(e.pointerId);
-});
-joyEl.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) joyMove(e); });
-const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.dx = joy.dy = 0; knob.style.transform = ''; };
-joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
-function joyMove(e) {
-  let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const l = Math.hypot(dx, dy), max = 46;
-  if (l > max) { dx = dx / l * max; dy = dy / l * max; }
-  joy.dx = dx / max; joy.dy = dy / max; knob.style.transform = `translate(${dx}px,${dy}px)`;
-  if (l > 8) P.target = null;
-}
+// ---------- 입력 (터치 이동이 기본) ----------
 const keys = {};
-addEventListener('keydown', e => { keys[e.key] = true; if (e.key === ' ') attackBtn(); if (e.key === 'q') usePotion(); if (e.key === 'm') openMap(); });
+addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === ' ') attackBtn(); if (e.key === 'q') usePotion(); if (e.key === 'm') openMap();
+  const k = { ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1] }[e.key];
+  if (k) { P.target = null; P.dest = { gx: P.gx + k[0], gy: P.gy + k[1] }; }
+});
 addEventListener('keyup', e => keys[e.key] = false);
 
 function nearestMob(r) {
   let best = null, bd = r;
-  mobs.forEach(m => { if (!m.alive) return; const d = dist(P, m); if (d < bd) { bd = d; best = m; } });
+  mobs.forEach(m => { if (!m.alive || m.d.passive && r > 3) return; const d = cheb(P, m); if (d < bd) { bd = d; best = m; } });
   return best;
 }
 function attackBtn() {
   const npc = MAP.npcs.find(n => dist(P, n) < 2);
   if (npc) { openShop(npc); return; }
-  if (!P.target || !P.target.alive) P.target = nearestMob(7);
-  if (!P.target) log('주변에 대상이 없습니다.');
+  if (!P.target || !P.target.alive) P.target = nearestMob(7) || nearestMob(3);
+  if (!P.target) log('주변에 대상이 없습니다.'); else P.dest = null;
 }
 document.getElementById('btnAtk').addEventListener('pointerdown', e => { e.preventDefault(); attackBtn(); });
 document.getElementById('btnPot').addEventListener('pointerdown', e => { e.preventDefault(); usePotion(); });
@@ -330,62 +371,107 @@ document.getElementById('btnRet').addEventListener('pointerdown', e => { e.preve
 document.getElementById('btnBag').addEventListener('click', () => openBag());
 document.getElementById('btnMap').addEventListener('click', () => openMap());
 
+function screenToTile(sx, sy) {
+  const a = (sx - W / 2) / (TW / 2), b = (sy - H / 2) / (TH / 2);
+  return { gx: Math.floor((a + b) / 2 + cam.x), gy: Math.floor((b - a) / 2 + cam.y) };
+}
+const hold = { on: false, id: null, x: 0, y: 0, ground: false };
+let tapMark = null;
+function setGroundDest(sx, sy) {
+  const t = screenToTile(sx, sy);
+  P.target = null; P.talkTo = null; P.dest = t;
+  tapMark = { gx: t.gx, gy: t.gy, t: 0 };
+}
 cv.addEventListener('pointerdown', e => {
-  const pick = o => { const s = toScreen(o.x, o.y); return Math.hypot(s.x - e.clientX, s.y - 18 - e.clientY) < 34; };
+  if (paused || panelMode) return;
+  const pick = o => { const s = toScreen(o.x, o.y); return Math.hypot(s.x - e.clientX, s.y - 18 - e.clientY) < 30; };
+  hold.on = true; hold.id = e.pointerId; hold.x = e.clientX; hold.y = e.clientY; hold.ground = false;
+  cv.setPointerCapture(e.pointerId);
   const npc = MAP.npcs.find(pick);
-  if (npc) { if (dist(P, npc) < 2) openShop(npc); else P.goto = { x: npc.x, y: npc.y + 1 }; return; }
+  if (npc) { P.target = null; P.dest = null; P.talkTo = npc; return; }
   const m = mobs.find(m => m.alive && pick(m));
-  if (m) { P.target = m; P.goto = null; return; }
-  const pt = MAP.portals.find(pick);
-  if (pt) { P.goto = { x: pt.x, y: pt.y }; P.target = null; }
+  if (m) { P.target = m; P.dest = null; P.talkTo = null; return; }
+  hold.ground = true; setGroundDest(e.clientX, e.clientY);
 });
+cv.addEventListener('pointermove', e => { if (hold.on && e.pointerId === hold.id) { hold.x = e.clientX; hold.y = e.clientY; } });
+const holdEnd = e => { if (e.pointerId === hold.id) hold.on = false; };
+cv.addEventListener('pointerup', holdEnd); cv.addEventListener('pointercancel', holdEnd);
 
 function toScreen(x, y) {
   return { x: W / 2 + (x - y - (cam.x - cam.y)) * TW / 2, y: H / 2 + (x + y - (cam.x + cam.y)) * TH / 2 };
 }
 
 // ---------- 업데이트 ----------
-function moveTo(o, tx, ty, speed, dt) {
-  const dx = tx - o.x, dy = ty - o.y, l = Math.hypot(dx, dy);
-  if (l < .05) return true;
-  const s = Math.min(l, speed * dt), nx = o.x + dx / l * s, ny = o.y + dy / l * s;
-  if (walkable(nx, o.y)) o.x = nx;
-  if (walkable(o.x, ny)) o.y = ny;
-  o.dir = Math.atan2(dy, dx);
+function stepAlong(goalX, goalY, near) {
+  const path = findPath(P.gx, P.gy, goalX, goalY, near);
+  if (!path || !path.length) return false;
+  const [nx, ny] = path[0], dx = nx - P.gx, dy = ny - P.gy;
+  if (canStep(P, dx, dy)) { startStep(P, dx, dy, STEP_P); return true; }
+  // 몬스터가 막고 있으면 옆으로 비켜 감
+  for (const [ax, ay] of DIRS) if (Math.abs(ax - dx) + Math.abs(ay - dy) <= 1 && canStep(P, ax, ay)) { startStep(P, ax, ay, STEP_P); return true; }
   return false;
 }
-let saveT = 0, portalCool = 0;
-function update(dt) {
-  P.cd = Math.max(0, P.cd - dt); P.anim = Math.max(0, P.anim - dt); portalCool = Math.max(0, portalCool - dt);
-
-  let sx = joy.dx, sy = joy.dy;
-  if (keys.ArrowLeft || keys.a) sx -= 1; if (keys.ArrowRight || keys.d) sx += 1;
-  if (keys.ArrowUp || keys.w) sy -= 1; if (keys.ArrowDown || keys.s) sy += 1;
-  const mag = Math.min(1, Math.hypot(sx, sy));
-  if (mag > .15) {
-    P.goto = null;
-    let wx = sx + sy * 2, wy = sy * 2 - sx; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
-    const sp = 3.6 * mag, nx = P.x + wx * sp * dt, ny = P.y + wy * sp * dt;
-    if (walkable(nx, P.y)) P.x = nx; if (walkable(P.x, ny)) P.y = ny;
-    P.dir = Math.atan2(wy, wx); P.moving = true;
-  } else P.moving = false;
-  if (P.goto && !P.target) { P.moving = true; if (moveTo(P, P.goto.x, P.goto.y, 3.6, dt)) P.goto = null; }
-
+function playerThink() {
+  if (P.step) return;
+  // 손가락을 누르고 있으면 그쪽으로 계속 걸어감
+  if (hold.on && hold.ground) { const t = screenToTile(hold.x, hold.y); P.dest = t; }
+  if (P.talkTo) {
+    const n = P.talkTo, nt = { gx: Math.floor(n.x), gy: Math.floor(n.y) };
+    if (cheb(P, nt) <= 1) { P.talkTo = null; P.dir = Math.atan2(nt.gy - P.gy, nt.gx - P.gx); openShop(n); return; }
+    if (!stepAlong(nt.gx, nt.gy, true)) P.talkTo = null;
+    return;
+  }
   if (P.target) {
     const m = P.target;
-    if (!m.alive) P.target = null;
-    else if (dist(P, m) > 1.3) { if (mag < .15) { moveTo(P, m.x, m.y, 3.6, dt); P.moving = true; } }
-    else if (P.cd <= 0) playerAttack(m);
+    if (!m.alive) { P.target = null; return; }
+    if (cheb(P, m) <= 1) { if (P.cd <= 0 && !m.step) playerAttack(m); return; }
+    stepAlong(m.gx, m.gy, true);
+    return;
   }
-
-  // 포탈
-  for (const p of MAP.portals) {
-    if (dist(P, p) < .8 && portalCool <= 0) {
-      portalCool = 1.5;
-      if (p.kind === 'blocked') log(p.msg, '#aab');
-      else { travel(p); return; }
+  if (P.dest) {
+    if (P.dest.gx === P.gx && P.dest.gy === P.gy) { P.dest = null; return; }
+    if (!walkable(P.dest.gx, P.dest.gy)) { // 막힌 곳을 누르면 그 옆까지
+      const alt = DIRS.map(([dx, dy]) => ({ gx: P.dest.gx + dx, gy: P.dest.gy + dy })).filter(t => walkable(t.gx, t.gy))
+        .sort((a, b) => cheb(a, P) - cheb(b, P))[0];
+      if (!alt) { P.dest = null; return; } P.dest = alt;
+    }
+    if (!stepAlong(P.dest.gx, P.dest.gy, false) && !hold.on) P.dest = null;
+  }
+}
+function mobThink(m) {
+  if (m.step || m.d.passive) return;
+  const d = cheb(P, m), sp = .8 / m.d.speed;
+  if (m.d.aggr && d <= 4 && !inVillage(P)) m.aggro = true;
+  if (m.aggro && (d > 12 || inVillage(P))) m.aggro = false;
+  if (m.aggro) {
+    const reach = m.d.range || 1;
+    if (d <= reach) { if (m.cd <= 0 && !P.step) mobAttack(m); return; }
+    const opts = DIRS.filter(([dx, dy]) => canStep(m, dx, dy))
+      .map(([dx, dy]) => ({ dx, dy, s: Math.max(Math.abs(m.gx + dx - P.gx), Math.abs(m.gy + dy - P.gy)) + Math.hypot(m.gx + dx - P.gx, m.gy + dy - P.gy) * .01 }))
+      .sort((a, b) => a.s - b.s);
+    if (opts.length && opts[0].s < d + .5) startStep(m, opts[0].dx, opts[0].dy, sp);
+  } else {
+    m.wander -= 1;
+    if (m.wander <= 0) {
+      m.wander = 1 + Math.random() * 3;
+      const [dx, dy] = DIRS[rnd(0, 7)];
+      const z = m.zone, nx = m.gx + dx, ny = m.gy + dy;
+      if (nx >= z.x && ny >= z.y && nx < z.x + z.w && ny < z.y + z.h && !inVillage({ x: nx, y: ny }) && canStep(m, dx, dy)) startStep(m, dx, dy, sp * 1.6);
     }
   }
+}
+let saveT = 0, thinkT = 0;
+function update(dt) {
+  P.cd = Math.max(0, P.cd - dt); P.anim = Math.max(0, P.anim - dt);
+  const wasStep = !!P.step;
+  advanceStep(P, dt);
+  // 칸에 도착한 순간: 포탈 확인
+  if (wasStep && !P.step) {
+    const p = MAP.portals.find(p => Math.floor(p.x) === P.gx && Math.floor(p.y) === P.gy);
+    if (p) { if (p.kind === 'blocked') { log(p.msg, '#aab'); P.dest = null; } else { travel(p); return; } }
+  }
+  playerThink();
+  P.moving = !!P.step;
 
   P.regen += dt;
   if (P.regen > (inVillage(P) ? 2 : 6)) {
@@ -394,28 +480,19 @@ function update(dt) {
     if (P.mp < P.mmp) P.mp++;
   }
 
+  // 몬스터: 걷기는 매 프레임, 판단은 0.25초마다 (리니지처럼 뚝뚝 끊기는 느낌)
+  thinkT += dt; const think = thinkT >= .25; if (think) thinkT = 0;
   mobs.forEach(m => {
     m.hit = Math.max(0, m.hit - dt);
     if (!m.alive) { m.dead -= dt; if (m.dead <= 0) Object.assign(m, spawnMob(m.kind, m.zone)); return; }
-    if (m.d.passive) return;
     m.cd = Math.max(0, m.cd - dt);
-    const d = dist(P, m);
-    if (m.d.aggr && d < 4.5 && !inVillage(P)) m.aggro = true;
-    if (m.aggro && (d > 12 || inVillage(P))) m.aggro = false;
-    if (m.aggro) {
-      const reach = m.d.range || 1.1;
-      if (d > reach) moveTo(m, P.x, P.y, m.d.speed * 1.4, dt);
-      else if (m.cd <= 0) mobAttack(m);
-    } else {
-      m.wander -= dt;
-      if (m.wander <= 0) { m.wander = 2 + Math.random() * 4; const p = randInZone(m.zone); m.wx = m.x + clamp(p.x - m.x, -3, 3); m.wy = m.y + clamp(p.y - m.y, -3, 3); }
-      moveTo(m, m.wx, m.wy, m.d.speed * .5, dt);
-    }
+    advanceStep(m, dt);
+    if (think) mobThink(m);
   });
 
   for (let i = drops.length - 1; i >= 0; i--) {
     const dr = drops[i]; dr.t -= dt;
-    if (dist(P, dr) < .9) {
+    if (!P.step && Math.floor(dr.x) === P.gx && Math.floor(dr.y) === P.gy || (!P.step && !P.target && dist(P, dr) < 1.5)) {
       const it = DATA.items[dr.id];
       if (it.type === 'gold') { P.gold += dr.n; log(`엽전 ${dr.n}닢 획득`, '#ffd166'); }
       else if (['weapon', 'armor'].includes(it.type)) { P.bag.push({ id: dr.id, en: 0 }); log(`${it.name} 획득!`, '#6cf'); }
@@ -427,8 +504,9 @@ function update(dt) {
   for (let i = floats.length - 1; i >= 0; i--) if (floats[i].t > 1) floats.splice(i, 1);
   arrows.forEach(a => a.t += dt * 3);
   for (let i = arrows.length - 1; i >= 0; i--) if (arrows[i].t >= 1) arrows.splice(i, 1);
+  if (tapMark) { tapMark.t += dt; if (tapMark.t > .6) tapMark = null; }
 
-  cam.x += (P.x - cam.x) * Math.min(1, dt * 8); cam.y += (P.y - cam.y) * Math.min(1, dt * 8);
+  cam.x = P.x; cam.y = P.y;                      // 카메라는 캐릭터에 딱 붙어서
   const z = currentZone();
   if (zoneEl.textContent !== z) zoneEl.textContent = z;
   saveT += dt; if (saveT > 10) { saveT = 0; save(); }
@@ -449,13 +527,13 @@ function tileSprite(t, v) {
   const g = c.getContext('2d'); g.scale(2, 2);
   g.beginPath(); g.moveTo(TW / 2, 0); g.lineTo(TW, TH / 2); g.lineTo(TW / 2, TH); g.lineTo(0, TH / 2); g.closePath(); g.clip();
   g.fillStyle = TILE_COL[t][v & 1]; g.fillRect(0, 0, TW, TH);
-  const r = seeded(t * 97 + v * 13 + 5);
+  const r = seeded(t * 97 + v * 131 + 5);
   const dots = (n, cols, w, h) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(r() * TW, r() * TH, w, h); } };
   if (t === T.GRASS || t === T.GRASS2 || t === T.DARK) {
     dots(26, ['rgba(255,255,200,.10)', 'rgba(0,40,0,.14)'], 2, 2);
     g.strokeStyle = t === T.DARK ? 'rgba(20,50,20,.5)' : 'rgba(40,80,20,.45)'; g.lineWidth = 1;
     for (let i = 0; i < 9; i++) { const x = r() * TW, y = 4 + r() * (TH - 6); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 1.5, y - 4); g.moveTo(x, y); g.lineTo(x + 1.5, y - 3.5); g.stroke(); }
-    if (v === 3 && t !== T.DARK) { ['#f5e663', '#f2f2f2', '#e88ab0'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(14 + i * 14 + r() * 6, 10 + r() * 12, 1.6, 0, 7); g.fill(); }); }
+    if (v === 5 && t !== T.DARK) { ['#f5e663', '#f2f2f2', '#e88ab0'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(14 + i * 14 + r() * 6, 10 + r() * 12, 1.6, 0, 7); g.fill(); }); }
   } else if (t === T.PATH || t === T.TOWN || t === T.SAND) {
     dots(30, ['rgba(255,255,255,.12)', 'rgba(60,40,20,.16)'], 2, 1.5);
     if (t === T.TOWN) { g.strokeStyle = 'rgba(80,60,40,.25)'; g.beginPath(); g.moveTo(TW / 2, 0); g.lineTo(TW / 2, TH); g.moveTo(0, TH / 2); g.lineTo(TW, TH / 2); g.stroke(); }
@@ -473,7 +551,7 @@ function tileSprite(t, v) {
 }
 function drawTile(x, y, t) {
   const s = toScreen(x, y);
-  const v = ((x * 7 + y * 13) % 5 === 0) ? 3 : (x + y) & 1;
+  const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0, v = hsh % 11 === 0 ? 5 : hsh % 4;
   ctx.drawImage(tileSprite(t, v), s.x - TW / 2, s.y, TW, TH);
   if (t === T.WATER) { // 물결
     const k = Math.sin(performance.now() / 700 + x * .9 + y * 1.3);
@@ -487,7 +565,7 @@ function shadow(s, r) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.
 
 function drawPlayer() {
   const s = toScreen(P.x, P.y); shadow(s, 13);
-  const t = performance.now(), walk = P.moving ? Math.sin(t / 90) : 0, bob = Math.abs(walk) * 1.5, y = s.y - 6 - bob;
+  const walk = P.step ? [0, 1, 0, -1][Math.min(3, Math.floor(P.step.t / P.step.dur * 4))] : 0, bob = Math.abs(walk) * 1.5, y = s.y - 6 - bob;
   const base = P.arm.id === 'iron_armor' ? '#6d7680' : P.arm.id === 'leather' ? '#8a5a35' : '#2d4f8a';
   ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2;
   // 다리
@@ -650,6 +728,9 @@ function render() {
   MAP.npcs.forEach(o => vis(o) && list.push([o.x + o.y, () => drawNpc(o)]));
   mobs.forEach(o => o.alive && vis(o) && list.push([o.x + o.y, () => drawMob(o)]));
   list.push([P.x + P.y, drawPlayer]);
+  if (tapMark) list.push([-1e8, () => { const s = toScreen(tapMark.gx, tapMark.gy), a = 1 - tapMark.t / .6;
+    ctx.strokeStyle = `rgba(255,230,140,${a})`; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + TW / 2, s.y + TH / 2); ctx.lineTo(s.x, s.y + TH); ctx.lineTo(s.x - TW / 2, s.y + TH / 2); ctx.closePath(); ctx.stroke(); }]);
   list.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
 
   arrows.forEach(a => {
@@ -757,7 +838,7 @@ function renderPanel() {
 }
 
 // ---------- 시작 ----------
-cam = { x: P.x, y: P.y };
+cam = { x: P.x, y: P.y }; P.gx = Math.floor(P.x); P.gy = Math.floor(P.y);
 { const s = { x: P.x, y: P.y }; enterMap(P.map, s.x, s.y); mobs = MAP.mobs;
   if (!walkable(P.x, P.y)) { const sp = DATA.maps.tamra.spawn; enterMap('tamra', sp.x, sp.y); mobs = MAP.mobs; } }
 let last = performance.now(), paused = true;
