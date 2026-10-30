@@ -2,7 +2,7 @@ extends Node3D
 # 2D 그림(리니지식) 캐릭터 — 8방향 그림 한 장(남·남서·서·북서·북·북동·동·남동 순)
 # 걷기 들썩임 · 공격 찌르기 · 맞으면 붉게 · 쓰러지면 흐려짐
 const PX := 1.75 / 79.0                 # 그림 1픽셀 = 땅 몇 칸 (주인공 키 1.75칸 기준, 모두 같은 비율)
-const SCALE := {"m_rat": 0.65, "m_bandit_boss": 1.2, "m_skel_knight": 1.1, "m_spider_k": 1.15, "m_tiger": 1.05}
+const SCALE := {"m_rat": 0.65, "m_bandit_boss": 1.2, "m_skel_knight": 1.1, "m_spider_k": 1.15, "m_tiger": 1.2}
 var spr: Sprite3D
 var anim := "idle"
 var t := 0.0
@@ -14,7 +14,7 @@ var ch := 0.0
 var anims := {}            # 동작 프레임 그림이 있으면: 이름 → [시작 줄, 장수]
 var row := 0
 const FPS := {"idle": 3.0, "walk": 11.0, "attack": 12.0, "death": 6.0, "hit": 12.0}
-const WORLD := 0.8         # 0 A.D. 단위 → 게임 칸
+const WORLD := 0.5         # 0 A.D. 단위 → 게임 칸
 
 func setup(name: String, meta: Dictionary) -> void:
 	spr = Sprite3D.new()

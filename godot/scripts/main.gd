@@ -1002,7 +1002,7 @@ func _screenshot() -> void:
 	for i in 6: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)
 	print("shot: saved ", out)
-	enter_map("tamra", Vector2(108.5, 128.5))   # 마을 앞 들판
+	enter_map("tamra", Vector2(P.get("shot_x", 108.5), P.get("shot_y", 128.5)))   # 마을 앞 들판
 	attack_button()
 	for i in 60: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_field.png"))
