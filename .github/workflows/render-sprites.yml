@@ -8,7 +8,7 @@ on:
         default: ''
   push:
     branches: [ main ]
-    paths: [ 'tools/render_sprites.py' ]
+    paths: [ 'tools/render_sprites.py', 'tools/mh_human.py' ]
 permissions:
   contents: write
 concurrency: { group: render, cancel-in-progress: true }
@@ -26,7 +26,7 @@ jobs:
       - name: 렌더
         run: |
           mkdir -p art/sprites
-          blender -b --factory-startup -P tools/render_sprites.py -- art/sprites "${{ github.event.inputs.only }}" 2>&1 | grep -E "== render|done|Error|Traceback|line [0-9]+" | tail -80
+          blender -b --factory-startup -P tools/render_sprites.py -- art/sprites "${{ github.event.inputs.only }}" 2>&1 | grep -v -E "^Fra:|Sample|Denois|Synchron|Updating|Loading|Rendering|Saved:|Time:|Remaining" | tail -120 | tee art/sprites/_render_log.txt
           ls art/sprites | wc -l
           test -f art/sprites/manifest.json
       - name: 결과 올리기

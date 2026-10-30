@@ -420,28 +420,265 @@ def b_scarecrow(sc):
     o = cyl(0.3, 0.42, (0, 0, 0.82), mat('rag', '#8a7a5a', 0.95, noise=0.3, scale=12, bump=0.3), r2=0.16, verts=12)
     cyl(0.28, 0.02, (0, 0, 1.45), straw, verts=24); cyl(0.12, 0.12, (0, 0, 1.52), straw, r2=0.06, verts=16)
 
+# ================= 오픈소스 에셋 기반 (MakeHuman · Poly Haven) =================
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mh_human as MHH
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PH = f'{ROOT}/art/vendor/polyhaven'
+
+def look_setup(sc):
+    """입체감: 주광 + 반대쪽 테두리광 + 부드러운 하늘빛, 사진 같은 톤"""
+    try:
+        sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
+    except Exception: pass
+    rim = bpy.data.lights.new('rim', 'SUN'); rim.energy = 1.6; rim.angle = math.radians(20); rim.color = (0.75, 0.85, 1.0)
+    ro = bpy.data.objects.new('rim', rim); sc.collection.objects.link(ro)
+    d = Vector((-0.6, -1.0, -0.5)).normalized(); ro.rotation_euler = (-d).to_track_quat('Z', 'Y').to_euler()
+    for o in sc.objects:
+        if o.name == 'sun': o.data.energy = 4.2
+
+def ph_mat(name, tex, scale=1.0, tint=None, rough=None, bump=1.0):
+    """Poly Haven 텍스처 재질 (상자 투영이라 UV 없이도 입힘)"""
+    d = f'{PH}/tex/{tex}'
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (scale, scale, scale)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    def img(file, non_color=False):
+        p = f'{d}/{file}'
+        if not os.path.exists(p): return None
+        n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(p); n.projection = 'BOX'; n.projection_blend = 0.25
+        if non_color: n.image.colorspace_settings.name = 'Non-Color'
+        nt.links.new(mp.outputs['Vector'], n.inputs['Vector']); return n
+    df = img('diff.jpg')
+    if df:
+        if tint:
+            mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
+            mix.inputs[7].default_value = tuple(pow(int(tint[i:i + 2], 16) / 255, 2.2) for i in (1, 3, 5)) + (1,)
+            nt.links.new(df.outputs['Color'], mix.inputs[6]); nt.links.new(mix.outputs[2], b.inputs['Base Color'])
+        else: nt.links.new(df.outputs['Color'], b.inputs['Base Color'])
+    rg = img('rough.jpg', True)
+    if rg and rough is None: nt.links.new(rg.outputs['Color'], b.inputs['Roughness'])
+    elif rough is not None: b.inputs['Roughness'].default_value = rough
+    nm = img('nor.jpg', True)
+    if nm:
+        nmap = nt.nodes.new('ShaderNodeNormalMap'); nmap.inputs['Strength'].default_value = bump
+        nt.links.new(nm.outputs['Color'], nmap.inputs['Color']); nt.links.new(nmap.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+def fabric(name, color, sheen=0.4):
+    """천: 결 요철 + 주름 얼룩"""
+    m = mat(name, color, 0.9, noise=0.16, scale=60, bump=0.15)
+    b = m.node_tree.nodes['Principled BSDF']
+    try: b.inputs['Sheen Weight'].default_value = sheen
+    except Exception: pass
+    return m
+
+def skin_mat(color):
+    m = mat('skin', color, 0.5, noise=0.06, scale=40, bump=0.05)
+    b = m.node_tree.nodes['Principled BSDF']
+    try:
+        b.inputs['Subsurface Weight'].default_value = 0.25; b.inputs['Subsurface Radius'].default_value = (0.02, 0.01, 0.006)
+    except Exception: pass
+    return m
+
+def import_ph(name, height=None, width=None, loc=(0, 0, 0), rotz=0.0):
+    p = f'{PH}/models/{name}/{name}.gltf'
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=p)
+    objs = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in objs if o.type == 'MESH']
+    root = empty((0, 0, 0))
+    for o in objs:
+        if o.parent is None: o.parent = root
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+    mn = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts)))
+    mx = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))
+    sz = mx - mn
+    k = height / sz.z if height else (width / max(sz.x, sz.y) if width else 1)
+    root.scale = (k, k, k)
+    root.location = (loc[0] - (mn.x + mx.x) / 2 * k, loc[1] - (mn.y + mx.y) / 2 * k, loc[2] - mn.z * k)
+    root.rotation_euler.z = rotz
+    return root
+
+# ---------- 사람 (MakeHuman 인체 + 조선 복식) ----------
+def person(look):
+    body, arm, J = MHH.build(look['targets'], 'body')
+    rig = empty((0, 0, 0)); arm.parent = rig
+    skin = skin_mat(look.get('skin', '#c99476'))
+    robe = fabric('robe', look['robe']); trou = fabric('trou', look.get('trousers', '#e4ddcc'), 0.2)
+    shoes = mat('shoes', '#17130f', 0.55, noise=0.08, bump=0.1)
+    reg = MHH.assign_regions(body, {'skin': skin, 'torso': robe, 'legs': trou, 'feet': shoes})
+    hipz = (J['upperleg01.L____head'].z + J['upperleg01.R____head'].z) / 2
+    # 겉옷: 몸통·팔을 부풀린 겉감 (팔 끝으로 갈수록 넓은 소매)
+    def sleeve(v):
+        return max(0.0, abs(v.co.y) - 0.16) * look.get('sleeve', 0.16)
+    MHH.shell(body, {'torso'}, reg, 0.010, robe, 'jacket', extra=sleeve)
+    # 치마폭 (철릭 아랫단 / 치마)
+    top = hipz + look.get('skirt_top', 0.06); bot = look.get('skirt_bottom', 0.38)
+    R0 = look.get('skirt_r', (0.16, 0.27))
+    rings, segs = 10, 48; vs = []; fs = []
+    for i in range(rings + 1):
+        t = i / rings; z = top + (bot - top) * t; r = R0[0] + (R0[1] - R0[0]) * (t ** 0.8)
+        for j in range(segs):
+            a = j / segs * 2 * math.pi; rr = r * (1 + 0.035 * math.sin(a * 14) * t)      # 주름
+            vs.append((math.cos(a) * rr * 0.95, math.sin(a) * rr * 1.08, z))
+    for i in range(rings):
+        for j in range(segs):
+            a0 = i * segs + j; a1 = i * segs + (j + 1) % segs
+            fs.append((a0, a1, a1 + segs, a0 + segs))
+    me = bpy.data.meshes.new('skirt'); me.from_pydata(vs, [], fs); me.update()
+    sk = bpy.data.objects.new('skirt', me); bpy.context.scene.collection.objects.link(sk)
+    me.materials.append(robe); [setattr(p_, 'use_smooth', True) for p_ in me.polygons]
+    MHH.copy_weights(body, sk, mix_root=look.get('skirt_rigid', 0.45))
+    sk.modifiers.new('arm', 'ARMATURE').object = arm; sk.modifiers.new('sol', 'SOLIDIFY').thickness = 0.008
+    sk.modifiers.new('sub', 'SUBSURF').levels = 1; sk.parent = arm
+    # 띠
+    if look.get('belt'):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.17, minor_radius=0.014, location=(0, 0, top + 0.01))
+        bt = bpy.context.object; bt.scale = (0.95, 1.05, 1); put(bt, fabric('belt', look['belt']))
+        bpy.ops.object.transform_apply(scale=True)
+        MHH.copy_weights(body, bt, 0.6); bt.modifiers.new('arm', 'ARMATURE').object = arm; bt.parent = arm
+    # 머리 부위 정보
+    hv = [body.data.vertices[i].co for i, r in enumerate(reg) if r == 'head']
+    topz = max(v.z for v in hv); cx = sum(v.x for v in hv) / len(hv); eyez = J['eye.L____head'].z
+    # 머리카락 (이마 위·뒤통수)
+    reg2 = ['hair' if (r == 'head' and (body.data.vertices[i].co.z > eyez + 0.035 or (body.data.vertices[i].co.x < cx - 0.02 and body.data.vertices[i].co.z > eyez - 0.06))) else 'x'
+            for i, r in enumerate(reg)]
+    hair = mat('hair', look.get('hair', '#0e0b09'), 0.45, noise=0.2, scale=200, bump=0.3)
+    MHH.shell(body, {'hair'}, reg2, 0.006, hair, 'hair')
+    # 눈
+    eye = mat('eye', '#120d0a', 0.15, noise=0)
+    for sd in ('L', 'R'):
+        ball(0.0105, J[f'eye.{sd}____head'] + Vector((0.004, 0, 0)), eye, sub=2)
+        MHH.attach(bpy.context.object, arm, 'head')
+    hat = look.get('hat', 'gat')
+    if hat == 'gat':        # 갓: 반투명한 챙 + 원통 모자 + 갓끈
+        c = Vector((cx, 0, topz))
+        cyl(0.19, 0.006, c + Vector((0, 0, -0.035)), mat('gatbrim', '#0b0b0b', 0.35, noise=0.0, alpha=0.62), verts=48); MHH.attach(bpy.context.object, arm, 'head')
+        cyl(0.058, 0.10, c + Vector((0, 0, 0.02)), mat('gatcrown', '#0b0b0b', 0.35, noise=0.0, alpha=0.88), r2=0.05, verts=32); MHH.attach(bpy.context.object, arm, 'head')
+        bead = mat('bead', '#5a2a1a', 0.3, noise=0.05)
+        for i in range(7):
+            ball(0.006, c + Vector((0.05, 0.055 - i * 0.002, -0.06 - i * 0.022)), bead, sub=1); MHH.attach(bpy.context.object, arm, 'head')
+    elif hat == 'bun':
+        ball(0.045, Vector((cx - 0.075, 0, eyez - 0.02)), hair, scale=(1, 1.2, 0.9)); MHH.attach(bpy.context.object, arm, 'head')
+        cyl(0.004, 0.13, Vector((cx - 0.08, 0, eyez - 0.02)), mat('binyeo', '#d0a040', 0.25, metal=0.9, noise=0), rot=(math.radians(90), 0, 0)); MHH.attach(bpy.context.object, arm, 'head')
+    elif hat == 'band':
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.011, location=(cx, 0, eyez + 0.045)); put(bpy.context.object, fabric('band', '#cfc6ae'))
+        MHH.attach(bpy.context.object, arm, 'head')
+    if look.get('topknot', hat == 'gat'):
+        ball(0.025, Vector((cx - 0.01, 0, topz + 0.01)), hair); MHH.attach(bpy.context.object, arm, 'head')
+    if look.get('beard'):
+        chin = min((v for v in hv if v.x > cx + 0.03), key=lambda v: v.z)
+        bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.035, radius2=0.004, depth=0.09, location=(chin.x + 0.005, 0, chin.z - 0.03), rotation=(0, math.radians(180), 0))
+        put(bpy.context.object, mat('beard', '#d8d4cc', 0.8, noise=0.3, scale=80, bump=0.4)); MHH.attach(bpy.context.object, arm, 'head')
+    if look.get('apron'):
+        box((0.01, 0.26, 0.5), (0.16, 0, hipz - 0.08), fabric('apron', look['apron']))
+        ap = bpy.context.object; bpy.ops.object.transform_apply(scale=True)
+        MHH.copy_weights(body, ap, 0.7); ap.modifiers.new('arm', 'ARMATURE').object = arm; ap.parent = arm
+    if look.get('sword'):
+        hand = J['wrist.R____tail']
+        steel = mat('steel', '#c9ced6', 0.22, metal=0.95, noise=0.04)
+        g = empty(hand)
+        box((0.022, 0.008, 0.62), (0, 0, 0.34), steel, g); box((0.03, 0.1, 0.02), (0, 0, 0.03), mat('guard', '#7a5a22', 0.35, metal=0.7), g)
+        cyl(0.014, 0.11, (0, 0, -0.03), mat('grip', '#2a1a10', 0.8), g, verts=10)
+        g.rotation_euler = (0, math.radians(70), 0)        # 칼끝이 앞쪽 위로
+        bpy.context.view_layer.update()
+        for ch in list(g.children): MHH.attach(ch, arm, 'wrist.R')
+    return rig, arm
+
+def render_person(name, look, anims, w=260, h=270, ay=0.8):
+    sc, co = reset(); look_setup(sc)
+    rig, arm = person(look)
+    info = frame(sc, co, w, h, ay); info['anims'] = {}
+    for kind, nf in anims:
+        info['anims'][kind] = nf
+        for d in range(8):
+            rig.rotation_euler.z = dir_angle(d)
+            for f in range(nf):
+                MHH.pose(arm, kind, f, nf); bpy.context.view_layer.update()
+                render(sc, f'{OUT}/{name}_{kind}_{d}_{f}.png')
+    MANIFEST[name] = info
+
+def render_ph(name, model, w, h, ay, **kw):
+    def f(sc):
+        look_setup(sc); import_ph(model, **kw)
+    render_static(name, f, w, h, ay)
+
+# ---------- 집: Poly Haven 재질 ----------
+_orig_mat = mat
+def b_choga2(sc):
+    look_setup(sc)
+    global mat
+    repl = {'wood': ph_mat('wood', 'oak_wood_planks', 2.0, tint='#9a7a5a'), 'mudwall': ph_mat('mud', 'clay_plaster', 1.2),
+            'stonebase': ph_mat('stone', 'cobblestone_02', 1.5)}
+    mat = lambda n, *a, **k: repl.get(n) or _orig_mat(n, *a, **k)
+    global straw_mat
+    _s = straw_mat; straw_mat = lambda: ph_mat('thatch', 'thatch_roof_angled', 0.9, bump=1.5)
+    try: b_choga(sc)
+    finally: mat = _orig_mat; straw_mat = _s
+
+def b_giwa2(sc):
+    look_setup(sc)
+    global mat, tile_roof_mat
+    repl = {'wood': ph_mat('wood', 'oak_wood_planks', 2.0, tint='#8a4a2a'), 'lime': ph_mat('lime', 'clay_plaster', 1.0, tint='#f0ece4'),
+            'stonebase': ph_mat('stone', 'cobblestone_02', 1.2)}
+    mat = lambda n, *a, **k: repl.get(n) or _orig_mat(n, *a, **k)
+    _t = tile_roof_mat; tile_roof_mat = lambda: ph_mat('giwa', 'grey_roof_tiles', 1.4, bump=1.6)
+    try: b_giwa(sc)
+    finally: mat = _orig_mat; tile_roof_mat = _t
+
+def b_stonewall2(sc):
+    look_setup(sc)
+    global mat
+    rk = ph_mat('ws', 'rock_ground', 2.0)
+    mat = lambda n, *a, **k: rk if n in ('wallstone', 'cap') else _orig_mat(n, *a, **k)
+    try: b_stonewall(sc)
+    finally: mat = _orig_mat
+
+MALE = {'universal-male-young-averagemuscle-averageweight': 0.6, 'universal-male-young-maxmuscle-averageweight': 0.4, 'asian-male-young': 1.0}
+OLD = {'universal-male-old-averagemuscle-averageweight': 1.0, 'asian-male-old': 1.0}
+FEMALE = {'universal-female-young-averagemuscle-averageweight': 1.0, 'asian-female-young': 1.0}
+HEAVY = {'universal-male-young-averagemuscle-maxweight': 0.6, 'universal-male-young-maxmuscle-averageweight': 0.4, 'asian-male-young': 1.0}
+
 JOBS = [
-    ('choga', lambda: render_static('choga', b_choga, 420, 360, 0.72)),
-    ('giwa', lambda: render_static('giwa', b_giwa, 520, 480, 0.74)),
-    ('tree1', lambda: render_static('tree1', b_tree(1), 380, 380, 0.82)),
-    ('tree2', lambda: render_static('tree2', b_tree(2), 380, 380, 0.82)),
-    ('tree3', lambda: render_static('tree3', b_tree(3), 380, 380, 0.82)),
-    ('pine1', lambda: render_static('pine1', b_pine(1), 360, 420, 0.84)),
-    ('pine2', lambda: render_static('pine2', b_pine(2), 360, 420, 0.84)),
-    ('rock1', lambda: render_static('rock1', b_rock(1), 200, 150, 0.7)),
-    ('rock2', lambda: render_static('rock2', b_rock(2), 200, 150, 0.7)),
+    ('choga', lambda: render_static('choga', b_choga2, 420, 360, 0.72)),
+    ('giwa', lambda: render_static('giwa', b_giwa2, 520, 480, 0.74)),
+    ('stonewall', lambda: render_static('stonewall', b_stonewall2, 160, 140, 0.72)),
     ('fence', lambda: render_static('fence', b_fence, 120, 200, 0.85)),
-    ('stonewall', lambda: render_static('stonewall', b_stonewall, 160, 140, 0.72)),
     ('scarecrow', lambda: render_static('scarecrow', b_scarecrow, 240, 260, 0.82)),
-    ('hero', lambda: render_human('hero', {'robe': '#2d4f8a', 'sword': True}, [('idle', 1), ('walk', 4), ('attack', 4)])),
-    ('npc_guide', lambda: render_human('npc_guide', {'robe': '#4a7a4a', 'beard': True, 'skirt': 0.62, 'belt': '#3a3a2a'}, [('idle', 1)])),
-    ('npc_shop', lambda: render_human('npc_shop', {'robe': '#b5466a', 'trousers': '#f0e6e0', 'hat': 'bun', 'skirt': 0.8, 'belt': '#f0e0c0', 'belt_tail': False}, [('idle', 1)])),
-    ('npc_smith', lambda: render_human('npc_smith', {'robe': '#7a6a58', 'hat': 'band', 'apron': '#4a3a2a', 'belt': '#2a2a2a'}, [('idle', 1)])),
+    ('tree1', lambda: render_ph('tree1', 'island_tree_01', 400, 440, 0.86, height=3.2)),
+    ('tree2', lambda: render_ph('tree2', 'island_tree_02', 400, 440, 0.86, height=3.0)),
+    ('tree3', lambda: render_ph('tree3', 'tree_small_02', 360, 400, 0.86, height=2.6)),
+    ('pine1', lambda: render_ph('pine1', 'pine_tree_01', 380, 500, 0.88, height=3.8)),
+    ('pine2', lambda: render_ph('pine2', 'fir_tree_01', 380, 500, 0.88, height=3.6)),
+    ('rock1', lambda: render_ph('rock1', 'boulder_01', 220, 170, 0.72, width=1.1)),
+    ('rock2', lambda: render_ph('rock2', 'rock_moss_set_01', 220, 170, 0.72, width=1.2)),
+    ('rock3', lambda: render_ph('rock3', 'namaqualand_boulder_02', 220, 170, 0.72, width=1.0)),
+    ('shrub1', lambda: render_ph('shrub1', 'shrub_01', 180, 160, 0.78, height=0.7)),
+    ('shrub2', lambda: render_ph('shrub2', 'shrub_02', 180, 160, 0.78, height=0.7)),
+    ('fern', lambda: render_ph('fern', 'fern_02', 160, 140, 0.78, height=0.5)),
+    ('stump', lambda: render_ph('stump', 'tree_stump_01', 160, 140, 0.75, width=0.6)),
+    ('barrels', lambda: render_ph('barrels', 'wooden_barrels_01', 200, 200, 0.78)),
+    ('crate', lambda: render_ph('crate', 'wooden_crate_01', 160, 160, 0.78)),
+    ('basket', lambda: render_ph('basket', 'wicker_basket_01', 120, 110, 0.75)),
+    ('lantern', lambda: render_ph('lantern', 'wooden_lantern_01', 120, 160, 0.82)),
+    ('firepit', lambda: render_ph('firepit', 'stone_fire_pit', 200, 160, 0.72)),
+    ('hero', lambda: render_person('hero', {'targets': MALE, 'robe': '#24406e', 'belt': '#8e2222', 'sword': True},
+                                   [('idle', 1), ('walk', 4), ('attack', 4), ('hit', 2), ('death', 4)])),
+    ('npc_guide', lambda: render_person('npc_guide', {'targets': OLD, 'robe': '#4d6a48', 'belt': '#2e2a22', 'beard': True, 'skirt_bottom': 0.18, 'skin': '#c08a6c'}, [('idle', 1)])),
+    ('npc_shop', lambda: render_person('npc_shop', {'targets': FEMALE, 'robe': '#a8385c', 'trousers': '#efe4dc', 'hat': 'bun', 'skirt_top': 0.2,
+                                                    'skirt_bottom': 0.02, 'skirt_r': (0.15, 0.36), 'skirt_rigid': 0.75, 'sleeve': 0.08, 'skin': '#d6a488'}, [('idle', 1)])),
+    ('npc_smith', lambda: render_person('npc_smith', {'targets': HEAVY, 'robe': '#6e5e4c', 'hat': 'band', 'apron': '#3a2e22', 'belt': '#222222',
+                                                      'sleeve': 0.04, 'skirt_bottom': 0.5, 'skin': '#b07a5a'}, [('idle', 1)])),
+    ('test', lambda: (render_person('test_hero', {'targets': MALE, 'robe': '#24406e', 'belt': '#8e2222', 'sword': True}, [('idle', 1), ('attack', 4)]),
+                      render_person('test_shop', {'targets': FEMALE, 'robe': '#a8385c', 'hat': 'bun', 'skirt_top': 0.2, 'skirt_bottom': 0.02, 'skirt_r': (0.15, 0.36), 'skirt_rigid': 0.75, 'sleeve': 0.08}, [('idle', 1)]))),
     ('rat', lambda: render_beast('rat', 'rat', [('idle', 1), ('walk', 4), ('attack', 4)], 140, 110)),
     ('boar', lambda: render_beast('boar', 'boar', [('idle', 1), ('walk', 4), ('attack', 4)], 220, 180)),
 ]
 for name, job in JOBS:
     if ONLY and name not in ONLY: continue
+    if not ONLY and name == 'test': continue
     print('== render', name, flush=True)
     job()
 mf = f'{OUT}/manifest.json'
