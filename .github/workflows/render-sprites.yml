@@ -8,7 +8,7 @@ on:
         default: ''
   push:
     branches: [ main ]
-    paths: [ 'tools/render_sprites.py', 'tools/mh_human.py' ]
+    paths: [ 'tools/render_sprites_DISABLED' ]   # 고도로 이전 — 스프라이트 렌더는 수동으로만
 permissions:
   contents: write
 concurrency: { group: render, cancel-in-progress: true }
