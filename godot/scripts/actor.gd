@@ -1,48 +1,57 @@
 extends Node3D
-# 2D 그림(리니지식 스프라이트) 캐릭터: 걷기 들썩임 · 공격 찌르기 · 맞으면 붉게 · 쓰러지면 사라짐
-const HEIGHT := {"hero": 1.75, "npc_guide": 1.6, "npc_shop": 1.55, "npc_smith": 1.6, "m_bandit": 1.65, "m_bandit_ar": 1.65,
-	"m_bandit_boss": 2.0, "m_dokkaebi": 1.85, "m_skeleton": 1.65, "m_skel_knight": 1.9, "m_wonggwi": 1.65, "m_imugi": 1.7,
-	"m_rat": 0.6, "m_dog": 1.0, "m_wolf": 1.15, "m_boar": 1.15, "m_tiger": 1.45, "m_spider": 1.0, "m_spider_k": 1.4, "scarecrow": 1.5}
+# 2D 그림(리니지식) 캐릭터 — 8방향 그림 한 장(남·남서·서·북서·북·북동·동·남동 순)
+# 걷기 들썩임 · 공격 찌르기 · 맞으면 붉게 · 쓰러지면 흐려짐
+const PX := 1.75 / 79.0                 # 그림 1픽셀 = 땅 몇 칸 (주인공 키 1.75칸 기준, 모두 같은 비율)
+const SCALE := {"m_rat": 0.65, "m_bandit_boss": 1.2, "m_skel_knight": 1.1, "m_spider_k": 1.15, "m_tiger": 1.05}
 var spr: Sprite3D
 var anim := "idle"
 var t := 0.0
-var cx := 0.0
-var w := 0.0
+var cxs: Array = []
+var cw := 0.0
+var dir_i := 0
 
 func setup(name: String, meta: Dictionary) -> void:
 	spr = Sprite3D.new()
 	spr.texture = load("res://assets/sprites/%s.png" % name)
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	spr.shaded = false
 	spr.centered = false
-	var h: float = HEIGHT.get(name, 1.6)
-	spr.pixel_size = h / float(meta.h)
-	cx = float(meta.cx); w = float(meta.w)
-	spr.offset = Vector2(-cx, 0)   # 몸 가운데가 발 자리
+	spr.region_enabled = true
+	cw = float(meta.w)
+	cxs = meta.cx
+	spr.pixel_size = PX * SCALE.get(name, 1.0)
 	add_child(spr)
+	_set_dir(0)
+
+func _set_dir(i: int) -> void:
+	dir_i = i
+	spr.region_rect = Rect2(i * cw, 0, cw, spr.texture.get_height())
+	spr.offset = Vector2(-float(cxs[i]), 0)
 
 func play_anim(a: String, restart := false) -> void:
 	if a == anim and not restart: return
-	if a != "death": spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	anim = a; t = 0.0
 
 func _process(dt: float) -> void:
 	t += dt
 	var cam := get_viewport().get_camera_3d()
-	if cam:   # 화면 오른쪽으로 향하면 좌우 뒤집기 (원본은 왼쪽을 봄)
-		var f := global_transform.basis.x.dot(cam.global_transform.basis.x)
-		if abs(f) > 0.05: spr.flip_h = f > 0
-		spr.offset.x = -(w - cx) if spr.flip_h else -cx
+	if cam:   # 바라보는 방향 → 화면 방향 → 8방향 그림 고르기
+		var f := global_transform.basis.x
+		var sx := f.dot(cam.global_transform.basis.x)
+		var sy := -f.dot(Vector3(cam.global_transform.basis.y.x, 0, cam.global_transform.basis.y.z).normalized())
+		var th := atan2(sy, sx)                       # 0 = 동, PI/2 = 남(화면 아래)
+		var i := posmod(int(round((th - PI / 2) / (PI / 4))), 8)
+		if i != dir_i: _set_dir(i)
 	var p := Vector3.ZERO
 	var col := Color.WHITE
 	match anim:
 		"walk":
-			p.y = abs(sin(t * TAU * 1.2)) * 0.07
+			p.y = abs(sin(t * TAU * 1.2)) * 0.06
 		"attack":
 			var k: float = sin(clamp(t / 0.35, 0.0, 1.0) * PI)
-			p = Vector3(0.32 * k, 0.04 * k, 0)
+			p = Vector3(0.3 * k, 0.04 * k, 0)
 			if t > 0.5: anim = "idle"
 		"hit":
 			col = Color(1, 0.45, 0.45) if t < 0.18 else Color.WHITE
@@ -51,9 +60,8 @@ func _process(dt: float) -> void:
 		"death":
 			var k: float = clamp(t / 1.0, 0.0, 1.0)
 			col = Color(0.6, 0.4, 0.4, 1.0 - k)
-			p.y = -0.25 * k
-			spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+			p.y = -0.2 * k
 		_:
-			p.y = sin(t * 2.0) * 0.008
+			p.y = sin(t * 2.0) * 0.006
 	spr.position = p
 	spr.modulate = col
