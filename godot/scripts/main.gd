@@ -28,8 +28,11 @@ var face := PI / 4
 var zone_label: Label
 var tap_mark: MeshInstance3D
 var tap_t := 0.0
+var shot_mode := false
+var sun: DirectionalLight3D
 
 func _ready() -> void:
+	shot_mode = "--screenshot" in OS.get_cmdline_user_args()
 	map = JSON.parse_string(FileAccess.get_file_as_string("res://data/map_tamra.json"))
 	W = int(map.w); H = int(map.h)
 	tiles = PackedByteArray(map.tiles)
@@ -42,7 +45,7 @@ func _ready() -> void:
 	_hero()
 	_camera()
 	_hud()
-	if "--screenshot" in OS.get_cmdline_user_args():
+	if shot_mode:
 		_screenshot()
 
 # ---------------- 환경 · 빛 ----------------
@@ -63,10 +66,10 @@ func _env() -> void:
 	env.adjustment_saturation = 1.1
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.light_energy = 1.5
 	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not shot_mode   # 빌드 서버(그래픽카드 없음) 확인용 캡처에선 그림자 끔
 	sun.shadow_blur = 1.5
 	sun.directional_shadow_max_distance = 45.0
 	add_child(sun)
@@ -81,7 +84,8 @@ func _env() -> void:
 func _terrain() -> void:
 	var imgs: Array[Image] = []
 	for n in TEX_ORDER:
-		var im := Image.load_from_file("res://data/tex/%s.png" % n)
+		var im: Image = (load("res://data/tex/%s.png" % n) as Texture2D).get_image()
+		if im.is_compressed(): im.decompress()
 		im.convert(Image.FORMAT_RGB8)
 		if im.get_width() != 512: im.resize(512, 512)
 		im.generate_mipmaps()
@@ -362,10 +366,13 @@ func _update_zone() -> void:
 func _screenshot() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[args.find("--screenshot") + 1] if args.find("--screenshot") + 1 < args.size() else "user://shot.png"
-	await get_tree().create_timer(2.5).timeout
+	print("shot: waiting")
+	for i in 6: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)
+	print("shot: saved ", out)
 	# 조금 걸어간 모습도
 	dest = Vector2i(gx - 4, gy - 6)
-	await get_tree().create_timer(2.0).timeout
+	for i in 40: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_walk.png"))
+	print("shot: saved walk")
 	get_tree().quit()

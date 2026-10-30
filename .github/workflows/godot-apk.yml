@@ -38,7 +38,7 @@ jobs:
         run: |
           apt-get update -qq > /dev/null && apt-get install -y -qq xvfb xauth libgl1-mesa-dri > /dev/null
           cd godot
-          timeout 150 xvfb-run -a -s "-screen 0 720x1480x24" godot --rendering-method gl_compatibility --resolution 720x1480 -- --screenshot /tmp/shot.png > ../godot_shots/run_log.txt 2>&1 || true
+          timeout 600 xvfb-run -a -s "-screen 0 540x1110x24" godot --rendering-method gl_compatibility --resolution 540x1110 -- --screenshot /tmp/shot.png > ../godot_shots/run_log.txt 2>&1 || true
           grep -iE "error|script|warn" ../godot_shots/run_log.txt | head -60 > ../godot_shots/run_errors.txt || true
           cp /tmp/shot*.png ../godot_shots/ 2>/dev/null; ls ../godot_shots
       - name: 캡처 올리기
