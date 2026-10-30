@@ -6,21 +6,22 @@ const sctx = cv.getContext('2d');                        // 화면 (글자용, �
 const world = document.createElement('canvas');          // 월드 (1배율 도트)
 let ctx = world.getContext('2d');
 let W = 0, H = 0, DPR = 1;
+const ZOOM = 0.8;          // 원작처럼 한 화면에 더 넓게 (작을수록 멀리)
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth; H = window.innerHeight;
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  W = window.innerWidth / ZOOM; H = window.innerHeight / ZOOM;
+  cv.width = Math.round(window.innerWidth * DPR); cv.height = Math.round(window.innerHeight * DPR);
+  cv.style.width = window.innerWidth + 'px'; cv.style.height = window.innerHeight + 'px';
   world.width = Math.round(W * SS); world.height = Math.round(H * SS);
 }
 // 글자는 월드 위에 따로 선명하게 찍음
 const labels = [];
 function txt(t, x, y, col, size = 12, alpha = 1, font = 'bold') { labels.push({ t, x, y, col, size, alpha, font }); }
 function flushLabels() {
-  sctx.setTransform(DPR, 0, 0, DPR, 0, 0); sctx.textAlign = 'center';
+  sctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, 0, 0); sctx.textAlign = 'center';
   labels.forEach(l => {
-    sctx.globalAlpha = l.alpha; sctx.font = `${l.font} ${l.size}px "Noto Sans KR", sans-serif`;
-    sctx.lineWidth = 3; sctx.strokeStyle = 'rgba(0,0,0,.85)'; sctx.lineJoin = 'round';
+    sctx.globalAlpha = l.alpha; sctx.font = `${l.font} ${l.size / ZOOM}px "Noto Sans KR", sans-serif`;
+    sctx.lineWidth = 3 / ZOOM; sctx.strokeStyle = 'rgba(0,0,0,.85)'; sctx.lineJoin = 'round';
     if (l.col) { sctx.strokeText(l.t, l.x, l.y); sctx.fillStyle = l.col; }
     sctx.fillText(l.t, l.x, l.y);
   });
@@ -493,16 +494,17 @@ function setGroundDest(sx, sy) {
 }
 cv.addEventListener('pointerdown', e => {
   if (paused || panelMode) return;
-  const pick = o => { const s = toScreen(o.x, o.y); return Math.hypot(s.x - e.clientX, s.y - 18 - e.clientY) < 30; };
-  hold.on = true; hold.id = e.pointerId; hold.x = e.clientX; hold.y = e.clientY; hold.ground = false;
+  const ex = e.clientX / ZOOM, ey = e.clientY / ZOOM;
+  const pick = o => { const s = toScreen(o.x, o.y); return Math.hypot(s.x - ex, s.y - 22 - ey) < 34; };
+  hold.on = true; hold.id = e.pointerId; hold.x = ex; hold.y = ey; hold.ground = false;
   cv.setPointerCapture(e.pointerId);
   const npc = MAP.npcs.find(pick);
   if (npc) { P.target = null; P.dest = null; P.talkTo = npc; return; }
   const m = mobs.find(m => m.alive && pick(m));
   if (m) { P.target = m; P.dest = null; P.talkTo = null; return; }
-  hold.ground = true; setGroundDest(e.clientX, e.clientY);
+  hold.ground = true; setGroundDest(ex, ey);
 });
-cv.addEventListener('pointermove', e => { if (hold.on && e.pointerId === hold.id) { hold.x = e.clientX; hold.y = e.clientY; } });
+cv.addEventListener('pointermove', e => { if (hold.on && e.pointerId === hold.id) { hold.x = e.clientX / ZOOM; hold.y = e.clientY / ZOOM; } });
 const holdEnd = e => { if (e.pointerId === hold.id) hold.on = false; };
 cv.addEventListener('pointerup', holdEnd); cv.addEventListener('pointercancel', holdEnd);
 

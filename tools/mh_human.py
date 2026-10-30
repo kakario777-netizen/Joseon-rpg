@@ -25,12 +25,12 @@ def _apply_targets(verts, targets):
             p = line.split(); i = int(p[0])
             verts[i][0] += w * float(p[1]); verts[i][1] += w * float(p[2]); verts[i][2] += w * float(p[3])
 
-def build(targets, name='human'):
+def build(targets, name='human', height=None):
     verts, faces = _load_obj()
     _apply_targets(verts, targets)
     used = sorted({i for f in faces for i in f})
     ys = [verts[i][1] for i in used]; y0, y1 = min(ys), max(ys)
-    s = HEIGHT / (y1 - y0)
+    s = (height or HEIGHT) / (y1 - y0)
     # MakeHuman (x 왼쪽, y 위, z 앞) → Blender (앞 +X, 왼쪽 +Y, 위 +Z)
     B = [Vector((v[2] * s, v[0] * s, (v[1] - y0) * s)) for v in verts]
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in B], [], faces); me.update()

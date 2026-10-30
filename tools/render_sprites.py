@@ -186,6 +186,7 @@ def human(sc, look):
     if look.get('beard'):
         ball(0.05, (0.08, 0, -0.08), blk, head, scale=(0.7, 1.2, 1.4))
     hat = look.get('hat', 'gat')
+    if look.get('helm'): hat = None
     if hat == 'gat':        # 갓: 넓은 챙 + 원통 모자
         cyl(0.27, 0.01, (0, 0, 0.11), mat('gatbrim', '#0d0d0d', 0.4, noise=0.0, alpha=0.55), head, verts=40)
         cyl(0.08, 0.15, (0, 0, 0.19), mat('gatcrown', '#0d0d0d', 0.4, noise=0.0, alpha=0.85), head, r2=0.07, verts=24)
@@ -431,11 +432,11 @@ def look_setup(sc):
     try:
         sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
     except Exception: pass
-    rim = bpy.data.lights.new('rim', 'SUN'); rim.energy = 1.6; rim.angle = math.radians(20); rim.color = (0.75, 0.85, 1.0)
+    rim = bpy.data.lights.new('rim', 'SUN'); rim.energy = 2.6; rim.angle = math.radians(20); rim.color = (0.75, 0.85, 1.0)
     ro = bpy.data.objects.new('rim', rim); sc.collection.objects.link(ro)
     d = Vector((-0.6, -1.0, -0.5)).normalized(); ro.rotation_euler = (-d).to_track_quat('Z', 'Y').to_euler()
     for o in sc.objects:
-        if o.name == 'sun': o.data.energy = 4.2
+        if o.name == 'sun': o.data.energy = 5.0
 
 def ph_mat(name, tex, scale=1.0, tint=None, rough=None, bump=1.0):
     """Poly Haven 텍스처 재질 (상자 투영이라 UV 없이도 입힘)"""
@@ -503,7 +504,7 @@ def import_ph(name, height=None, width=None, loc=(0, 0, 0), rotz=0.0):
 
 # ---------- 사람 (MakeHuman 인체 + 조선 복식) ----------
 def person(look):
-    body, arm, J = MHH.build(look['targets'], 'body')
+    body, arm, J = MHH.build(look['targets'], 'body', look.get('height'))
     rig = empty((0, 0, 0)); arm.parent = rig
     skin = skin_mat(look.get('skin', '#c99476'))
     robe = fabric('robe', look['robe']); trou = fabric('trou', look.get('trousers', '#e4ddcc'), 0.2)
@@ -576,11 +577,66 @@ def person(look):
         box((0.01, 0.26, 0.5), (0.16, 0, hipz - 0.08), fabric('apron', look['apron']))
         ap = bpy.context.object; bpy.ops.object.transform_apply(scale=True)
         MHH.copy_weights(body, ap, 0.7); ap.modifiers.new('arm', 'ARMATURE').object = arm; ap.parent = arm
+    if look.get('armor'):
+        gold = mat('gold', '#d8a840', 0.22, metal=1.0, noise=0.05)
+        iron = mat('iron', '#5a5e66', 0.28, metal=0.95, noise=0.12, scale=30, bump=0.2)
+        # 두정갑 징: 겉옷 표면에 금빛 징을 촘촘히
+        jk = bpy.data.objects.get('jacket'); skt = bpy.data.objects.get('skirt')
+        studs = []
+        for src, step in ((jk, 9), (skt, 5)):
+            if not src: continue
+            src.data.update()
+            for i, v in enumerate(src.data.vertices):
+                if i % step: continue
+                if src is jk and abs(v.co.y) > 0.2: continue          # 소매엔 징 없음
+                studs.append(v.co + v.normal * 0.012)
+        bm = bmesh.new()
+        for p_ in studs: bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.008, matrix=Matrix.Translation(p_))
+        me = bpy.data.meshes.new('studs'); bm.to_mesh(me); bm.free()
+        so = bpy.data.objects.new('studs', me); bpy.context.scene.collection.objects.link(so); me.materials.append(gold)
+        MHH.copy_weights(body, so, 0.2); so.modifiers.new('arm', 'ARMATURE').object = arm; so.parent = arm
+        # 어깨 갑옷
+        for sd in ('L', 'R'):
+            sh = J[f'upperarm01.{sd}____head']
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.075, location=sh + Vector((0, 0.02 if sd == 'L' else -0.02, 0.015)))
+            o = bpy.context.object; o.scale = (1.15, 1.0, 0.75); put(o, iron)
+            bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.02], context='VERTS'); bm.to_mesh(o.data); bm.free()
+            o.modifiers.new('s', 'SOLIDIFY').thickness = 0.01
+            MHH.attach(o, arm, f'upperarm01.{sd}')
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.07, minor_radius=0.006, location=sh + Vector((0, 0.02 if sd == 'L' else -0.02, 0.0)))
+            t = bpy.context.object; t.scale = (1.15, 1.0, 1); put(t, gold); MHH.attach(t, arm, f'upperarm01.{sd}')
+    if look.get('helm'):
+        hv2 = [body.data.vertices[i].co for i, r in enumerate(reg) if r == 'head']
+        top2 = max(v.z for v in hv2); cx2 = sum(v.x for v in hv2) / len(hv2)
+        iron = mat('helm', '#4a4e56', 0.25, metal=0.95, noise=0.1, scale=40, bump=0.2)
+        gold = mat('gold', '#d8a840', 0.22, metal=1.0, noise=0.05)
+        c = Vector((cx2 - 0.005, 0, top2 - 0.06))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.118, location=c)
+        hm = bpy.context.object; hm.scale = (1.05, 1.0, 1.05); put(hm, iron)
+        bm = bmesh.new(); bm.from_mesh(hm.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.01], context='VERTS'); bm.to_mesh(hm.data); bm.free()
+        hm.modifiers.new('s', 'SOLIDIFY').thickness = 0.008; MHH.attach(hm, arm, 'head')
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.122, minor_radius=0.009, location=c); put(bpy.context.object, gold); MHH.attach(bpy.context.object, arm, 'head')
+        # 챙 (차양)
+        cyl(0.05, 0.006, c + Vector((0.12, 0, -0.005)), gold, rot=(0, math.radians(-15), 0), verts=20); bpy.context.object.scale = (1.4, 1.6, 1); MHH.attach(bpy.context.object, arm, 'head')
+        # 드림 (목 가리개): 천 원뿔
+        cyl(0.13, 0.14, c + Vector((-0.03, 0, -0.08)), fabric('drim', look.get('robe', '#7a1e1e')), r2=0.115, verts=32)
+        dr = bpy.context.object
+        bm = bmesh.new(); bm.from_mesh(dr.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().x > 0.06 or abs(f.normal.z) > 0.9], context='FACES'); bm.to_mesh(dr.data); bm.free()
+        MHH.attach(dr, arm, 'head')
+        # 꼭대기 창끝 + 붉은 상모
+        cyl(0.012, 0.09, c + Vector((0, 0, 0.16)), gold, r2=0.002, verts=12); MHH.attach(bpy.context.object, arm, 'head')
+        red = mat('tassel', '#c01818', 0.8, noise=0.25, scale=80, bump=0.3)
+        for i in range(10):
+            a_ = i / 10 * 2 * math.pi
+            cyl(0.008, 0.09, c + Vector((math.cos(a_) * 0.02, math.sin(a_) * 0.02, 0.1)), red, r2=0.003, rot=(math.sin(a_) * 0.5, -math.cos(a_) * 0.5 - 0.3, 0), verts=6)
+            MHH.attach(bpy.context.object, arm, 'head')
     if look.get('sword'):
         hand = J['wrist.R____tail']
-        steel = mat('steel', '#d6dbe2', 0.18, metal=0.95, noise=0.04)
+        steel = mat('steel', '#dfe4ea', 0.14, metal=1.0, noise=0.03)
         g = empty(hand)
-        box((0.04, 0.012, 0.6), (0, 0, 0.34), steel, g); box((0.012, 0.014, 0.6), (0.012, 0, 0.34), mat('edge', '#eef2f6', 0.12, metal=1.0, noise=0), g); box((0.03, 0.1, 0.02), (0, 0, 0.03), mat('guard', '#7a5a22', 0.35, metal=0.7), g)
+        L = look.get('blade', 0.6)
+        box((0.05, 0.014, L), (0, 0, L / 2 + 0.05), steel, g); box((0.014, 0.016, L), (0.016, 0, L / 2 + 0.05), mat('edge', '#f4f8fc', 0.08, metal=1.0, noise=0), g)
+        box((0.04, 0.13, 0.025), (0, 0, 0.04), mat('guard', '#c89a3a', 0.25, metal=0.9), g)
         cyl(0.014, 0.11, (0, 0, -0.03), mat('grip', '#2a1a10', 0.8), g, verts=10)
         g.rotation_euler = (0, math.radians(70), 0)        # 칼끝이 앞쪽 위로
         bpy.context.view_layer.update()
@@ -639,6 +695,7 @@ def b_stonewall2(sc):
 MALE = {'universal-male-young-averagemuscle-averageweight': 0.6, 'universal-male-young-maxmuscle-averageweight': 0.4, 'asian-male-young': 1.0}
 OLD = {'universal-male-old-averagemuscle-averageweight': 1.0, 'asian-male-old': 1.0}
 FEMALE = {'universal-female-young-averagemuscle-averageweight': 1.0, 'asian-female-young': 1.0}
+HERO = {'universal-male-young-maxmuscle-averageweight': 0.85, 'universal-male-young-averagemuscle-averageweight': 0.15, 'asian-male-young': 1.0}
 HEAVY = {'universal-male-young-averagemuscle-maxweight': 0.6, 'universal-male-young-maxmuscle-averageweight': 0.4, 'asian-male-young': 1.0}
 
 JOBS = [
@@ -664,8 +721,12 @@ JOBS = [
     ('basket', lambda: render_ph('basket', 'wicker_basket_01', 120, 110, 0.75)),
     ('lantern', lambda: render_ph('lantern', 'wooden_lantern_01', 120, 160, 0.82)),
     ('firepit', lambda: render_ph('firepit', 'stone_fire_pit', 200, 160, 0.72)),
-    ('hero', lambda: render_person('hero', {'targets': MALE, 'robe': '#24406e', 'belt': '#8e2222', 'sword': True},
+    ('hero', lambda: render_person('hero', {'targets': HERO, 'height': 1.62, 'robe': '#7a1a1a', 'trousers': '#d8d0c0', 'belt': '#1c2a4a', 'sword': True, 'blade': 0.82,
+                                    'armor': True, 'helm': True, 'sleeve': 0.06, 'skirt_bottom': 0.42, 'skirt_r': (0.17, 0.28)}, w=300, h=320, ay=0.82,
+                                   anims=
                                    [('idle', 1), ('walk', 4), ('attack', 4), ('hit', 2), ('death', 4)])),
+    ('hero_test', lambda: render_person('hero_test', {'targets': HERO, 'height': 1.62, 'robe': '#7a1a1a', 'trousers': '#d8d0c0', 'belt': '#1c2a4a', 'sword': True, 'blade': 0.82,
+                                    'armor': True, 'helm': True, 'sleeve': 0.06, 'skirt_bottom': 0.42, 'skirt_r': (0.17, 0.28)}, [('idle', 1), ('attack', 4)], w=300, h=320, ay=0.82)),
     ('npc_guide', lambda: render_person('npc_guide', {'targets': OLD, 'robe': '#4d6a48', 'belt': '#2e2a22', 'beard': True, 'skirt_bottom': 0.18, 'skin': '#c08a6c'}, [('idle', 1)])),
     ('npc_shop', lambda: render_person('npc_shop', {'targets': FEMALE, 'robe': '#a8385c', 'trousers': '#efe4dc', 'hat': 'bun', 'skirt_top': 0.2,
                                                     'skirt_bottom': 0.02, 'skirt_r': (0.15, 0.36), 'skirt_rigid': 0.75, 'sleeve': 0.08, 'skin': '#d6a488'}, [('idle', 1)])),
@@ -678,7 +739,7 @@ JOBS = [
 ]
 for name, job in JOBS:
     if ONLY and name not in ONLY: continue
-    if not ONLY and name == 'test': continue
+    if not ONLY and name in ('test', 'hero_test'): continue
     print('== render', name, flush=True)
     try: job()
     except Exception as e:
