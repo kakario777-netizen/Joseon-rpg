@@ -48,10 +48,12 @@ function texOf() {
     [T.ROCK]: 'rock', [T.GRASS2]: 'grass2', [T.WEB]: 'web', [T.MOUNT]: 'mount', [T.CAVE]: 'cave' });
 }
 const TPU = 128;   // 텍스처 픽셀 / 1칸
+const TPU_OF = { stone: 72, water: 60 };   // 돌바닥은 판석을 크게
 function texel(t, wx, wy, out, o) {
   const tx = TEXD[texOf()[t]];
   if (!tx) { out[o] = 10; out[o + 1] = 8; out[o + 2] = 6; return; }
-  let u = Math.floor(wx * TPU) % tx.w, v = Math.floor(wy * TPU) % tx.h; if (u < 0) u += tx.w; if (v < 0) v += tx.h;
+  const k = TPU_OF[texOf()[t]] || TPU;
+  let u = Math.floor(wx * k) % tx.w, v = Math.floor(wy * k) % tx.h; if (u < 0) u += tx.w; if (v < 0) v += tx.h;
   const i = (v * tx.w + u) * 4; out[o] = tx.d[i]; out[o + 1] = tx.d[i + 1]; out[o + 2] = tx.d[i + 2];
 }
 function buildChunkTex(cx, cy) {
