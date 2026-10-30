@@ -79,6 +79,7 @@ const DATA = {
         { x: 24, y: 78, w: 50, h: 18, t: 'web' },       // 거미 밭
         { x: 58, y: 36, w: 12, h: 10, t: 'mount' },     // 동굴 산
       ],
+      roads: [[50, 60, 46, 22], [43, 66, 26, 60], [57, 66, 80, 56], [50, 72, 48, 86], [52, 60, 64, 42]],
       village: { x: 43, y: 60, w: 14, h: 12 },
       spawn: { x: 50, y: 66 },
       houses: [[45, 61], [54, 61], [45, 70], [54, 70]],
@@ -98,16 +99,16 @@ const DATA = {
       npcs: ['guide', 'shop', 'smith'],
     },
     cave1: {
-      name: '탐라 동굴 1층', w: 60, h: 60, type: 'cave', seed: 31, rooms: 13,
-      zones: [{ name: '탐라 동굴 1층', all: true, mobs: [['skeleton', 14], ['wonggwi', 10]] }],
+      name: '탐라 동굴 1층', w: 128, h: 128, type: 'cave', seed: 31, rooms: 34,
+      zones: [{ name: '탐라 동굴 1층', all: true, mobs: [['skeleton', 40], ['wonggwi', 30]] }],
       portals: [
-        { room: 0, to: 'tamra', tx: 63.5, ty: 44.2, name: '동굴 밖으로', kind: 'up' },
+        { room: 0, to: 'tamra', tx: 0, ty: 0, name: '동굴 밖으로', kind: 'up' },
         { room: -1, to: 'cave2', tx: 0, ty: 0, name: '2층으로', kind: 'down' },
       ],
     },
     cave2: {
-      name: '탐라 동굴 2층', w: 60, h: 60, type: 'cave', seed: 77, rooms: 10,
-      zones: [{ name: '탐라 동굴 2층', all: true, mobs: [['skel_knight', 12], ['wonggwi', 6]] },
+      name: '탐라 동굴 2층', w: 112, h: 112, type: 'cave', seed: 77, rooms: 26,
+      zones: [{ name: '탐라 동굴 2층', all: true, mobs: [['skel_knight', 34], ['wonggwi', 16]] },
               { name: '이무기의 방', lastRoom: true, mobs: [['imugi', 1]] }],
       portals: [{ room: 0, to: 'cave1', tx: -1, ty: -1, name: '1층으로', kind: 'up' }],
     },
@@ -119,3 +120,27 @@ const DATA = {
     smith: { name: '대장장이 돌쇠', x: 53, y: 64, sells: ['hwando', 'leather', 'woldo', 'iron_armor'] },
   },
 };
+
+// ===== 탐라도를 원작 말하는 섬 크기(256×256칸)로 확대 =====
+(function scaleIsland(m, k) {
+  const r = v => Math.round(v * k);
+  m.w = r(m.w); m.h = r(m.h);
+  m.land = m.land.map(a => a.map(r));
+  m.bridges = m.bridges.map(a => a.map(r));
+  m.roads = m.roads.map(a => a.map(r));
+  m.paint.forEach(p => { p.x = r(p.x); p.y = r(p.y); p.w = r(p.w); p.h = r(p.h); });
+  ['village'].forEach(key => { const v = m[key]; v.x = r(v.x); v.y = r(v.y); v.w = r(v.w); v.h = r(v.h); });
+  m.spawn = { x: r(m.spawn.x) + .5, y: r(m.spawn.y) + .5 };
+  m.fences = m.fences.map(a => a.map(r));
+  m.zones.forEach(z => {
+    z.x = r(z.x); z.y = r(z.y); z.w = r(z.w); z.h = r(z.h);
+    z.mobs = z.mobs.map(([kind, n]) => [kind, DATA.monsters[kind].boss ? n : Math.round(n * (kind === 'scarecrow' ? 2 : 4))]);
+  });
+  m.portals.forEach(p => { p.x = Math.floor(p.x * k) + .5; p.y = Math.floor(p.y * k) + .5; });
+  const sp = m.spawn;   // NPC는 마을 광장 둘레에
+  const at = (dx, dy) => ({ x: Math.floor(sp.x) + dx + .5, y: Math.floor(sp.y) + dy + .5 });
+  Object.assign(DATA.npcs.guide, at(2, -3));
+  Object.assign(DATA.npcs.shop, at(-7, -6));
+  Object.assign(DATA.npcs.smith, at(7, -6));
+  delete m.houses;
+})(DATA.maps.tamra, 2.56);
