@@ -31,6 +31,8 @@
   #btnPot { right:126px; bottom:30px; width:58px; height:58px; font-size:22px; }
   #btnRet { right:30px; bottom:138px; width:54px; height:54px; font-size:20px; }
   #btnBag { right:118px; bottom:104px; width:52px; height:52px; font-size:20px; }
+  #btnMap { right:calc(10px + env(safe-area-inset-right,0px)); top:calc(44px + env(safe-area-inset-top,0px)); width:44px; height:44px; font-size:18px; }
+  .minimap { width:100%; height:auto; display:block; margin-top:8px; border-radius:6px; image-rendering:pixelated; }
   .btn small { font-size:10px; line-height:1; margin-top:-2px; }
   #panel { position:fixed; inset:12% 6% auto 6%; max-height:76%; display:flex; flex-direction:column; background:var(--panel); border:2px solid var(--line); border-radius:10px; }
   #panel.hide { display:none; }
@@ -58,6 +60,7 @@
 <div id="btnPot" class="btn">🧪<small id="potN">0</small></div>
 <div id="btnRet" class="btn">📜<small id="retN">0</small></div>
 <div id="btnBag" class="btn">🎒</div>
+<div id="btnMap" class="btn">🗺️</div>
 <div id="expwrap"><div id="expbar"></div></div>
 <div id="exptx"></div>
 <div id="panel" class="hide">
