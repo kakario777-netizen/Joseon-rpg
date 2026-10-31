@@ -6,7 +6,7 @@ const STEP_TIME := 0.42            # 한 칸 걷는 시간
 const ATK_CD := 1.0                # 내 공격 간격
 const MOB_CD := 1.6                # 몬스터 공격 간격
 const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave"]
-const CAM_WIDTH := 10.0
+const CAM_WIDTH := 10.0   # 가로 화면: 세로로 보이는 땅 크기
 const ACTIVE_R := 16               # 몬스터 3D 모델을 띄우는 거리(칸)
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
 const T_WATER := 0
@@ -104,7 +104,7 @@ func _ready() -> void:
 	world = Node3D.new(); add_child(world)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.size = CAM_WIDTH
 	cam.far = 200.0
 	add_child(cam)
@@ -1004,11 +1004,14 @@ func _screenshot() -> void:
 	print("shot: saved ", out)
 	enter_map("tamra", Vector2(P.get("shot_x", 108.5), P.get("shot_y", 128.5)))   # 마을 앞 들판
 	attack_button()
-	for i in 60: await get_tree().process_frame
+	for i in 40: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_field.png"))
 	print("shot: saved field")
 	ui.open_bag()
 	for i in 3: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_bag.png"))
 	print("shot: saved bag")
+	ui.close_panel(); ui.show_create()
+	for i in 3: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_create.png"))
 	get_tree().quit()

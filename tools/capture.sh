@@ -1,7 +1,7 @@
 #!/bin/bash
 # 빠른 확인 캡처 (디아블로 프로젝트와 같은 방식): 이 작업 공간에서 고도를 직접 실행해 30초 안에 화면 저장
 #   tools/capture.sh [출력.png] [가로x세로]
-OUT=${1:-/tmp/claude-0/shot.png}; RES=${2:-540x1110}; W=${RES%x*}; H=${RES#*x}
+OUT=${1:-/tmp/claude-0/shot.png}; RES=${2:-1110x540}; W=${RES%x*}; H=${RES#*x}
 GD=${GODOT:-/tmp/claude-0/godot/Godot_v4.3-stable_linux.x86_64}
 if [ ! -x "$GD" ]; then
   mkdir -p "$(dirname "$GD")"
