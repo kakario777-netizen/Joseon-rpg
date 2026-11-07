@@ -2,7 +2,7 @@ extends Node3D
 # 2D 그림(리니지식) 캐릭터 — 8방향 그림 한 장(남·남서·서·북서·북·북동·동·남동 순)
 # 걷기 들썩임 · 공격 찌르기 · 맞으면 붉게 · 쓰러지면 흐려짐
 const PX := 1.75 / 79.0                 # 그림 1픽셀 = 땅 몇 칸 (주인공 키 1.75칸 기준, 모두 같은 비율)
-const SCALE := {"m_rat": 0.65, "m_bandit_boss": 1.2, "m_skel_knight": 1.1, "m_spider_k": 1.15, "m_tiger": 1.2}
+const SCALE := {"m_bandit_boss": 1.2, "m_skel_knight": 1.1}
 var spr: Sprite3D
 var anim := "idle"
 var t := 0.0
@@ -30,7 +30,9 @@ func setup(name: String, meta: Dictionary) -> void:
 	cxs = meta.cx
 	foot = float(meta.get("foot", meta.h))
 	anims = meta.get("anims", {})
-	if meta.has("unit_px"):
+	if meta.has("target"):   # 실제 키(칸)에 맞춤
+		spr.pixel_size = float(meta.target) / float(meta.solid_h)
+	elif meta.has("unit_px"):
 		spr.pixel_size = WORLD / float(meta.unit_px) * SCALE.get(name, 1.0)
 	else:
 		spr.pixel_size = PX * SCALE.get(name, 1.0)
