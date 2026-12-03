@@ -158,7 +158,7 @@ func update_hud() -> void:
 	mp_bar.max_value = P.mmp; mp_bar.value = P.mp; mp_lb.text = "%d / %d" % [P.mp, P.mmp]
 	var need: int = main.need_exp()
 	exp_bar.max_value = need; exp_bar.value = P.exp; exp_lb.text = "%.2f%%" % (100.0 * P.exp / need)
-	var pots := int(P.inv.get("potion_s", 0)) + int(P.inv.get("potion_m", 0))
+	var pots := int(P.inv.get("potion_s", 0)) + int(P.inv.get("potion_m", 0)) + int(P.inv.get("potion_l", 0))
 	pot_btn.text = "회복\n%d" % pots
 	ret_btn.text = "귀환\n%d" % int(P.inv.get("return_tal", 0))
 
@@ -169,6 +169,12 @@ func update_quest() -> void:
 	if main.quest_ready(q): quest_lb.text = "[%s] 완료\n→ 길잡이 복실에게" % q.hud; return
 	if q.goal.has("level"): quest_lb.text = "[%s]\n레벨 %d / %d" % [q.hud, P.lv, q.goal.level]
 	else: quest_lb.text = "[%s]\n%d / %d" % [q.hud, P.qcnt, q.goal.n]
+
+var buff_lb: Label
+func update_buff(t: float) -> void:
+	if buff_lb == null:
+		buff_lb = lab("", 21, Color(0.5, 1, 0.5)); buff_lb.position = Vector2(20, 168); hud.add_child(buff_lb)
+	buff_lb.text = ("가속  %d:%02d" % [int(t) / 60, int(t) % 60]) if t > 0 else ""
 
 func update_zone(z: String) -> void:
 	if z == _zone: return
@@ -218,53 +224,87 @@ func scroll(v: VBoxContainer, h := 470) -> VBoxContainer:
 	sc.add_child(inner)
 	return inner
 
-func row(parent: Control, text: String, sub: String, buttons: Array) -> void:
+func row(parent: Control, text: String, sub: String, buttons: Array, col := Color(0.95, 0.92, 0.85)) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); parent.add_child(h)
 	var tv := VBoxContainer.new(); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(tv)
-	tv.add_child(lab(text, 25))
+	tv.add_child(lab(text, 25, col))
 	if sub != "": tv.add_child(lab(sub, 18, Color(0.75, 0.7, 0.62)))
 	for b in buttons: h.add_child(b)
 
-func item_name(eq: Dictionary) -> String:
-	var it: Dictionary = G.items[eq.id]
-	return ("+%d " % eq.en if eq.en > 0 else "") + it.name
+func item_name(eq) -> String:
+	return main.item_label(eq)
 
 func item_sub(id: String) -> String:
 	var it: Dictionary = G.items[id]
+	var g := int(it.get("grade", 0))
+	var t := ""
 	match it.type:
-		"weapon": return "공격 %d~%d%s · 안전 +%d" % [it.dmg[0], it.dmg[1], " · 은" if it.get("silver", false) else "", it.safe]
-		"armor": return "방어 %d · 안전 +%d" % [it.ac, it.safe]
-		"potion": return "체력 %d 회복" % it.heal
-		"return": return "마을로 돌아감"
-		"enchant_w": return "무기 +1 강화"
-		"enchant_a": return "갑옷 +1 강화"
-	return ""
+		"weapon": t = "공격 %d~%d%s%s · 안전 +%d" % [it.dmg[0], it.dmg[1], " · 은" if it.get("silver", false) else "", (" · 언데드 +%d" % it.undead) if it.has("undead") else "", it.safe]
+		"armor": t = "%s 방어 %d · 안전 +%d" % ["투구" if it.slot == "helm" else "갑옷", it.ac, it.safe]
+		"acc":
+			var a := []
+			if it.has("str"): a.append("힘 +%d" % it.str)
+			if it.has("hp"): a.append("체력 +%d" % it.hp)
+			if it.has("ac"): a.append("방어 +%d" % it.ac)
+			t = "가락지 · " + ", ".join(a)
+		"potion": t = "체력 %d 회복" % it.heal
+		"haste": t = "5분 동안 걸음·공격이 빨라짐"
+		"teleport": t = "이 땅 어딘가로 순간이동"
+		"return": t = "마을로 돌아감"
+		"enchant_w": t = "무기 %s 강화" % ("+1~3" if it.get("bless", false) else "+1")
+		"enchant_a": t = "갑옷·투구 %s 강화" % ("+1~3" if it.get("bless", false) else "+1")
+	return ("[%s] " % main.GRADE_NAME[g] + t) if g > 0 else t
 
 # ---------------- 가방 ----------------
+const SN := {"wpn": "무기", "arm": "갑옷", "helm": "투구", "ring": "가락지"}
 func open_bag() -> void:
-	var v := open_panel("가방")
-	v.add_child(lab("힘 %d · 민첩 %d · 체력 %d   방어(AC) %d" % [P.str, P.dex, P.con, main.player_ac()], 21, Color(0.85, 0.8, 0.7)))
+	var v := open_panel("가방", 700)
+	v.add_child(lab("힘 %d · 민첩 %d · 체력 %d   방어(AC) %d   엽전 %d" % [main.pstr(), P.dex, P.con, main.player_ac(), P.gold], 21, Color(0.85, 0.8, 0.7)))
 	var s := scroll(v)
 	s.add_child(lab("착용", 22, GOLD, true))
-	row(s, "무기  " + item_name(P.wpn), item_sub(P.wpn.id), [btn("강화", func(): main.enchant("wpn"); open_bag(), 22, 96, 56)])
-	row(s, "갑옷  " + item_name(P.arm), item_sub(P.arm.id), [btn("강화", func(): main.enchant("arm"); open_bag(), 22, 96, 56)])
+	for slot in main.SLOTS:
+		var eq = P.get(slot)
+		if eq == null:
+			row(s, "%s  -" % SN[slot], "", [], Color(0.55, 0.52, 0.48)); continue
+		var bs := []
+		if slot != "ring":
+			var k := "wpn" if slot == "wpn" else "arm"
+			if P.inv.has("ench_" + k): bs.append(btn("강화", func(): main.enchant(slot); open_bag(), 20, 84, 52))
+			if P.inv.has("bless_" + k): bs.append(btn("축복", func(): main.enchant(slot, true); open_bag(), 20, 84, 52))
+		if slot != "wpn": bs.append(btn("벗기", func(): unequip(slot), 20, 84, 52))
+		row(s, "%s  %s" % [SN[slot], item_name(eq)], item_sub(eq.id), bs, main.grade_col(eq.id))
 	s.add_child(lab("소지품", 22, GOLD, true))
 	for id in P.inv:
 		var it: Dictionary = G.items[id]
 		var bs := []
-		if it.type == "potion": bs.append(btn("사용", func(): main.use_potion(); open_bag(), 22, 96, 56))
-		if it.type == "return": bs.append(btn("사용", func(): close_panel(); main.use_return(), 22, 96, 56))
-		row(s, "%s × %d" % [it.name, P.inv[id]], item_sub(id), bs)
+		if it.type in ["potion", "haste", "teleport", "return"]: bs.append(btn("사용", func(): _use(id), 20, 84, 52))
+		row(s, "%s × %d" % [it.name, P.inv[id]], item_sub(id), bs, main.grade_col(id))
 	for i in P.bag.size():
 		var eq: Dictionary = P.bag[i]
-		row(s, item_name(eq), item_sub(eq.id), [btn("착용", func(): equip(i), 22, 96, 56)])
+		row(s, item_name(eq), item_sub(eq.id), [btn("착용", func(): equip(i), 20, 84, 52)], main.grade_col(eq.id))
+
+func _use(id: String) -> void:
+	var tp: String = G.items[id].type
+	if tp in ["teleport", "return"]: close_panel()
+	main.use_item(id)
+	if not (tp in ["teleport", "return"]): open_bag()
 
 func equip(i: int) -> void:
 	var eq: Dictionary = P.bag[i]
-	var slot := "wpn" if G.items[eq.id].type == "weapon" else "arm"
-	P.bag[i] = P[slot]; P[slot] = eq
-	msg("%s 착용" % item_name(eq), Color(0.4, 0.8, 1))
+	var slot: String = G.items[eq.id].slot
+	var old = P.get(slot)
+	main.ring_hp(old, -1); main.ring_hp(eq, 1)
+	P[slot] = eq
+	if old == null: P.bag.remove_at(i)
+	else: P.bag[i] = old
+	msg("%s 착용" % item_name(eq), main.grade_col(eq.id)); main.sfx("click")
 	update_hud(); open_bag()
+
+func unequip(slot: String) -> void:
+	var e = P.get(slot)
+	if e == null: return
+	main.ring_hp(e, -1); P.bag.append(e); P[slot] = null
+	main.sfx("click"); update_hud(); open_bag()
 
 # ---------------- NPC ----------------
 func open_npc(n: Dictionary) -> void:
@@ -280,7 +320,7 @@ func open_shop(n: Dictionary) -> void:
 		var it: Dictionary = G.items[id]
 		var b := btn("%d" % it.price, func(): buy(n, id), 22, 110, 56)
 		b.disabled = P.gold < it.price
-		row(s, it.name, item_sub(id), [b])
+		row(s, it.name, item_sub(id), [b], main.grade_col(id))
 	if P.bag.size():
 		s.add_child(lab("팔기", 22, GOLD, true))
 		for i in P.bag.size():
@@ -292,9 +332,9 @@ func buy(n: Dictionary, id: String) -> void:
 	var it: Dictionary = G.items[id]
 	if P.gold < it.price: return
 	P.gold -= it.price
-	if it.type in ["weapon", "armor"]: P.bag.append({"id": id, "en": 0})
+	if it.has("slot"): P.bag.append({"id": id, "en": 0})
 	else: P.inv[id] = int(P.inv.get(id, 0)) + 1
-	msg("%s 구입" % it.name, Color(0.8, 1, 0.93))
+	msg("%s 구입" % it.name, Color(0.8, 1, 0.93)); main.sfx("coin")
 	update_hud(); open_shop(n)
 
 func sell(n: Dictionary, i: int, price: int) -> void:

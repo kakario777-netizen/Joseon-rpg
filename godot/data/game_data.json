@@ -84,108 +84,299 @@
   "yeopjeon": {
    "name": "엽전",
    "type": "gold",
-   "icon": "🪙"
+   "grade": 0
   },
   "potion_s": {
    "name": "회복탕",
    "type": "potion",
    "heal": 18,
    "price": 25,
-   "icon": "🧪"
+   "grade": 0
   },
   "potion_m": {
    "name": "진한 회복탕",
    "type": "potion",
    "heal": 45,
    "price": 80,
-   "icon": "🍶"
+   "grade": 0
   },
   "return_tal": {
    "name": "귀환 부적",
    "type": "return",
    "price": 40,
-   "icon": "📜"
+   "grade": 0
   },
   "ench_wpn": {
    "name": "무기 강화부적",
    "type": "enchant_w",
    "price": 300,
-   "icon": "🔥"
+   "grade": 0
   },
   "ench_arm": {
    "name": "갑옷 강화부적",
    "type": "enchant_a",
    "price": 200,
-   "icon": "🛡️"
+   "grade": 0
   },
   "wood_sword": {
    "name": "목검",
    "type": "weapon",
+   "slot": "wpn",
    "dmg": [
     1,
     6
    ],
    "safe": 6,
-   "price": 0,
-   "icon": "🗡️"
+   "grade": 0,
+   "price": 0
   },
   "hwando": {
    "name": "환도",
    "type": "weapon",
+   "slot": "wpn",
    "dmg": [
     2,
     9
    ],
    "safe": 6,
-   "price": 600,
-   "icon": "⚔️"
+   "grade": 0,
+   "price": 600
   },
   "woldo": {
    "name": "월도",
    "type": "weapon",
+   "slot": "wpn",
    "dmg": [
     3,
     12
    ],
    "safe": 6,
-   "price": 2200,
-   "icon": "🔱"
+   "grade": 1,
+   "price": 2200
   },
   "silver_sword": {
    "name": "은장도검",
    "type": "weapon",
+   "slot": "wpn",
    "dmg": [
     2,
     10
    ],
    "safe": 6,
-   "price": 0,
-   "silver": true,
-   "icon": "🗡️"
+   "grade": 1,
+   "price": 1500,
+   "silver": true
   },
   "cloth_armor": {
    "name": "무명 철릭",
    "type": "armor",
+   "slot": "arm",
    "ac": 1,
    "safe": 4,
-   "price": 0,
-   "icon": "👘"
+   "grade": 0,
+   "price": 0
   },
   "leather": {
    "name": "가죽 두정갑",
    "type": "armor",
+   "slot": "arm",
    "ac": 3,
    "safe": 4,
-   "price": 500,
-   "icon": "🥋"
+   "grade": 0,
+   "price": 500
   },
   "iron_armor": {
    "name": "철 두정갑",
    "type": "armor",
+   "slot": "arm",
    "ac": 5,
    "safe": 4,
-   "price": 1800,
-   "icon": "🦺"
+   "grade": 1,
+   "price": 1800
+  },
+  "bisu": {
+   "name": "비수",
+   "type": "weapon",
+   "slot": "wpn",
+   "dmg": [
+    1,
+    7
+   ],
+   "safe": 6,
+   "grade": 0,
+   "price": 300
+  },
+  "cheoltoe": {
+   "name": "철퇴",
+   "type": "weapon",
+   "slot": "wpn",
+   "dmg": [
+    3,
+    9
+   ],
+   "safe": 6,
+   "grade": 0,
+   "price": 900,
+   "undead": 2
+  },
+  "hyeopdo": {
+   "name": "협도",
+   "type": "weapon",
+   "slot": "wpn",
+   "dmg": [
+    4,
+    13
+   ],
+   "safe": 6,
+   "grade": 2,
+   "price": 3500
+  },
+  "ssangsudo": {
+   "name": "쌍수도",
+   "type": "weapon",
+   "slot": "wpn",
+   "dmg": [
+    4,
+    15
+   ],
+   "safe": 6,
+   "grade": 2,
+   "price": 5000
+  },
+  "sain_geom": {
+   "name": "사인검",
+   "type": "weapon",
+   "slot": "wpn",
+   "dmg": [
+    5,
+    16
+   ],
+   "safe": 6,
+   "grade": 3,
+   "price": 12000,
+   "silver": true,
+   "undead": 4
+  },
+  "swaeja": {
+   "name": "쇄자갑",
+   "type": "armor",
+   "slot": "arm",
+   "ac": 4,
+   "safe": 4,
+   "grade": 1,
+   "price": 1200
+  },
+  "duseok": {
+   "name": "두석린갑",
+   "type": "armor",
+   "slot": "arm",
+   "ac": 7,
+   "safe": 4,
+   "grade": 2,
+   "price": 5000
+  },
+  "yongrin": {
+   "name": "용린갑",
+   "type": "armor",
+   "slot": "arm",
+   "ac": 9,
+   "safe": 4,
+   "grade": 3,
+   "price": 15000
+  },
+  "jeonrip": {
+   "name": "전립",
+   "type": "armor",
+   "slot": "helm",
+   "ac": 1,
+   "safe": 4,
+   "grade": 0,
+   "price": 150
+  },
+  "tugu": {
+   "name": "철 투구",
+   "type": "armor",
+   "slot": "helm",
+   "ac": 2,
+   "safe": 4,
+   "grade": 1,
+   "price": 700
+  },
+  "bonghwang": {
+   "name": "봉황 투구",
+   "type": "armor",
+   "slot": "helm",
+   "ac": 3,
+   "safe": 4,
+   "grade": 2,
+   "price": 4000
+  },
+  "str_ring": {
+   "name": "힘의 가락지",
+   "type": "acc",
+   "slot": "ring",
+   "grade": 1,
+   "price": 2000,
+   "str": 1
+  },
+  "hp_ring": {
+   "name": "기운 가락지",
+   "type": "acc",
+   "slot": "ring",
+   "grade": 1,
+   "price": 2000,
+   "hp": 20
+  },
+  "guard_ring": {
+   "name": "수호 가락지",
+   "type": "acc",
+   "slot": "ring",
+   "grade": 2,
+   "price": 3000,
+   "ac": 1
+  },
+  "dok_ring": {
+   "name": "도깨비 가락지",
+   "type": "acc",
+   "slot": "ring",
+   "grade": 3,
+   "price": 8000,
+   "str": 2,
+   "hp": 10
+  },
+  "potion_l": {
+   "name": "맑은 회복탕",
+   "type": "potion",
+   "heal": 80,
+   "price": 200,
+   "grade": 0
+  },
+  "haste": {
+   "name": "가속탕",
+   "type": "haste",
+   "dur": 300,
+   "price": 120,
+   "grade": 0
+  },
+  "teleport": {
+   "name": "순간이동 부적",
+   "type": "teleport",
+   "price": 60,
+   "grade": 0
+  },
+  "bless_wpn": {
+   "name": "축복받은 무기 강화부적",
+   "type": "enchant_w",
+   "bless": true,
+   "price": 3000,
+   "grade": 1
+  },
+  "bless_arm": {
+   "name": "축복받은 갑옷 강화부적",
+   "type": "enchant_a",
+   "bless": true,
+   "price": 2000,
+   "grade": 1
   }
  },
  "monsters": {
@@ -233,6 +424,10 @@
     [
      "potion_s",
      0.06
+    ],
+    [
+     "haste",
+     0.01
     ]
    ]
   },
@@ -262,6 +457,14 @@
     [
      "potion_s",
      0.1
+    ],
+    [
+     "jeonrip",
+     0.01
+    ],
+    [
+     "teleport",
+     0.03
     ]
    ]
   },
@@ -291,6 +494,14 @@
     [
      "potion_s",
      0.1
+    ],
+    [
+     "bisu",
+     0.01
+    ],
+    [
+     "teleport",
+     0.03
     ]
    ]
   },
@@ -325,6 +536,18 @@
     [
      "return_tal",
      0.04
+    ],
+    [
+     "str_ring",
+     0.003
+    ],
+    [
+     "leather",
+     0.01
+    ],
+    [
+     "haste",
+     0.03
     ]
    ]
   },
@@ -359,6 +582,18 @@
     [
      "ench_arm",
      0.012
+    ],
+    [
+     "hp_ring",
+     0.004
+    ],
+    [
+     "tugu",
+     0.004
+    ],
+    [
+     "bless_arm",
+     0.003
     ]
    ]
   },
@@ -397,6 +632,18 @@
     [
      "ench_arm",
      0.008
+    ],
+    [
+     "hwando",
+     0.01
+    ],
+    [
+     "jeonrip",
+     0.02
+    ],
+    [
+     "teleport",
+     0.05
     ]
    ]
   },
@@ -432,6 +679,14 @@
     [
      "ench_wpn",
      0.006
+    ],
+    [
+     "bisu",
+     0.02
+    ],
+    [
+     "haste",
+     0.04
     ]
    ]
   },
@@ -451,7 +706,7 @@
    "shape": "mask",
    "aggr": true,
    "boss": true,
-   "respawn": 150,
+   "respawn": 600,
    "drops": [
     [
      "yeopjeon",
@@ -472,6 +727,26 @@
     [
      "hwando",
      0.2
+    ],
+    [
+     "ssangsudo",
+     0.15
+    ],
+    [
+     "tugu",
+     0.3
+    ],
+    [
+     "str_ring",
+     0.2
+    ],
+    [
+     "bless_wpn",
+     0.1
+    ],
+    [
+     "hyeopdo",
+     0.1
     ]
    ]
   },
@@ -514,6 +789,18 @@
     [
      "hwando",
      0.01
+    ],
+    [
+     "cheoltoe",
+     0.02
+    ],
+    [
+     "dok_ring",
+     0.003
+    ],
+    [
+     "bless_wpn",
+     0.003
     ]
    ]
   },
@@ -548,6 +835,14 @@
     [
      "ench_arm",
      0.015
+    ],
+    [
+     "guard_ring",
+     0.003
+    ],
+    [
+     "potion_l",
+     0.03
     ]
    ]
   },
@@ -586,6 +881,14 @@
     [
      "iron_armor",
      0.006
+    ],
+    [
+     "duseok",
+     0.004
+    ],
+    [
+     "bless_arm",
+     0.01
     ]
    ]
   },
@@ -625,6 +928,14 @@
     [
      "silver_sword",
      0.004
+    ],
+    [
+     "cheoltoe",
+     0.01
+    ],
+    [
+     "teleport",
+     0.05
     ]
    ]
   },
@@ -660,6 +971,14 @@
     [
      "ench_arm",
      0.02
+    ],
+    [
+     "hp_ring",
+     0.006
+    ],
+    [
+     "potion_l",
+     0.05
     ]
    ]
   },
@@ -703,6 +1022,22 @@
     [
      "woldo",
      0.006
+    ],
+    [
+     "ssangsudo",
+     0.005
+    ],
+    [
+     "bonghwang",
+     0.004
+    ],
+    [
+     "bless_wpn",
+     0.01
+    ],
+    [
+     "hyeopdo",
+     0.005
     ]
    ]
   },
@@ -722,7 +1057,7 @@
    "shape": "horn",
    "aggr": true,
    "boss": true,
-   "respawn": 300,
+   "respawn": 900,
    "drops": [
     [
      "yeopjeon",
@@ -747,6 +1082,26 @@
     [
      "silver_sword",
      0.1
+    ],
+    [
+     "sain_geom",
+     0.05
+    ],
+    [
+     "yongrin",
+     0.05
+    ],
+    [
+     "bonghwang",
+     0.2
+    ],
+    [
+     "bless_wpn",
+     0.3
+    ],
+    [
+     "bless_arm",
+     0.3
     ]
    ]
   }
@@ -765,9 +1120,12 @@
    "sells": [
     "potion_s",
     "potion_m",
+    "potion_l",
+    "haste",
+    "teleport",
     "return_tal",
-    "ench_arm",
-    "ench_wpn"
+    "ench_wpn",
+    "ench_arm"
    ]
   },
   "smith": {
@@ -775,8 +1133,13 @@
    "x": 135.5,
    "y": 163.5,
    "sells": [
+    "bisu",
     "hwando",
+    "cheoltoe",
     "leather",
+    "jeonrip",
+    "swaeja",
+    "tugu",
     "woldo",
     "iron_armor"
    ]

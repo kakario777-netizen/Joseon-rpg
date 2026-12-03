@@ -69,6 +69,14 @@ var ring: MeshInstance3D
 var _models := {}
 var _ph_mats := {}
 var _serif: Font = preload("res://assets/fonts/serif.otf")
+var sfx_pool: Array = []
+var sfx_cache := {}
+var bgm: AudioStreamPlayer
+var cur_bgm := ""
+var shake := 0.0
+const GRADE_COL := [Color(0.92, 0.9, 0.85), Color(0.45, 0.8, 1.0), Color(0.8, 0.58, 1.0), Color(1.0, 0.72, 0.25)]
+const GRADE_NAME := ["일반", "고급", "희귀", "전설"]
+const SLOTS := ["wpn", "arm", "helm", "ring"]
 
 class Mob:
 	var kind: String
@@ -100,6 +108,7 @@ func _ready() -> void:
 	shot_mode = "--screenshot" in OS.get_cmdline_user_args()
 	G = JSON.parse_string(FileAccess.get_file_as_string("res://data/game_data.json"))
 	_env()
+	_audio()
 	_build_ground_resources()
 	world = Node3D.new(); add_child(world)
 	cam = Camera3D.new()
@@ -125,7 +134,7 @@ func new_player(name := "", cls := "mugwan", stats := {}) -> Dictionary:
 	var sp: Dictionary = {"x": 128.5, "y": 169.5}
 	var p := {"name": name, "cls": cls, "map": "tamra", "x": sp.x, "y": sp.y, "lv": 1, "exp": 0,
 		"hp": C.hp, "mhp": C.hp, "mp": C.mp, "mmp": C.mp, "str": C.str, "dex": C.dex, "con": C.con, "wis": 9, "int": 8, "cha": 12,
-		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2}, "wpn": {"id": "wood_sword", "en": 0}, "arm": {"id": "cloth_armor", "en": 0},
+		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2}, "wpn": {"id": "wood_sword", "en": 0}, "arm": {"id": "cloth_armor", "en": 0}, "helm": null, "ring": null, "haste": 0.0,
 		"bag": [], "qdone": [], "qid": "", "qcnt": 0}
 	for k in stats: p[k] = stats[k]
 	if stats.has("con"):
@@ -148,6 +157,30 @@ func save() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST: save()
+
+# ---------------- 소리 ----------------
+func _audio() -> void:
+	for i in 10:
+		var p := AudioStreamPlayer.new(); add_child(p); sfx_pool.append(p)
+	bgm = AudioStreamPlayer.new(); bgm.volume_db = -9.0; add_child(bgm)
+
+func sfx(name: String, vol := 0.0, pv := 0.08) -> void:
+	if not sfx_cache.has(name):
+		var path := "res://assets/sfx/%s.wav" % name
+		sfx_cache[name] = load(path) if ResourceLoader.exists(path) else null
+	if sfx_cache[name] == null: return
+	for p in sfx_pool:
+		if not p.playing:
+			p.stream = sfx_cache[name]; p.volume_db = vol; p.pitch_scale = 1.0 + randf_range(-pv, pv); p.play(); return
+
+func _play_bgm(kind: String) -> void:
+	cur_bgm = kind
+	for ext in ["ogg", "mp3"]:
+		var path := "res://assets/bgm/%s.%s" % [kind, ext]
+		if ResourceLoader.exists(path):
+			var st = load(path); st.set("loop", true)
+			bgm.stream = st; bgm.play(); return
+	bgm.stop()
 
 # ---------------- 환경 · 빛 ----------------
 func _env() -> void:
@@ -457,12 +490,14 @@ func _spawn_mobs() -> void:
 				_respawn(m)
 				mobs.append(m)
 
-func _respawn(m: Mob) -> void:
+func _respawn(m: Mob, announce := false) -> void:
 	var p := _rand_in_zone(m.zone)
 	m.gx = p.x; m.gy = p.y; m.hp = int(m.d.hp); m.alive = true; m.aggro = false; m.stepping = false
 	m.wander = randf() * 3.0; m.dir = randf() * TAU
 	occ[p] = m
 	if m.node: _place_mob(m, Vector2(m.gx + 0.5, m.gy + 0.5)); m.node.visible = true
+	if announce and m.d.get("boss", false):
+		ui.msg("%s이(가) %s에 나타났습니다!" % [m.d.name, m.zone.name], Color(1, 0.45, 0.35)); sfx("boss")
 
 func _mob_node(m: Mob) -> void:
 	var n = model(MOB_MODEL.get(m.kind, ""))
@@ -541,6 +576,7 @@ func _mob_attack(m: Mob) -> void:
 		float_text(hero.position, "MISS", Color(0.6, 0.8, 1)); return
 	var dmg := randi_range(int(m.d.dmg[0]), int(m.d.dmg[1]))
 	P.hp -= dmg; hurt = 0.3
+	sfx("hurt", -3.0); _spark(hero.position + Vector3(0, 0.9, 0), Color(0.7, 0.05, 0.04), 6)
 	float_text(hero.position, "-%d" % dmg, Color(1, 0.42, 0.42))
 	if P.hp <= 0 and dying <= 0:
 		dying = 1.8; target = null; dest = Vector2i(-1, -1)
@@ -550,31 +586,67 @@ func _mob_attack(m: Mob) -> void:
 # ======================================================================
 # 전투 · 성장
 func player_ac() -> int:
-	return 10 - int(G.items[P.arm.id].ac) - int(P.arm.en)
+	var ac := 10
+	for sl in SLOTS:
+		var e = P.get(sl)
+		if e == null: continue
+		var it: Dictionary = G.items[e.id]
+		ac -= int(it.get("ac", 0))
+		if it.type == "armor": ac -= int(e.en)
+	return ac
+
+func pstr() -> int:
+	var v := int(P.str)
+	for sl in SLOTS:
+		var e = P.get(sl)
+		if e != null: v += int(G.items[e.id].get("str", 0))
+	return v
+
+func ring_hp(e, sign: int) -> void:
+	if e == null: return
+	var h := int(G.items[e.id].get("hp", 0)) * sign
+	P.mhp += h; P.hp = clamp(P.hp + max(h, 0), 1, P.mhp)
+
+func grade_col(id: String) -> Color:
+	return GRADE_COL[int(G.items[id].get("grade", 0))]
+
+func item_label(eq) -> String:
+	if eq == null: return "-"
+	return ("+%d " % eq.en if int(eq.en) > 0 else "") + G.items[eq.id].name
+
 
 func need_exp() -> int:
 	var t: Array = G.expTable
 	return int(t[P.lv]) if P.lv < t.size() else 999999999
 
 func _player_attack(m: Mob) -> void:
-	cd = ATK_CD; atk_anim = 0.6; face = atan2(m.gy - gy, m.gx - gx)
+	cd = ATK_CD * (0.78 if P.haste > 0 else 1.0); atk_anim = 0.6; face = atan2(m.gy - gy, m.gx - gx)
 	_play("attack", true)
+	sfx("swing", -5.0)
 	var chance: float = clamp(0.4 + P.lv * 0.02 + (P.dex - 10) * 0.02 + m.d.ac * 0.035 - m.d.lv * 0.025 + P.wpn.en * 0.02, 0.15, 0.95)
 	if randf() > chance:
-		float_text(m.node.position if m.node else hero.position, "MISS", Color(0.8, 0.8, 0.8)); return
+		float_text(m.node.position if m.node else hero.position, "MISS", Color(0.8, 0.8, 0.8)); sfx("miss", -4.0); return
 	var w: Dictionary = G.items[P.wpn.id]
-	var dmg := randi_range(int(w.dmg[0]), int(w.dmg[1])) + int(P.wpn.en) + int((P.str - 12) / 2)
-	if w.get("silver", false) and m.d.get("undead", false): dmg += randi_range(1, 20)
+	var dmg := randi_range(int(w.dmg[0]), int(w.dmg[1])) + int(P.wpn.en) + int((pstr() - 12) / 2)
+	var undead: bool = m.d.get("undead", false)
+	if w.get("silver", false) and undead: dmg += randi_range(1, 20)
+	if undead: dmg += int(w.get("undead", 0))
+	var crit := randf() < 0.08 + int(P.wpn.en) * 0.01
+	if crit: dmg = int(dmg * 1.6) + 2
 	dmg = max(1, dmg)
 	m.hp -= dmg
 	if not m.d.get("passive", false): m.aggro = true
 	if m.node:
-		float_text(m.node.position, str(dmg), Color.WHITE)
+		float_text(m.node.position, ("%d!" % dmg) if crit else str(dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, crit)
+		_spark(m.node.position + Vector3(0, 0.6, 0), Color(0.95, 0.93, 0.8) if undead else Color(0.7, 0.05, 0.04), 14 if crit else 8)
+		sfx("crit" if crit else "hit")
+		if crit: shake = 0.3
 		if m.atk <= 0: m.atk = 0.3; _mob_play(m, "hit")
 	if m.hp <= 0: _kill(m)
 
 func _kill(m: Mob) -> void:
 	m.alive = false; m.dead = float(m.d.get("respawn", 20))
+	sfx("mob_die", -4.0)
 	occ.erase(Vector2i(m.gx, m.gy))
 	if target == m: target = null
 	if m.node and (m.node.has_method("play_anim") or (m.anim and m.anim.has_animation("death"))):
@@ -590,7 +662,7 @@ func _kill(m: Mob) -> void:
 			var dv: Vector2i = ([Vector2i.ZERO] + DIRS)[randi() % 9]
 			var p := Vector2i(m.gx, m.gy) + dv
 			if not walkable(p.x, p.y): p = Vector2i(m.gx, m.gy)
-			_add_drop(dr[0], n, p)
+			_add_drop(dr[0], n, p, m.d.name)
 	if m.d.get("boss", false): ui.msg("%s을(를) 쓰러뜨렸습니다!" % m.d.name, Color(1, 0.82, 0.4))
 	quest_progress(m.kind)
 
@@ -603,7 +675,8 @@ func gain_exp(n: int) -> void:
 		var mp := randi_range(int(C.mpLv[0]), int(C.mpLv[1]))
 		P.mhp += hp; P.mmp += mp; P.hp = min(P.mhp, P.hp + hp); P.mp = min(P.mmp, P.mp + mp)
 		ui.msg("레벨 %d 달성! 최대 체력 +%d" % [P.lv, hp], Color(1, 0.82, 0.4))
-		float_text(hero.position, "LEVEL UP", Color(1, 0.82, 0.4))
+		float_text(hero.position, "LEVEL UP", Color(1, 0.82, 0.4), true)
+		sfx("levelup"); _flash(Color(1, 0.85, 0.4), true)
 		if P.lv % 5 == 0:
 			P.str += 1; ui.msg("힘이 1 올랐습니다.", Color(1, 0.82, 0.4))
 	ui.update_hud(); ui.update_quest()
@@ -622,27 +695,57 @@ func go_home() -> void:
 	ui.update_hud()
 
 # ---------------- 드롭 ----------------
-func _add_drop(id: String, n: int, p: Vector2i) -> void:
+func _add_drop(id: String, n: int, p: Vector2i, src := "") -> void:
 	var it: Dictionary = G.items[id]
+	var grade := int(it.get("grade", 0))
+	var root := Node3D.new()
+	root.position = Vector3(p.x + 0.5 + randf_range(-0.15, 0.15), 0.0, p.y + 0.5 + randf_range(-0.15, 0.15))
 	var mi := MeshInstance3D.new()
 	var m := StandardMaterial3D.new()
 	match it.type:
 		"gold":
-			var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.12; cm.height = 0.08; mi.mesh = cm
+			var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.12; cm.height = 0.05; mi.mesh = cm
 			m.albedo_color = Color(0.95, 0.75, 0.25); m.metallic = 0.9; m.roughness = 0.3
-		"potion":
+		"potion", "haste":
 			var sm := SphereMesh.new(); sm.radius = 0.1; sm.height = 0.24; mi.mesh = sm
-			m.albedo_color = Color(0.85, 0.15, 0.15); m.emission_enabled = true; m.emission = Color(0.5, 0.05, 0.05)
-		"weapon", "armor":
-			var bm := BoxMesh.new(); bm.size = Vector3(0.5, 0.06, 0.12); mi.mesh = bm
-			m.albedo_color = Color(0.75, 0.78, 0.82); m.metallic = 0.8; m.roughness = 0.3
+			var c := Color(0.2, 0.85, 0.25) if it.type == "haste" else Color(0.85, 0.15, 0.15)
+			m.albedo_color = c; m.emission_enabled = true; m.emission = c * 0.5
+		"weapon":
+			var bm := BoxMesh.new(); bm.size = Vector3(0.55, 0.05, 0.08); mi.mesh = bm; mi.rotation.y = randf() * TAU
+			m.albedo_color = Color(0.78, 0.8, 0.85); m.metallic = 0.85; m.roughness = 0.25
+		"armor":
+			var bm := BoxMesh.new(); bm.size = Vector3(0.36, 0.1, 0.3); mi.mesh = bm
+			m.albedo_color = Color(0.5, 0.42, 0.32); m.metallic = 0.5; m.roughness = 0.5
+		"acc":
+			var tm := TorusMesh.new(); tm.inner_radius = 0.06; tm.outer_radius = 0.1; mi.mesh = tm
+			m.albedo_color = Color(1, 0.8, 0.3); m.metallic = 1.0; m.roughness = 0.2
 		_:
-			var bm := BoxMesh.new(); bm.size = Vector3(0.22, 0.04, 0.3); mi.mesh = bm
+			var bm := BoxMesh.new(); bm.size = Vector3(0.22, 0.03, 0.3); mi.mesh = bm
 			m.albedo_color = Color(0.92, 0.86, 0.7); m.emission_enabled = true; m.emission = Color(0.3, 0.25, 0.1)
 	mi.material_override = m
-	mi.position = Vector3(p.x + 0.5 + randf_range(-0.15, 0.15), 0.06, p.y + 0.5 + randf_range(-0.15, 0.15))
-	world.add_child(mi)
-	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": mi, "t": 60.0})
+	mi.position.y = 0.06
+	root.add_child(mi)
+	var txt: String = ("엽전 (%d)" % n) if it.type == "gold" else (it.name + (" (%d)" % n if n > 1 else ""))
+	var lb := _label(txt, GRADE_COL[grade], 0.45, 50)
+	lb.outline_size = 8
+	root.add_child(lb)
+	if grade >= 2:   # 희귀 이상: 빛기둥 + 알림
+		var pm := MeshInstance3D.new(); var cy := CylinderMesh.new()
+		cy.top_radius = 0.05; cy.bottom_radius = 0.22; cy.height = 3.0; pm.mesh = cy
+		var pmat := StandardMaterial3D.new()
+		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		var gc: Color = GRADE_COL[grade]; gc.a = 0.45
+		pmat.albedo_color = gc; pm.material_override = pmat; pm.position.y = 1.5
+		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(pm)
+		var tw := pm.create_tween().set_loops()
+		tw.tween_property(pmat, "albedo_color:a", 0.15, 0.6); tw.tween_property(pmat, "albedo_color:a", 0.45, 0.6)
+		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
+		sfx("rare")
+	world.add_child(root)
+	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": 90.0 if grade < 2 else 300.0})
 
 func _pickup() -> void:
 	for i in range(drops.size() - 1, -1, -1):
@@ -650,47 +753,114 @@ func _pickup() -> void:
 		if cheb(d.gx, d.gy, gx, gy) > (1 if target == null else 0): continue
 		var it: Dictionary = G.items[d.id]
 		if it.type == "gold":
-			P.gold += d.n; ui.msg("엽전 %d닢 획득" % d.n, Color(1, 0.82, 0.4))
-		elif it.type in ["weapon", "armor"]:
-			P.bag.append({"id": d.id, "en": 0}); ui.msg("%s 획득!" % it.name, Color(0.4, 0.8, 1))
+			P.gold += d.n; ui.msg("엽전 (%d)을 얻었습니다." % d.n, Color(1, 0.82, 0.4)); sfx("coin")
+		elif it.has("slot"):
+			P.bag.append({"id": d.id, "en": 0}); ui.msg("%s을(를) 얻었습니다." % it.name, grade_col(d.id)); sfx("pickup")
 		else:
-			P.inv[d.id] = int(P.inv.get(d.id, 0)) + d.n; ui.msg("%s 획득" % it.name, Color(0.8, 1, 0.93))
+			P.inv[d.id] = int(P.inv.get(d.id, 0)) + d.n
+			ui.msg("%s%s을(를) 얻었습니다." % [it.name, (" (%d)" % d.n) if d.n > 1 else ""], grade_col(d.id)); sfx("pickup")
 		d.node.queue_free(); drops.remove_at(i)
 		ui.update_hud()
 
+# ---------------- 효과 ----------------
+func _spark(pos: Vector3, col: Color, n := 8) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true; p.amount = n; p.lifetime = 0.45; p.explosiveness = 1.0
+	var q := QuadMesh.new(); q.size = Vector2(0.07, 0.07)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = col
+	q.material = m; p.mesh = q
+	p.direction = Vector3(0, 1, 0); p.spread = 75.0
+	p.initial_velocity_min = 1.5; p.initial_velocity_max = 3.2
+	p.gravity = Vector3(0, -9, 0)
+	p.scale_amount_min = 0.6; p.scale_amount_max = 1.4
+	p.position = pos
+	add_child(p); p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
+func _flash(col: Color, pillar := false) -> void:
+	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 5.0; l.omni_range = 4.5
+	l.position = hero.position + Vector3(0, 1.0, 0); add_child(l)
+	var tw := l.create_tween(); tw.tween_property(l, "light_energy", 0.0, 0.8); tw.tween_callback(l.queue_free)
+	_spark(hero.position + Vector3(0, 1.0, 0), col, 22)
+	if pillar:
+		var pm := MeshInstance3D.new(); var cy := CylinderMesh.new()
+		cy.top_radius = 0.35; cy.bottom_radius = 0.55; cy.height = 5.0; pm.mesh = cy
+		var mt := StandardMaterial3D.new()
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		var c := col; c.a = 0.6; mt.albedo_color = c
+		pm.material_override = mt; pm.position = hero.position + Vector3(0, 2.5, 0); add_child(pm)
+		var t2 := pm.create_tween(); t2.tween_property(mt, "albedo_color:a", 0.0, 1.4); t2.tween_callback(pm.queue_free)
+
 # ---------------- 아이템 ----------------
-func use_potion() -> void:
-	var id := ""
-	if P.inv.has("potion_m") and P.hp < P.mhp * 0.4: id = "potion_m"
-	elif P.inv.has("potion_s"): id = "potion_s"
-	elif P.inv.has("potion_m"): id = "potion_m"
-	if id == "": ui.msg("회복탕이 없습니다."); return
-	if P.hp >= P.mhp: return
+func _consume(id: String) -> void:
 	P.inv[id] = int(P.inv[id]) - 1
 	if P.inv[id] <= 0: P.inv.erase(id)
-	var h := int(G.items[id].heal)
-	P.hp = min(P.mhp, P.hp + h)
-	float_text(hero.position, "+%d" % h, Color(0.48, 0.96, 0.6))
+
+func use_potion() -> void:
+	var order := ["potion_l", "potion_m", "potion_s"] if P.hp < P.mhp * 0.4 else ["potion_s", "potion_m", "potion_l"]
+	for id in order:
+		if P.inv.has(id): use_item(id); return
+	ui.msg("회복탕이 없습니다.")
+
+func use_item(id: String) -> void:
+	if not P.inv.has(id): return
+	var it: Dictionary = G.items[id]
+	match it.type:
+		"potion":
+			if P.hp >= P.mhp: ui.msg("체력이 가득합니다."); return
+			_consume(id)
+			var h := int(it.heal); P.hp = min(P.mhp, P.hp + h)
+			float_text(hero.position, "+%d" % h, Color(0.48, 0.96, 0.6)); sfx("potion")
+		"haste":
+			_consume(id); P.haste = float(it.dur)
+			ui.msg("몸이 가벼워지는 것을 느낍니다. (가속)", Color(0.5, 1, 0.5)); sfx("potion")
+			_spark(hero.position + Vector3(0, 0.8, 0), Color(0.3, 1, 0.3), 14)
+		"teleport":
+			_consume(id); teleport()
+		"return":
+			use_return(); return
 	ui.update_hud()
+
+func teleport() -> void:
+	for i in 300:
+		var x := randi_range(4, W - 5); var y := randi_range(4, H - 5)
+		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)):
+			sfx("teleport"); _spark(hero.position + Vector3(0, 0.8, 0), Color(0.6, 0.7, 1), 18)
+			gx = x; gy = y; stepping = false; path = []; dest = Vector2i(-1, -1); target = null
+			_place_hero(Vector2(x + 0.5, y + 0.5)); _follow(); _update_active()
+			ui.msg("순간이동 부적이 타오르며 몸이 사라집니다.", Color(0.7, 0.8, 1)); return
 
 func use_return() -> void:
 	if not P.inv.has("return_tal"): ui.msg("귀환 부적이 없습니다."); return
-	P.inv.return_tal = int(P.inv.return_tal) - 1
-	if P.inv.return_tal <= 0: P.inv.erase("return_tal")
+	_consume("return_tal"); sfx("teleport")
 	go_home(); ui.msg("귀환 부적을 태워 마을로 돌아왔습니다."); save()
 
-func enchant(slot: String) -> void:
-	var key := "ench_wpn" if slot == "wpn" else "ench_arm"
+func enchant(slot: String, bless := false) -> void:
+	var eq = P.get(slot)
+	if eq == null: return
+	var it: Dictionary = G.items[eq.id]
+	if it.type == "acc": ui.msg("가락지는 강화할 수 없습니다."); return
+	var key := ("bless_" if bless else "ench_") + ("wpn" if slot == "wpn" else "arm")
 	if not P.inv.has(key): ui.msg("%s이 없습니다." % G.items[key].name); return
-	P.inv[key] = int(P.inv[key]) - 1
-	if P.inv[key] <= 0: P.inv.erase(key)
-	var eq: Dictionary = P[slot]; var it: Dictionary = G.items[eq.id]
-	var nm := "+%d %s" % [eq.en, it.name]
-	if eq.en < it.safe or randf() < max(0.1, 0.34 - (eq.en - it.safe) * 0.06):
-		eq.en += 1; ui.msg("%s이(가) 한 순간 파랗게 빛납니다. (+%d)" % [nm, eq.en], Color(0.4, 0.8, 1))
+	_consume(key)
+	var nm := item_label(eq)
+	var safe := int(it.safe)
+	var add := randi_range(1, 3) if bless else 1
+	if int(eq.en) < safe or randf() < max(0.1, 0.34 - (int(eq.en) - safe) * 0.06):
+		if int(eq.en) >= safe: add = 1
+		eq.en = int(eq.en) + add
+		ui.msg("%s이(가) 한 순간 %s 빛납니다. (+%d)" % [nm, "파랗게" if add == 1 else ("%d번 파랗게" % add), eq.en], Color(0.4, 0.8, 1))
+		sfx("ench_ok"); _flash(Color(0.35, 0.6, 1.0), add > 1)
+		if int(eq.en) >= 7:
+			ui.msg("★ +%d %s 탄생! ★" % [eq.en, it.name], GRADE_COL[3]); sfx("rare", -2.0)
 	else:
 		ui.msg("%s이(가) 강렬하게 빛나더니 증발했습니다." % nm, Color(1, 0.42, 0.42))
-		P[slot] = {"id": "wood_sword" if slot == "wpn" else "cloth_armor", "en": 0}
+		sfx("ench_fail"); _flash(Color(1.0, 0.3, 0.2))
+		P[slot] = {"id": "wood_sword", "en": 0} if slot == "wpn" else ({"id": "cloth_armor", "en": 0} if slot == "arm" else null)
 	ui.update_hud(); save()
 
 # ---------------- 퀘스트 ----------------
@@ -751,6 +921,7 @@ func _follow() -> void:
 	var t := hero.position
 	cam.position = t + Vector3(1, 0.8165, 1).normalized() * 60.0
 	cam.look_at(t, Vector3.UP)
+	if shake > 0: cam.position += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * 0.35
 	torch.position = t + Vector3(0, 2.5, 0)
 
 # ---------------- 입력 ----------------
@@ -831,7 +1002,7 @@ func _process(dt: float) -> void:
 	# 주인공 이동
 	if stepping:
 		step_t += dt
-		var k: float = clamp(step_t / STEP_TIME, 0.0, 1.0)
+		var k: float = clamp(step_t / (STEP_TIME * (0.72 if P.haste > 0 else 1.0)), 0.0, 1.0)
 		_place_hero(Vector2(step_from).lerp(Vector2(gx, gy), k) + Vector2(0.5, 0.5))
 		if k >= 1.0:
 			stepping = false
@@ -857,10 +1028,17 @@ func _process(dt: float) -> void:
 	active_t += dt
 	if active_t > 0.5:
 		active_t = 0.0; _update_active()
+		ui.update_buff(P.haste)
+		var want := "cave" if map.type == "cave" else ("village" if in_village(gx, gy) else "field")
+		if want != cur_bgm: _play_bgm(want)
+	if P.haste > 0:
+		P.haste -= dt
+		if P.haste <= 0: P.haste = 0.0; ui.msg("가속 효과가 사라졌습니다.", Color(0.7, 0.7, 0.7)); ui.update_buff(0.0)
+	shake = max(0.0, shake - dt)
 	for m in mobs:
 		if not m.alive:
 			m.dead -= dt
-			if m.dead <= 0: _respawn(m)
+			if m.dead <= 0: _respawn(m, true)
 			continue
 		m.cd = max(0.0, m.cd - dt); m.atk = max(0.0, m.atk - dt)
 		if m.stepping:
@@ -978,8 +1156,8 @@ func _zone_name() -> String:
 	return map.name
 
 # ---------------- 떠오르는 숫자 ----------------
-func float_text(at: Vector3, text: String, col: Color) -> void:
-	var lb := _label(text, col, 1.8, 72)
+func float_text(at: Vector3, text: String, col: Color, big := false) -> void:
+	var lb := _label(text, col, 1.8, 104 if big else 72)
 	lb.position = at + Vector3(0, 1.8, 0)
 	add_child(lb)
 	var tw := create_tween()
@@ -1004,6 +1182,11 @@ func _screenshot() -> void:
 	print("shot: saved ", out)
 	enter_map("tamra", Vector2(P.get("shot_x", 108.5), P.get("shot_y", 128.5)))   # 마을 앞 들판
 	attack_button()
+	_add_drop("ssangsudo", 1, Vector2i(gx + 2, gy + 1), "산적 두목 막쇠")
+	_add_drop("yeopjeon", 37, Vector2i(gx - 1, gy + 1))
+	_add_drop("haste", 1, Vector2i(gx + 1, gy + 2))
+	P.inv["bless_wpn"] = 1; enchant("wpn", true)
+	P.bag.append({"id": "dok_ring", "en": 0}); P.bag.append({"id": "bonghwang", "en": 0})
 	for i in 40: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_field.png"))
 	print("shot: saved field")
