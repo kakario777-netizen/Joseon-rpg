@@ -74,7 +74,7 @@ var sfx_cache := {}
 var bgm: AudioStreamPlayer
 var cur_bgm := ""
 var shake := 0.0
-const GRADE_COL := [Color(0.92, 0.9, 0.85), Color(0.45, 0.8, 1.0), Color(0.8, 0.58, 1.0), Color(1.0, 0.72, 0.25)]
+const GRADE_COL := [Color(0.92, 0.9, 0.85), Color(0.92, 0.9, 0.85), Color(0.92, 0.9, 0.85), Color(0.92, 0.9, 0.85)]   # 리니지처럼 등급 색 없음
 const GRADE_NAME := ["일반", "고급", "희귀", "전설"]
 const SLOTS := ["wpn", "arm", "helm", "ring"]
 
@@ -729,19 +729,7 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "") -> void:
 	var lb := _label(txt, GRADE_COL[grade], 0.45, 50)
 	lb.outline_size = 8
 	root.add_child(lb)
-	if grade >= 2:   # 희귀 이상: 빛기둥 + 알림
-		var pm := MeshInstance3D.new(); var cy := CylinderMesh.new()
-		cy.top_radius = 0.05; cy.bottom_radius = 0.22; cy.height = 3.0; pm.mesh = cy
-		var pmat := StandardMaterial3D.new()
-		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		var gc: Color = GRADE_COL[grade]; gc.a = 0.45
-		pmat.albedo_color = gc; pm.material_override = pmat; pm.position.y = 1.5
-		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(pm)
-		var tw := pm.create_tween().set_loops()
-		tw.tween_property(pmat, "albedo_color:a", 0.15, 0.6); tw.tween_property(pmat, "albedo_color:a", 0.45, 0.6)
+	if grade >= 2:   # 귀한 물건: 알림·소리만 (리니지엔 빛기둥 없음)
 		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
 		sfx("rare")
 	world.add_child(root)
@@ -1190,7 +1178,7 @@ func _screenshot() -> void:
 	for i in 40: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_field.png"))
 	print("shot: saved field")
-	ui.open_bag()
+	ui.sel = {"k": "bag", "v": 0}; ui.open_bag()
 	for i in 3: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_bag.png"))
 	print("shot: saved bag")

@@ -180,7 +180,20 @@ func update_zone(z: String) -> void:
 	if z == _zone: return
 	_zone = z; zone_lb.text = z
 
+# 조사 고르기: "막쇠이(가)" → "막쇠가", "쌍수도을(를)" → "쌍수도를"
+const JOSA := {"이(가)": ["이", "가"], "을(를)": ["을", "를"], "은(는)": ["은", "는"], "과(와)": ["과", "와"], "으로(로)": ["으로", "로"]}
+func josa(t: String) -> String:
+	for k in JOSA:
+		var i := t.find(k)
+		while i > 0:
+			var c := t.unicode_at(i - 1)
+			var last := (c - 0xAC00) % 28 if c >= 0xAC00 and c <= 0xD7A3 else (0 if not (c >= 48 and c <= 57) else 1)
+			t = t.substr(0, i) + (JOSA[k][0] if last != 0 else JOSA[k][1]) + t.substr(i + k.length())
+			i = t.find(k)
+	return t
+
 func msg(t: String, col := Color(0.92, 0.9, 0.85)) -> void:
+	t = josa(t)
 	var l := lab(t, 20, col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(470, 0)
@@ -253,35 +266,107 @@ func item_sub(id: String) -> String:
 		"return": t = "마을로 돌아감"
 		"enchant_w": t = "무기 %s 강화" % ("+1~3" if it.get("bless", false) else "+1")
 		"enchant_a": t = "갑옷·투구 %s 강화" % ("+1~3" if it.get("bless", false) else "+1")
-	return ("[%s] " % main.GRADE_NAME[g] + t) if g > 0 else t
+	return t
 
 # ---------------- 가방 ----------------
 const SN := {"wpn": "무기", "arm": "갑옷", "helm": "투구", "ring": "가락지"}
+const CELL := 74
+var sel := {}            # 고른 칸: {"k": "gold"/"inv"/"bag"/"eq", "v": id·번호·자리}
+var _icons := {}
+
+func icon_tex(id: String):
+	if not _icons.has(id):
+		var p := "res://assets/icons/%s.png" % id
+		_icons[id] = load(p) if ResourceLoader.exists(p) else null
+	return _icons[id]
+
+func _slot(id: String, count: int, en: int, picked: bool, cb: Callable, size := CELL) -> Control:
+	# 리니지식 아이템 칸: 그림 + 개수 + 강화 수치
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(size, size)
+	b.add_theme_stylebox_override("normal", box(Color(0.05, 0.04, 0.03, 0.95), GOLD if picked else Color(0.35, 0.28, 0.18), 4, 3 if picked else 1))
+	b.add_theme_stylebox_override("hover", box(Color(0.08, 0.06, 0.04, 0.95), GOLD, 4, 2))
+	b.add_theme_stylebox_override("pressed", box(Color(0.12, 0.09, 0.05, 0.95), GOLD, 4, 3))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.pressed.connect(cb)
+	if id != "":
+		var t = icon_tex(id)
+		if t:
+			var tr := TextureRect.new(); tr.texture = t
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 5; tr.offset_top = 5; tr.offset_right = -5; tr.offset_bottom = -5
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(tr)
+		else:   # 그림이 오기 전 임시: 이름 두 글자
+			var nm: String = G.items[id].name
+			var l := lab(nm.substr(0, 2) if nm.length() <= 3 else nm.substr(nm.length() - 2, 2), 22, Color(0.85, 0.8, 0.7), true)
+			l.set_anchors_preset(Control.PRESET_FULL_RECT); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			b.add_child(l)
+		if count > 1:
+			var c := lab(str(count), 17); c.position = Vector2(size - 40, size - 24); c.size = Vector2(36, 22)
+			c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(c)
+		if en > 0:
+			var e := lab("+%d" % en, 17, Color(0.55, 0.85, 1)); e.position = Vector2(4, 1); b.add_child(e)
+	return b
+
 func open_bag() -> void:
-	var v := open_panel("가방", 700)
-	v.add_child(lab("힘 %d · 민첩 %d · 체력 %d   방어(AC) %d   엽전 %d" % [main.pstr(), P.dex, P.con, main.player_ac(), P.gold], 21, Color(0.85, 0.8, 0.7)))
-	var s := scroll(v)
-	s.add_child(lab("착용", 22, GOLD, true))
+	var v := open_panel("소지품", 760)
+	# 착용 칸
+	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); v.add_child(top)
 	for slot in main.SLOTS:
+		var col := VBoxContainer.new(); col.add_theme_constant_override("separation", 2); top.add_child(col)
 		var eq = P.get(slot)
-		if eq == null:
-			row(s, "%s  -" % SN[slot], "", [], Color(0.55, 0.52, 0.48)); continue
-		var bs := []
-		if slot != "ring":
-			var k := "wpn" if slot == "wpn" else "arm"
-			if P.inv.has("ench_" + k): bs.append(btn("강화", func(): main.enchant(slot); open_bag(), 20, 84, 52))
-			if P.inv.has("bless_" + k): bs.append(btn("축복", func(): main.enchant(slot, true); open_bag(), 20, 84, 52))
-		if slot != "wpn": bs.append(btn("벗기", func(): unequip(slot), 20, 84, 52))
-		row(s, "%s  %s" % [SN[slot], item_name(eq)], item_sub(eq.id), bs, main.grade_col(eq.id))
-	s.add_child(lab("소지품", 22, GOLD, true))
+		col.add_child(_slot(eq.id if eq != null else "", 1, int(eq.en) if eq != null else 0, sel.get("k") == "eq" and sel.get("v") == slot, func(): _pick("eq", slot), 82))
+		var l := lab(SN[slot], 17, Color(0.7, 0.65, 0.55)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; col.add_child(l)
+	var st := lab("힘 %d  민첩 %d  체력 %d\n방어 %d" % [main.pstr(), P.dex, P.con, main.player_ac()], 19, Color(0.85, 0.8, 0.7))
+	top.add_child(st)
+	# 가방 칸 (8줄 칸)
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(0, 250); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var grid := GridContainer.new(); grid.columns = 9
+	grid.add_theme_constant_override("h_separation", 6); grid.add_theme_constant_override("v_separation", 6); sc.add_child(grid)
+	grid.add_child(_slot("yeopjeon", int(P.gold), 0, sel.get("k") == "gold", func(): _pick("gold", ""), CELL))
 	for id in P.inv:
-		var it: Dictionary = G.items[id]
-		var bs := []
-		if it.type in ["potion", "haste", "teleport", "return"]: bs.append(btn("사용", func(): _use(id), 20, 84, 52))
-		row(s, "%s × %d" % [it.name, P.inv[id]], item_sub(id), bs, main.grade_col(id))
+		grid.add_child(_slot(id, int(P.inv[id]), 0, sel.get("k") == "inv" and sel.get("v") == id, func(): _pick("inv", id)))
 	for i in P.bag.size():
 		var eq: Dictionary = P.bag[i]
-		row(s, item_name(eq), item_sub(eq.id), [btn("착용", func(): equip(i), 20, 84, 52)], main.grade_col(eq.id))
+		grid.add_child(_slot(eq.id, 1, int(eq.en), sel.get("k") == "bag" and sel.get("v") == i, func(): _pick("bag", i)))
+	for i in max(0, 27 - grid.get_child_count()):
+		grid.add_child(_slot("", 0, 0, false, func(): pass))
+	# 설명 + 버튼
+	var info := HBoxContainer.new(); info.custom_minimum_size = Vector2(0, 96); v.add_child(info)
+	var tv := VBoxContainer.new(); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; info.add_child(tv)
+	var bs := HBoxContainer.new(); bs.add_theme_constant_override("separation", 6); info.add_child(bs)
+	match sel.get("k", ""):
+		"gold":
+			tv.add_child(lab("엽전 (%d)" % P.gold, 24))
+		"inv":
+			var id: String = sel.v
+			if not P.inv.has(id): sel = {}; open_bag(); return
+			var it: Dictionary = G.items[id]
+			tv.add_child(lab("%s (%d)" % [it.name, P.inv[id]], 24)); tv.add_child(lab(item_sub(id), 18, Color(0.75, 0.7, 0.62)))
+			if it.type in ["potion", "haste", "teleport", "return"]: bs.add_child(btn("사용", func(): _use(id), 22, 96, 60))
+			if it.type in ["enchant_w", "enchant_a"]:
+				var slot := "wpn" if it.type == "enchant_w" else "arm"
+				if P.get(slot) != null: bs.add_child(btn(SN[slot] + "에", func(): main.enchant(slot, it.get("bless", false)); open_bag(), 20, 96, 60))
+				if it.type == "enchant_a" and P.get("helm") != null: bs.add_child(btn("투구에", func(): main.enchant("helm", it.get("bless", false)); open_bag(), 20, 96, 60))
+		"bag":
+			var i: int = sel.v
+			if i >= P.bag.size(): sel = {}; open_bag(); return
+			var eq: Dictionary = P.bag[i]
+			tv.add_child(lab(item_name(eq), 24)); tv.add_child(lab(item_sub(eq.id), 18, Color(0.75, 0.7, 0.62)))
+			bs.add_child(btn("착용", func(): equip(i), 22, 96, 60))
+		"eq":
+			var slot: String = sel.v
+			var eq = P.get(slot)
+			if eq == null: tv.add_child(lab("%s 칸이 비어 있습니다." % SN[slot], 20, Color(0.6, 0.6, 0.6)))
+			else:
+				tv.add_child(lab(item_name(eq) + " (착용)", 24)); tv.add_child(lab(item_sub(eq.id), 18, Color(0.75, 0.7, 0.62)))
+				if slot != "wpn": bs.add_child(btn("벗기", func(): unequip(slot), 22, 96, 60))
+		_:
+			tv.add_child(lab("아이템을 누르면 설명이 나옵니다.", 19, Color(0.6, 0.58, 0.52)))
+
+func _pick(k: String, v) -> void:
+	sel = {"k": k, "v": v}; main.sfx("click", -6.0); open_bag()
 
 func _use(id: String) -> void:
 	var tp: String = G.items[id].type
@@ -297,14 +382,16 @@ func equip(i: int) -> void:
 	P[slot] = eq
 	if old == null: P.bag.remove_at(i)
 	else: P.bag[i] = old
-	msg("%s 착용" % item_name(eq), main.grade_col(eq.id)); main.sfx("click")
+	msg("%s 착용" % item_name(eq)); main.sfx("click")
+	sel = {"k": "eq", "v": slot}
 	update_hud(); open_bag()
 
 func unequip(slot: String) -> void:
 	var e = P.get(slot)
 	if e == null: return
 	main.ring_hp(e, -1); P.bag.append(e); P[slot] = null
-	main.sfx("click"); update_hud(); open_bag()
+	main.sfx("click"); sel = {}
+	update_hud(); open_bag()
 
 # ---------------- NPC ----------------
 func open_npc(n: Dictionary) -> void:
