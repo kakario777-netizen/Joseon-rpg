@@ -136,11 +136,11 @@ func _ready() -> void:
 # ---------------- 저장 ----------------
 func new_player(name := "", cls := "mugwan", stats := {}) -> Dictionary:
 	var C: Dictionary = G.classes.mugwan
-	var sp: Dictionary = {"x": 128.5, "y": 169.5}
+	var sp: Dictionary = home_pos()
 	var p := {"name": name, "cls": cls, "map": "tamra", "x": sp.x, "y": sp.y, "lv": 1, "exp": 0,
 		"hp": C.hp, "mhp": C.hp, "mp": C.mp, "mmp": C.mp, "str": C.str, "dex": C.dex, "con": C.con, "wis": 9, "int": 8, "cha": 12,
 		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2}, "wpn": mk("wood_sword"), "arm": mk("cloth_armor"), "shield": null, "helm": null, "cloak": null, "glove": null, "boots": null,
-		"ring1": null, "ring2": null, "amulet": null, "haste": 0.0, "law": 0, "clock": 0.0, "hot": ["potion_s", "haste", "teleport", "return_tal", "", "", "", ""],
+		"ring1": null, "ring2": null, "amulet": null, "haste": 0.0, "law": 0, "clock": 0.0, "mapv": 2, "hot": ["potion_s", "haste", "teleport", "return_tal", "", "", "", ""],
 		"bag": [], "qdone": [], "qid": "", "qcnt": 0}
 	for k in stats: p[k] = stats[k]
 	if stats.has("con"):
@@ -154,6 +154,8 @@ func _load_game() -> void:
 		var s = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 		if s is Dictionary:
 			for k in s: P[k] = s[k]
+			if not s.has("mapv") and P.map == "tamra":   # 옛 지도 저장 → 새 우도 마을에서 시작
+				var hp := home_pos(); P.x = hp.x; P.y = hp.y
 			if P.has("ring"):   # 옛 저장: 가락지 한 칸 → 두 칸
 				P.ring1 = P.ring; P.erase("ring")
 
@@ -353,7 +355,13 @@ func _deco() -> void:
 		var x: float = d[1]; var y: float = d[2]
 		if k == "wall":
 			walls.append(Vector3(x, 0, y)); continue
-		if not KIND.has(k): continue
+		if not KIND.has(k):
+			if PRIM_KINDS.has(k):
+				var hh := hash(str(d[1]) + "," + str(d[2]))
+				var key2 := "@%s|%d|%d" % [k, int(x) / 16, int(y) / 16]
+				if not groups.has(key2): groups[key2] = []
+				groups[key2].append(Transform3D(Basis(Vector3.UP, float(hh % 628) / 100.0 if k != "lighthouse" else 0.0), Vector3(x, 0, y)))
+			continue
 		var m = KIND[k]
 		var h := hash(str(d[1]) + "," + str(d[2]))
 		if m is Array: m = m[h % m.size()]
@@ -366,6 +374,10 @@ func _deco() -> void:
 	var parts_of := {}
 	for key in groups:
 		var m: String = key.split("|")[0]
+		if m.begins_with("@"):
+			if not parts_of.has(m): parts_of[m] = _prim(m.substr(1))
+			for part in parts_of[m]: _multimesh(part[0], groups[key], part[1])
+			continue
 		if not parts_of.has(m):
 			var inst = model(m)
 			parts_of[m] = _parts(inst) if inst else []
@@ -378,6 +390,46 @@ func _deco() -> void:
 		var xs: Array = []
 		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.9, 0)))
 		_multimesh(bm, xs, Transform3D())
+
+# 제주 소품 (그림 오기 전 임시 모양)
+const PRIM_KINDS := ["harubang", "bangsatap", "lighthouse", "bongsu", "mound", "boat", "firepit", "basket"]
+func _pm(col: Color, tex := "", emit := false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new(); m.albedo_color = col; m.roughness = 0.9
+	if tex != "":
+		var p := "res://assets/ph/%s.jpg" % tex
+		if ResourceLoader.exists(p): m.albedo_texture = load(p); m.uv1_triplanar = true; m.uv1_scale = Vector3(1.5, 1.5, 1.5)
+	if emit: m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 2.0
+	return m
+func _cyl(top: float, bot: float, h: float, y: float, mat: Material, seg := 10) -> Array:
+	var c := CylinderMesh.new(); c.top_radius = top; c.bottom_radius = bot; c.height = h; c.radial_segments = seg; c.material = mat
+	return [c, Transform3D(Basis(), Vector3(0, y, 0))]
+func _prim(k: String) -> Array:
+	var basalt := _pm(Color(0.42, 0.4, 0.38), "rock_ground")
+	match k:
+		"harubang":
+			var cap := CapsuleMesh.new(); cap.radius = 0.3; cap.height = 1.1; cap.material = basalt
+			var hd := SphereMesh.new(); hd.radius = 0.27; hd.height = 0.66; hd.material = basalt
+			return [[cap, Transform3D(Basis(), Vector3(0, 0.55, 0))], [hd, Transform3D(Basis(), Vector3(0, 1.3, 0))], _cyl(0.13, 0.28, 0.26, 1.62, basalt)]
+		"bangsatap":
+			return [_cyl(0.45, 0.75, 1.1, 0.55, basalt, 8), _cyl(0.18, 0.45, 0.7, 1.45, basalt, 8)]
+		"lighthouse":
+			var white := _pm(Color(0.95, 0.94, 0.9))
+			var red := _pm(Color(0.7, 0.16, 0.12))
+			var lamp := _pm(Color(1.0, 0.86, 0.45), "", true)
+			return [_cyl(1.0, 1.15, 0.4, 0.2, basalt), _cyl(0.5, 0.75, 3.4, 2.1, white), _cyl(0.4, 0.4, 0.5, 4.05, lamp), _cyl(0.04, 0.58, 0.5, 4.55, red), _cyl(0.62, 0.62, 0.1, 3.8, red)]
+		"bongsu":
+			return [_cyl(1.0, 1.45, 1.5, 0.75, basalt, 12), _cyl(0.4, 0.5, 0.6, 1.8, basalt, 8)]
+		"mound":
+			var sm := SphereMesh.new(); sm.radius = 1.05; sm.height = 1.0; sm.is_hemisphere = true; sm.material = _pm(Color(0.42, 0.52, 0.26))
+			return [[sm, Transform3D(Basis().scaled(Vector3(1, 0.7, 1)), Vector3.ZERO)]]
+		"boat":
+			var bx := BoxMesh.new(); bx.size = Vector3(2.8, 0.45, 1.0); bx.material = _pm(Color(0.45, 0.33, 0.22), "oak_wood_planks")
+			return [[bx, Transform3D(Basis(Vector3(1, 0, 0), 0.25), Vector3(0, 0.15, 0))]]
+		"firepit":
+			return [_cyl(0.55, 0.6, 0.22, 0.11, basalt, 10), _cyl(0.05, 0.3, 0.4, 0.3, _pm(Color(1.0, 0.55, 0.2), "", true), 6)]
+		"basket":
+			return [_cyl(0.35, 0.28, 0.4, 0.2, _pm(Color(0.6, 0.48, 0.3)), 10)]
+	return []
 
 func _multimesh(mesh: Mesh, xs: Array, local: Transform3D) -> void:
 	var mm := MultiMesh.new()
@@ -766,12 +818,19 @@ func _player_die() -> void:
 	ui.msg("마을에서 깨어납니다.", Color(1, 0.42, 0.42))
 	go_home(); save()
 
+var _home = null
+func home_pos() -> Dictionary:
+	if _home == null:
+		var m = JSON.parse_string(FileAccess.get_file_as_string("res://data/map_tamra.json"))
+		_home = m.spawn if m.spawn != null else {"x": 128.5, "y": 169.5}
+	return _home
+
 func go_home() -> void:
 	if P.map == "tamra":   # 같은 섬이면 바닥 아이템은 그대로 둔다
-		gx = 128; gy = 169; stepping = false; path = []; dest = Vector2i(-1, -1); target = null; pick = null
+		var hp := home_pos(); gx = int(hp.x); gy = int(hp.y); stepping = false; path = []; dest = Vector2i(-1, -1); target = null; pick = null
 		_place_hero(Vector2(gx + 0.5, gy + 0.5)); _follow(); _update_active()
 	else:
-		enter_map("tamra", Vector2(128.5, 169.5))
+		var hp2 := home_pos(); enter_map("tamra", Vector2(hp2.x, hp2.y))
 	ui.update_hud()
 
 # ---------------- 드롭 ----------------
@@ -1273,7 +1332,7 @@ func _update_npc_marks() -> void:
 			n.mark.text = "?" if P.qid != "" else "!"
 
 func _zone_name() -> String:
-	if in_village(gx, gy): return "탐라 마을 (안전지대)"
+	if in_village(gx, gy): return "%s (안전지대)" % map.village.get("name", "마을")
 	for z in map.zones:
 		if not z.all and gx >= z.x and gx < z.x + z.w and gy >= z.y and gy < z.y + z.h: return z.name
 	return map.name
@@ -1296,29 +1355,35 @@ func start_game() -> void:
 # ---------------- 빌드 확인용 캡처 ----------------
 func _screenshot() -> void:
 	P = new_player("길동")
-	enter_map("tamra", Vector2(128.5, 169.5))
+	var hp := home_pos()
+	enter_map("tamra", Vector2(hp.x, hp.y))
 	start_game()
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[args.find("--screenshot") + 1] if args.find("--screenshot") + 1 < args.size() else "user://shot.png"
-	for i in 6: await get_tree().process_frame
+	P.clock = float(B.day_len) * 0.2
+	for i in 8: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)
 	print("shot: saved ", out)
-	enter_map("tamra", Vector2(P.get("shot_x", 108.5), P.get("shot_y", 128.5)))   # 마을 앞 들판
-	attack_button()
-	_add_drop("ssangsudo", 1, Vector2i(gx + 2, gy + 1), "산적 두목 막쇠")
-	_add_drop("yeopjeon", 37, Vector2i(gx - 1, gy + 1))
-	_add_drop("haste", 1, Vector2i(gx + 1, gy + 2))
-	P.inv["bless_wpn"] = 1; enchant("wpn", true)
-	P.bag.append(mk("dok_ring")); P.bag.append(mk("bonghwang", false)); P.bag.append(mk("hwando", false)); P.shield = mk("wood_shield")
-	P.inv["identify"] = 3; P.clock = float(B.day_len) * 0.9
-	for i in 40: await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_field.png"))
-	print("shot: saved field")
-	ui.sel = {"k": "bag", "v": 0}; ui.open_bag()
-	for i in 3: await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_bag.png"))
-	print("shot: saved bag")
-	ui.close_panel(); ui.show_create()
-	for i in 3: await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_create.png"))
+	# 섬 전체 지도
+	var big := Control.new(); big.set_anchors_preset(Control.PRESET_FULL_RECT); ui.add_child(big)
+	var bg := ColorRect.new(); bg.color = Color(0.2, 0.17, 0.13); bg.set_anchors_preset(Control.PRESET_FULL_RECT); big.add_child(bg)
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var S: float = vs.y - 20.0
+	var tr := TextureRect.new(); tr.texture = ui.map_tex.texture; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.size = Vector2(S, S); tr.position = Vector2((vs.x - S) / 2, 10); big.add_child(tr)
+	for l in map.get("labels", []):
+		var lb := Label.new(); lb.text = l[0]
+		lb.add_theme_font_size_override("font_size", 17); lb.add_theme_color_override("font_color", Color(0.25, 0.12, 0.06))
+		lb.add_theme_color_override("font_outline_color", Color(0.95, 0.9, 0.75)); lb.add_theme_constant_override("outline_size", 6)
+		big.add_child(lb); lb.position = tr.position + Vector2(l[1], l[2]) * S / W - Vector2(30, 12)
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_map.png"))
+	big.queue_free()
+	var spots := [["village2", 101, 197], ["fields", 128, 152], ["gotjawal", 120, 66], ["seobin", 47, 146], ["hill", 64, 88],
+		["biyang", 203, 59], ["tombs", 186, 146], ["jinteo", 180, 196], ["udobong", 206, 216], ["cave", 193, 230]]
+	for sp in spots:
+		enter_map("tamra", Vector2(sp[1] + 0.5, sp[2] + 0.5))
+		for i in 10: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % sp[0]))
+		print("shot: ", sp[0])
 	get_tree().quit()

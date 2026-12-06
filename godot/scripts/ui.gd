@@ -202,15 +202,64 @@ func close_menu() -> void:
 const MAP_COL := [Color(0.12, 0.25, 0.42), Color(0.72, 0.65, 0.45), Color(0.25, 0.42, 0.18), Color(0.55, 0.43, 0.28), Color(0.5, 0.5, 0.48),
 	Color(0.14, 0.24, 0.12), Color(0.38, 0.36, 0.33), Color(0.3, 0.46, 0.2), Color(0.6, 0.6, 0.62), Color(0.3, 0.28, 0.25), Color(0.32, 0.27, 0.22)]
 func set_map() -> void:
+	# 옛 지도풍: 한지 바탕, 먹선 해안, 점묘 숲, 빗금 바위, 붉은 점선 길
 	var w: int = main.W; var h: int = main.H
+	var T: PackedByteArray = main.tiles; var Bk: PackedByteArray = main.block
+	var cave: bool = main.map.type == "cave"
 	var im := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var paper := Color(0.87, 0.8, 0.63)
 	for y in h:
 		for x in w:
-			var t: int = main.tiles[y * w + x]
-			var c: Color = MAP_COL[t] if t < MAP_COL.size() else Color(0.02, 0.02, 0.02)
-			if main.block[y * w + x] and t != 0: c = c.darkened(0.35)
+			var i := y * w + x
+			var t: int = T[i]
+			var c := paper
+			if cave:
+				c = Color(0.13, 0.11, 0.09) if Bk[i] else Color(0.62, 0.55, 0.42)
+				im.set_pixel(x, y, c); continue
+			if t == 0:
+				c = Color(0.6, 0.7, 0.72)
+				if (x + y * 3) % 11 == 0 and (x / 4 + y / 6) % 2 == 0: c = Color(0.5, 0.61, 0.66)
+			else:
+				var coast := false
+				for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nx: int = clamp(x + dv.x, 0, w - 1); var ny: int = clamp(y + dv.y, 0, h - 1)
+					if T[ny * w + nx] == 0: coast = true
+				match t:
+					1: c = Color(0.92, 0.86, 0.68)
+					10: c = Color(0.42, 0.39, 0.36)
+					5: c = Color(0.38, 0.5, 0.3) if (x * 7 + y * 3) % 4 == 0 else Color(0.72, 0.74, 0.54)
+					6, 9: c = Color(0.46, 0.42, 0.37) if (x + y) % 3 == 0 else Color(0.74, 0.69, 0.57)
+					3:
+						var np := 0
+						for yy in range(-1, 2):
+							for xx in range(-1, 2):
+								if T[clamp(y + yy, 0, h - 1) * w + clamp(x + xx, 0, w - 1)] == 3: np += 1
+						c = Color(0.8, 0.7, 0.52) if np >= 9 else (Color(0.7, 0.24, 0.16) if (x + y) % 3 != 0 else paper)
+					4: c = Color(0.72, 0.67, 0.57)
+					8: c = Color(0.78, 0.77, 0.74)
+					7: c = Color(0.82, 0.8, 0.6)
+				if Bk[i] and t in [2, 7, 1, 4]: c = Color(0.48, 0.42, 0.33)
+				if coast: c = Color(0.28, 0.18, 0.1)
 			im.set_pixel(x, y, c)
+	# 기호: 마을(붉은 네모), 동굴(검은 점), 막힌 나루(갈색 점)
+	var v = main.map.get("village")
+	if v != null:
+		for yy in range(int(v.y), int(v.y + v.h)):
+			for xx in range(int(v.x), int(v.x + v.w)):
+				if xx == int(v.x) or yy == int(v.y) or xx == int(v.x + v.w) - 1 or yy == int(v.y + v.h) - 1:
+					im.set_pixel(xx, yy, Color(0.7, 0.12, 0.08))
+	for p in main.map.portals:
+		var col := Color(0.05, 0.04, 0.03) if p.kind == "cave" or p.kind == "up" or p.kind == "down" else Color(0.45, 0.25, 0.1)
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				if dx * dx + dy * dy <= 5: im.set_pixel(clamp(int(p.x) + dx, 0, w - 1), clamp(int(p.y) + dy, 0, h - 1), col)
+	for d in main.map.deco:
+		if d[0] == "lighthouse" or d[0] == "bongsu":
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					im.set_pixel(int(d[1]) + dx, int(d[2]) + dy, Color(0.95, 0.75, 0.2) if abs(dx) + abs(dy) < 3 else Color(0.3, 0.15, 0.05))
 	map_tex.texture = ImageTexture.create_from_image(im)
+	map_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 func update_map_dot() -> void:
 	map_dot.position = Vector2(4 + 142.0 * main.gx / main.W - 3, 4 + 142.0 * main.gy / main.H - 3)
@@ -713,7 +762,7 @@ func _create_done() -> void:
 	if nm.length() < 2: c_name.placeholder_text = "이름을 2자 이상 적어 주세요"; return
 	main.P = main.new_player(nm, c_cls, c_stats)
 	if c_left > 0: main.P.str += 0
-	main.enter_map("tamra", Vector2(128.5, 169.5))
+	var hp: Dictionary = main.home_pos(); main.enter_map("tamra", Vector2(hp.x, hp.y))
 	main.save()
 	c_name = null
 	_begin()
