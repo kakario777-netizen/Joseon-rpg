@@ -519,7 +519,7 @@ func _label(text: String, col: Color, h: float, size := 64) -> Label3D:
 
 func _npcs() -> void:
 	for n in map.npcs:
-		var node = model("npc_" + str(n.id))
+		var node = model(str(n.get("model", "npc_" + str(n.id))))
 		if node == null: node = Node3D.new()
 		world.add_child(node)
 		node.position = Vector3(n.x, 0, n.y)
@@ -530,7 +530,7 @@ func _npcs() -> void:
 		var mark := _label("!", Color(1, 0.82, 0.4), 2.45, 110)
 		mark.visible = false
 		node.add_child(mark)
-		npcs.append({"id": n.id, "name": n.name, "gx": int(floor(n.x)), "gy": int(floor(n.y)), "quest": n.quest, "sells": n.sells, "node": node, "mark": mark})
+		npcs.append({"id": n.id, "name": n.name, "gx": int(floor(n.x)), "gy": int(floor(n.y)), "quest": n.quest, "sells": n.sells, "node": node, "mark": mark, "kind": n.get("kind", "")})
 
 func _portals() -> void:
 	for p in map.portals:
@@ -847,6 +847,7 @@ func _kill(m: Mob) -> void:
 			if not walkable(p.x, p.y): p = Vector2i(m.gx, m.gy)
 			_add_drop(dr[0], n, p, m.d.name)
 	if m.d.get("boss", false): ui.msg("%s을(를) 쓰러뜨렸습니다!" % m.d.name, Color(1, 0.82, 0.4))
+	P.kills = int(P.get("kills", 0)) + 1
 	quest_progress(m.kind)
 
 func gain_exp(n: int) -> void:
@@ -878,6 +879,12 @@ func _player_die() -> void:
 		ui.msg("%s을(를) 떨어뜨렸습니다." % G.items[it.id].name, Color(1, 0.42, 0.42))
 		if P.map == "tamra": _add_drop(it.id, 1, Vector2i(gx, gy), "", it)
 	P.hp = int(ceil(P.mhp * 0.5))
+	P.deaths = int(P.get("deaths", 0)) + 1
+	paused = true
+	ui.show_death()
+
+func revive() -> void:
+	paused = false
 	ui.msg("마을에서 깨어납니다.", Color(1, 0.42, 0.42))
 	go_home(); save()
 
@@ -1198,6 +1205,7 @@ func _nearest_mob(r: int):
 func _process(dt: float) -> void:
 	_follow()
 	if paused: return
+	P.play = float(P.get("play", 0.0)) + dt
 	cd = max(0.0, cd - dt); atk_anim = max(0.0, atk_anim - dt); hurt = max(0.0, hurt - dt)
 	if tap_t > 0:
 		tap_t -= dt
@@ -1303,7 +1311,9 @@ func _arrived() -> void:
 		if p.gx == gx and p.gy == gy:
 			var d: Dictionary = p.data
 			if d.kind == "blocked":
-				ui.msg(d.msg, Color(0.7, 0.7, 0.8)); dest = Vector2i(-1, -1)
+				if "q12" in P.qdone: ui.msg("사공 덕배에게 말을 걸면 배를 띄워 줍니다.", Color(0.7, 0.7, 0.8))
+				else: ui.msg(d.msg, Color(0.7, 0.7, 0.8))
+				dest = Vector2i(-1, -1)
 			else:
 				_travel(d)
 			return
@@ -1449,4 +1459,29 @@ func _screenshot() -> void:
 		for i in 10: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % sp[0]))
 		print("shot: ", sp[0])
+	var hp2 := home_pos(); enter_map("tamra", Vector2(hp2.x, hp2.y))
+	P.bag.append(mk("hwando")); P.bag.append(mk("dok_ring")); P.store = [mk("iron_armor")]
+	ui.open_store({"name": "창고지기 막동", "kind": "store"})
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_store.png"))
+	ui.close_panel()
+	ui.show_death()
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_death.png"))
+	ui.last_modal.queue_free()
+	ui.show_intro()
+	for i in 300: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_intro.png"))
+	ui.last_modal.queue_free()
+	P.kills = 1342; P.play = 9000.0; P.lv = 21
+	ui.show_ending()
+	for i in 300: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_ending.png"))
+	ui.last_modal.queue_free()
+	ui.show_title()
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_title.png"))
+	ui.show_create()
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_create.png"))
 	get_tree().quit()

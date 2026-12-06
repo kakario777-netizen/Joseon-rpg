@@ -604,7 +604,51 @@ func open_char() -> void:
 # ---------------- NPC ----------------
 func open_npc(n: Dictionary) -> void:
 	if n.quest: _talk(n)
+	elif n.get("kind", "") == "store": open_store(n)
+	elif n.get("kind", "") == "ferry": _ferry(n)
 	else: open_shop(n)
+
+# ---------------- 창고 (맡기기 · 찾기, 한 번에 엽전 5) ----------------
+const STORE_FEE := 5
+func open_store(n: Dictionary) -> void:
+	var v := open_panel(n.name)
+	panel_kind = "store"
+	if not P.has("store"): P.store = []
+	v.add_child(lab("한 번 맡기거나 찾을 때마다 엽전 %d냥이오.  (엽전 %d)" % [STORE_FEE, P.gold], 18, Color(0.8, 1, 0.75)))
+	v.add_child(lab("— 가방 (맡기기) —", 20, GOLD))
+	var a := scroll(v, 200)
+	if P.bag.is_empty(): a.add_child(lab("맡길 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
+	for i in P.bag.size():
+		var it: Dictionary = P.bag[i]
+		row(a, item_name(it), "무게 %s" % G.items[it.id].get("wt", 0), [btn("맡기기", func(): _store_put(n, i), 20, 110, 48)])
+	v.add_child(lab("— 창고 (찾기) —", 20, GOLD))
+	var b := scroll(v, 200)
+	if P.store.is_empty(): b.add_child(lab("창고가 비어 있습니다.", 18, Color(0.6, 0.6, 0.6)))
+	for i in P.store.size():
+		var it2: Dictionary = P.store[i]
+		row(b, item_name(it2), "", [btn("찾기", func(): _store_take(n, i), 20, 110, 48)])
+
+func _store_put(n: Dictionary, i: int) -> void:
+	if P.gold < STORE_FEE: msg("엽전이 모자랍니다."); return
+	P.gold -= STORE_FEE; P.store.append(P.bag[i]); P.bag.remove_at(i)
+	main.sfx("coin"); update_hud(); main.save(); open_store(n)
+
+func _store_take(n: Dictionary, i: int) -> void:
+	if P.gold < STORE_FEE: msg("엽전이 모자랍니다."); return
+	var it: Dictionary = P.store[i]
+	if main.weight() + float(G.items[it.id].get("wt", 0)) > main.max_weight(): msg("너무 무거워 더 들 수 없습니다."); return
+	P.gold -= STORE_FEE; P.bag.append(it); P.store.remove_at(i)
+	main.sfx("coin"); update_hud(); main.save(); open_store(n)
+
+func _ferry(n: Dictionary) -> void:
+	var v := open_panel(n.name)
+	panel_kind = "talk"
+	var t := lab("", 20, Color(0.8, 1, 0.75)); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.custom_minimum_size = Vector2(380, 0); v.add_child(t)
+	if "q12" in P.qdone:
+		t.text = "이무기를 잡은 장사가 바로 그대구려! 물때가 좋아지면 성산포까지 모셔다 드리리다.\n\n(탐라 본섬 이야기는 다음 장에서 이어집니다.)"
+		v.add_child(btn("우도 이야기 다시 보기", func(): close_panel(); show_ending(), 24, 0, 64))
+	else:
+		t.text = "요즘 바다가 심상치 않아 배를 띄울 수가 없소. 섬에 무슨 일이 있는 게 틀림없는데… 길잡이 복실에게 가 보시오."
 
 func open_shop(n: Dictionary) -> void:
 	var v := open_panel(n.name)
@@ -648,7 +692,7 @@ func _talk(n: Dictionary) -> void:
 	t.custom_minimum_size = Vector2(380, 0)
 	v.add_child(t)
 	if q == null:
-		t.text = "이제 나도 더 가르칠 것이 없소. 탐라 동굴 깊은 곳엔 이무기가 산다 하니 조심하시오."
+		t.text = "우도를 구한 장사여, 고맙소. 천진 나루의 사공 덕배를 찾아가 보시오. 탐라 본섬이 그대를 기다리고 있소."
 		return
 	if P.qid != q.id:
 		t.text = q.talk
@@ -676,6 +720,53 @@ func _reward(q: Dictionary) -> void:
 	msg("보상: " + _reward_text(r), Color(1, 0.82, 0.4))
 	if r.has("item"): msg("소지품에서 %s을(를) 착용해 보시오." % G.items[r.item].name, Color(0.4, 0.8, 1))
 	update_hud(); update_quest(); main.save()
+	if q.id == "q12": show_ending()
+
+# ---------------- 죽음 · 이야기 창 ----------------
+var last_modal: Control
+func _modal(dark := 0.72) -> Control:
+	var c := ColorRect.new(); last_modal = c; c.color = Color(0, 0, 0, dark); c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(c)
+	return c
+
+func show_death() -> void:
+	close_panel()
+	var c := _modal(0.6)
+	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.04, 0.03, 0.96), Color(0.6, 0.2, 0.15), 10, 3))
+	pc.set_anchors_preset(Control.PRESET_CENTER); pc.position = Vector2(-260, -140); pc.custom_minimum_size = Vector2(520, 0); c.add_child(pc)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 18); pc.add_child(v)
+	var t := lab("죽었습니다.", 44, Color(1, 0.4, 0.35), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
+	var s2 := lab("다시 시작하시겠습니까?", 24); s2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(s2)
+	v.add_child(btn("마을에서 다시 시작", func(): c.queue_free(); main.revive(), 28, 0, 76))
+
+func _story(lines: Array, title: String, button: String, done: Callable, extra := "") -> void:
+	var c := _modal(0.93)
+	var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_CENTER); v.position = Vector2(-420, -250); v.custom_minimum_size = Vector2(840, 0)
+	v.add_theme_constant_override("separation", 14); c.add_child(v)
+	var t := lab(title, 48, GOLD, true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 10); v.add_child(gap)
+	var k := 0
+	for ln in lines:
+		var l := lab(ln, 25, Color(0.9, 0.86, 0.76), true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.modulate.a = 0.0; v.add_child(l)
+		create_tween().tween_property(l, "modulate:a", 1.0, 0.9).set_delay(0.5 + k * 0.7); k += 1
+	if extra != "":
+		var e := lab(extra, 21, Color(0.7, 1, 0.92)); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(e)
+	var g2 := Control.new(); g2.custom_minimum_size = Vector2(0, 16); v.add_child(g2)
+	var b := btn(button, func(): c.queue_free(); done.call(), 28, 0, 72); v.add_child(b)
+	b.modulate.a = 0.0; create_tween().tween_property(b, "modulate:a", 1.0, 0.6).set_delay(0.6 + k * 0.7)
+
+func show_intro() -> void:
+	main.paused = true
+	_story(["숙종 임금 시절, 탐라 동쪽 끝 작은 섬 우도.", "언제부턴가 들판엔 들짐승이, 언덕엔 산적이,", "밤의 무덤엔 해골이 일어나기 시작했다.", "바다마저 사나워져 본섬으로 가는 배도 끊긴 지 오래.",
+		"이름 없는 무관 %s, 천진 마을에 첫발을 딛다." % P.name], "제1장  우도", "섬으로 들어가기", func(): main.paused = false; msg("길잡이 복실에게 말을 걸어 보세요. (머리 위 !)", Color(0.7, 1, 0.92)))
+
+func show_ending() -> void:
+	main.paused = true
+	var sec := int(P.get("play", 0.0))
+	var stat := "%s  Lv.%d   ·   잡은 몬스터 %d   ·   쓰러진 횟수 %d   ·   걸린 시간 %d시간 %d분" % [P.name, P.lv, int(P.get("kills", 0)), int(P.get("deaths", 0)), sec / 3600, (sec / 60) % 60]
+	_story(["새끼 이무기가 쓰러지자 동안경굴의 바닷물이 잠잠해졌다.", "들판엔 다시 보리가 익고, 해녀들은 불턱에 불을 지폈다.", "천진 나루에 오랜만에 돛이 오른다.", "물 건너 탐라 본섬, 성산포가 그대를 부른다."],
+		"제1장  우도 — 완(完)", "계속 사냥하기", func(): main.paused = false, stat + "\n\n다음 장: 탐라 본섬 (준비 중)")
 
 # ---------------- 시작 화면 ----------------
 var title_node: Control
@@ -691,11 +782,15 @@ func show_title() -> void:
 	v.add_theme_constant_override("separation", 18)
 	title_node.add_child(v)
 	var t := lab("탐라도", 120, GOLD, true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
-	var st := lab("조선 판타지 RPG", 30, Color(0.9, 0.85, 0.75), true); st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(st)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 90); v.add_child(gap)
+	var st := lab("제1장 · 우도", 32, Color(0.9, 0.85, 0.75), true); st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(st)
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 70); v.add_child(gap)
+	var ver := lab("v0.1  제1장 체험판", 18, Color(0.7, 0.65, 0.55))
+	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); ver.position = Vector2(-190, -40); title_node.add_child(ver)
+	var cp := lab("탐라도 — 싱글 조선 판타지 RPG", 18, Color(0.7, 0.65, 0.55)); cp.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); cp.position = Vector2(24, -40); title_node.add_child(cp)
 	if P.name != "":
 		v.add_child(btn("이어하기  (%s Lv.%d)" % [P.name, P.lv], func(): _begin(), 30, 0, 86))
 	v.add_child(btn("새로 시작", show_create, 30, 0, 86))
+	v.add_child(btn("끝내기", func(): get_tree().quit(), 24, 0, 64))
 
 func _begin() -> void:
 	if title_node: title_node.queue_free(); title_node = null
@@ -771,4 +866,4 @@ func _create_done() -> void:
 	main.save()
 	c_name = null
 	_begin()
-	msg("길잡이 복실에게 말을 걸어 보세요. (머리 위 !)", Color(0.7, 1, 0.92))
+	show_intro()

@@ -207,6 +207,8 @@ NPCS = [
     dict(id='smith', name='대장장이 돌쇠', x=95.5, y=192.5, quest=False,
          sells=['bisu', 'hwando', 'cheoltoe', 'woldo', 'wood_shield', 'jeonrip', 'tugu', 'leather', 'swaeja', 'iron_armor', 'dopo', 'leather_glove', 'jipsin', 'leather_boots']),
 ]
+NPCS.append(dict(id='store', name='창고지기 막동', x=83.5, y=196.5, quest=False, sells=[], kind='store', model='npc_shop'))
+NPCS.append(dict(id='ferry', name='사공 덕배', x=90.5, y=214.5, quest=False, sells=[], kind='ferry', model='npc_smith'))
 SPAWN = (90.5, 202.5)
 
 # 천진 포구: 돌 선착장
