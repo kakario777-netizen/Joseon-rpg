@@ -36,7 +36,53 @@ func _ready() -> void:
 	add_child(root)
 	_build_hud()
 
-# ---------------- 꾸밈 ----------------
+# ---------------- 꾸밈 (리니지풍 그림 UI: assets/ui) ----------------
+var _tx := {}
+func T(n: String) -> Texture2D:
+	if not _tx.has(n):
+		var p := "res://assets/ui/%s.png" % n
+		if not ResourceLoader.exists(p): p = "res://assets/ui/%s.jpg" % n
+		_tx[n] = load(p) if ResourceLoader.exists(p) else null
+	return _tx[n]
+
+func sbt(n: String, ml: int, mt: int, cl: int, ct: int, mod := Color.WHITE) -> StyleBox:
+	if T(n) == null: return box()
+	var s := StyleBoxTexture.new(); s.texture = T(n)
+	s.texture_margin_left = ml; s.texture_margin_right = ml; s.texture_margin_top = mt; s.texture_margin_bottom = mt
+	s.content_margin_left = cl; s.content_margin_right = cl; s.content_margin_top = ct; s.content_margin_bottom = ct
+	s.modulate_color = mod
+	return s
+
+func win_style() -> StyleBox: return sbt("frame_window", 52, 52, 34, 30)
+
+func pic(n: String, pos: Vector2, sz: Vector2, parent: Control, keep := false) -> TextureRect:
+	var t := TextureRect.new(); t.texture = T(n)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if keep else TextureRect.STRETCH_SCALE
+	t.position = pos; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	return t
+
+# 창 제목 띠 (늘리지 않고 원래 비율 그대로)
+func header(title: String) -> Control:
+	var c := Control.new(); c.custom_minimum_size = Vector2(0, 64); c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t := TextureRect.new(); t.texture = T("frame_header"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_preset(Control.PRESET_CENTER_TOP); t.position = Vector2(-160, -6); t.size = Vector2(320, 86)
+	c.add_child(t)
+	var l := lab(title, 24, GOLD, true); l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.position = Vector2(-150, 4); l.size = Vector2(300, 34); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	c.add_child(l)
+	return c
+
+# 그림 창: 가운데(또는 지정 위치)에 테두리 창 + 제목 띠
+func window(parent: Control, title: String, pos: Vector2, w: float, anchor := Control.PRESET_CENTER) -> VBoxContainer:
+	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", win_style())
+	pc.set_anchors_preset(anchor); pc.position = pos; pc.custom_minimum_size = Vector2(w, 0)
+	parent.add_child(pc)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); pc.add_child(v)
+	if title != "": v.add_child(header(title))
+	return v
 func box(bg := INK, border := Color(0.62, 0.48, 0.25), r := 10, bw := 2) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg; s.border_color = border
@@ -63,13 +109,25 @@ func btn(t: String, cb: Callable, size := 26, w := 0, h := 64) -> Button:
 	b.add_theme_font_override("font", serif)
 	b.add_theme_color_override("font_color", Color(1, 0.93, 0.78))
 	b.add_theme_color_override("font_disabled_color", Color(0.5, 0.47, 0.42))
-	b.add_theme_stylebox_override("normal", box(Color(0.22, 0.13, 0.08, 0.95), Color(0.75, 0.58, 0.3), 8))
-	b.add_theme_stylebox_override("hover", box(Color(0.3, 0.18, 0.1, 0.95), GOLD, 8))
-	b.add_theme_stylebox_override("pressed", box(Color(0.42, 0.25, 0.1, 0.98), GOLD, 8))
-	b.add_theme_stylebox_override("disabled", box(Color(0.15, 0.12, 0.1, 0.9), Color(0.35, 0.3, 0.25), 8))
+	var big := (w == 0 or w >= 160) and h >= 56
+	var nm := "btn_large" if big else "btn_small"
+	var ml := 70 if big else 22; var mt := 24 if big else 22; var cl := 44 if big else 12; var ct := 6 if big else 4
+	b.add_theme_stylebox_override("normal", sbt(nm, ml, mt, cl, ct))
+	b.add_theme_stylebox_override("hover", sbt(nm, ml, mt, cl, ct, Color(1.12, 1.08, 1.0)))
+	b.add_theme_stylebox_override("pressed", sbt(nm, ml, mt, cl, ct, Color(0.7, 0.62, 0.55)))
+	b.add_theme_stylebox_override("disabled", sbt(nm, ml, mt, cl, ct, Color(0.45, 0.42, 0.4)))
+	b.add_theme_color_override("font_color", Color(0.98, 0.86, 0.6))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9)); b.add_theme_constant_override("outline_size", 5)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.custom_minimum_size = Vector2(w, h)
 	b.pressed.connect(cb)
+	return b
+
+func tbar(col: Color, sz: Vector2) -> TextureProgressBar:
+	var b := TextureProgressBar.new()
+	b.texture_progress = T("bar_fill"); b.tint_progress = col
+	b.nine_patch_stretch = true; b.stretch_margin_left = 14; b.stretch_margin_right = 14
+	b.size = sz; b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
 func bar(col: Color) -> ProgressBar:
@@ -86,7 +144,7 @@ func bar(col: Color) -> ProgressBar:
 
 # ---------------- 상태창 · 버튼 (리니지식 아래 고정판) ----------------
 const BAR_H := 158
-var hot_grid: GridContainer
+var hot_grid: Control
 var hot_sig := ""
 var wt_lb: Label
 var map_box: Control
@@ -95,36 +153,37 @@ var map_dot: ColorRect
 var panel_kind := ""
 var _shop_npc = null
 
+var hp_bar2: TextureProgressBar
+var mp_bar2: TextureProgressBar
+var exp_bar2: TextureProgressBar
+const MAP_IN := Vector2(20, 20)
+const MAP_SZ := 141.0
 func _build_hud() -> void:
 	hud = Control.new()
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud)
-	# 왼쪽 위 상태창
-	var st := PanelContainer.new()
-	st.add_theme_stylebox_override("panel", box(Color(0.05, 0.04, 0.03, 0.72), Color(0.5, 0.39, 0.22), 6, 1))
-	st.position = Vector2(10, 8); st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 왼쪽 위 상태창 (그림 420×142, 초상 원 + 체력·기력·경험 홈)
+	var st := Control.new(); st.position = Vector2(8, 6); st.size = Vector2(420, 143); st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(st)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); v.custom_minimum_size = Vector2(290, 0); st.add_child(v)
-	var top := HBoxContainer.new(); v.add_child(top)
-	name_lb = lab("", 22, GOLD, true); top.add_child(name_lb)
-	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(sp)
-	gold_lb = lab("", 17, Color(1, 0.85, 0.45)); top.add_child(gold_lb)
-	for row in [["체력", Color(0.72, 0.1, 0.1)], ["기력", Color(0.15, 0.33, 0.8)], ["경험", Color(0.75, 0.6, 0.15)]]:
-		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); v.add_child(h)
-		h.add_child(lab(row[0], 15, Color(0.8, 0.75, 0.65)))
-		var ov := Control.new(); ov.custom_minimum_size = Vector2(245, 17); h.add_child(ov)
-		var b := bar(row[1]); b.custom_minimum_size = Vector2(245, 17); ov.add_child(b)
-		var l := lab("", 13); l.position = Vector2(0, -3); l.size = Vector2(245, 20); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ov.add_child(l)
-		match row[0]:
-			"체력": hp_bar = b; hp_lb = l
-			"기력": mp_bar = b; mp_lb = l
-			_: exp_bar = b; exp_lb = l
-	wt_lb = lab("", 14, Color(0.7, 0.66, 0.58)); v.add_child(wt_lb)
-	# 퀘스트 · 가속 (상태창 아래)
+	var por := pic("class_mugwan", Vector2(13, 11), Vector2(92, 92), st)
+	por.texture = _face_tex(); por.material = _circle_mat()
+	pic("hud_status", Vector2.ZERO, Vector2(420, 142.5), st)
+	var rows := [[27.5, 18.0, Color(0.85, 0.12, 0.1)], [54.8, 18.0, Color(0.2, 0.4, 0.95)], [82.0, 9.0, Color(0.95, 0.78, 0.25)]]
+	var bars := []
+	for r in rows:
+		var b := tbar(r[2], Vector2(243, r[1])); b.position = Vector2(116, r[0]); st.add_child(b); bars.append(b)
+	hp_bar2 = bars[0]; mp_bar2 = bars[1]; exp_bar2 = bars[2]
+	hp_lb = lab("", 13); hp_lb.position = Vector2(116, 25); hp_lb.size = Vector2(243, 20); hp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(hp_lb)
+	mp_lb = lab("", 13); mp_lb.position = Vector2(116, 52); mp_lb.size = Vector2(243, 20); mp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(mp_lb)
+	exp_lb = lab("", 11); exp_lb.position = Vector2(116, 76); exp_lb.size = Vector2(243, 18); exp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(exp_lb)
+	name_lb = lab("", 16, GOLD, true); name_lb.position = Vector2(118, 4); st.add_child(name_lb)
+	gold_lb = lab("", 14, Color(1, 0.85, 0.45)); gold_lb.position = Vector2(250, 6); gold_lb.size = Vector2(105, 20); gold_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; st.add_child(gold_lb)
+	wt_lb = lab("", 14, Color(0.7, 0.66, 0.58)); wt_lb.position = Vector2(118, 96); st.add_child(wt_lb)
+	hp_bar = bar(Color.RED); mp_bar = bar(Color.BLUE); exp_bar = bar(Color.YELLOW)   # 예전 코드 호환용(안 보임)
+	# 퀘스트 · 가속
 	quest_lb = lab("", 17, Color(0.7, 1, 0.92))
-	quest_lb.position = Vector2(14, 150); quest_lb.size = Vector2(420, 24)
+	quest_lb.position = Vector2(16, 152); quest_lb.size = Vector2(420, 24)
 	hud.add_child(quest_lb)
 	# 지역 이름
 	zone_lb = lab("", 24, Color(1, 0.92, 0.75), true)
@@ -132,47 +191,70 @@ func _build_hud() -> void:
 	zone_lb.position = Vector2(-200, 6); zone_lb.size = Vector2(400, 34)
 	zone_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(zone_lb)
-	# 오른쪽 위: 작은 지도 + 가방·메뉴
-	map_box = Panel.new()
-	map_box.add_theme_stylebox_override("panel", box(Color(0.03, 0.03, 0.03, 0.8), Color(0.5, 0.39, 0.22), 2, 2))
+	# 오른쪽 위: 작은 지도(그림 테두리) + 가방·메뉴 둥근 버튼
+	map_box = Control.new()
 	map_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	map_box.position = Vector2(-160, 8); map_box.size = Vector2(150, 150)
+	map_box.position = Vector2(-188, 6); map_box.size = Vector2(180, 180)
 	map_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(map_box)
-	map_tex = TextureRect.new(); map_tex.position = Vector2(4, 4); map_tex.size = Vector2(142, 142)
+	map_tex = TextureRect.new(); map_tex.position = MAP_IN; map_tex.size = Vector2(MAP_SZ, MAP_SZ)
 	map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; map_tex.stretch_mode = TextureRect.STRETCH_SCALE
-	map_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE; map_box.add_child(map_tex)
 	map_dot = ColorRect.new(); map_dot.color = Color(1, 0.2, 0.15); map_dot.size = Vector2(6, 6)
 	map_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; map_box.add_child(map_dot)
-	var mb := HBoxContainer.new(); mb.add_theme_constant_override("separation", 6)
-	mb.set_anchors_preset(Control.PRESET_TOP_RIGHT); mb.position = Vector2(-160, 164)
+	pic("minimap_frame", Vector2.ZERO, Vector2(180, 180), map_box)
+	var mb := HBoxContainer.new(); mb.add_theme_constant_override("separation", 18)
+	mb.set_anchors_preset(Control.PRESET_TOP_RIGHT); mb.position = Vector2(-168, 190)
 	hud.add_child(mb)
-	mb.add_child(btn("가방", func(): _toggle("bag"), 18, 72, 48))
-	mb.add_child(btn("메뉴", open_menu, 18, 72, 48))
-	# 기록: 왼쪽 아래 투명 알림 (몇 초 뒤 사라짐)
-	log_box = VBoxContainer.new(); log_box.alignment = BoxContainer.ALIGNMENT_END
+	mb.add_child(round_btn("icon_bag", "가방", func(): _toggle("bag")))
+	mb.add_child(round_btn("icon_menu", "메뉴", open_menu))
+	# 알림: 위 가운데 투명 글자
+	log_box = VBoxContainer.new()
 	log_box.add_theme_constant_override("separation", 0)
 	log_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	log_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	log_box.position = Vector2(-330, 44); log_box.size = Vector2(660, 140)
 	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(log_box)
-	# 아래 가운데: 단축칸 8개 한 줄
-	hot_grid = GridContainer.new(); hot_grid.columns = 8
-	hot_grid.add_theme_constant_override("h_separation", 5)
+	# 아래 가운데: 단축칸 판(그림) 위에 8칸
+	hot_grid = Control.new(); hot_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hot_grid.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hot_grid.position = Vector2(-(8 * 64 + 7 * 5) / 2.0, -76)
+	hot_grid.position = Vector2(-300, -94); hot_grid.size = Vector2(600, 88)
 	hud.add_child(hot_grid)
-	# 오른쪽 아래: 공격 (누르면 가까운 적에게 다가가 계속 공격)
-	var atk := btn("공격", func(): main.attack_button(), 30, 136, 136)
-	var rs := box(Color(0.42, 0.09, 0.06, 0.85), GOLD, 68, 3)
-	atk.add_theme_stylebox_override("normal", rs); atk.add_theme_stylebox_override("hover", rs)
-	atk.add_theme_stylebox_override("pressed", box(Color(0.65, 0.16, 0.08, 0.95), Color(1, 0.9, 0.6), 68, 3))
-	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	atk.position = Vector2(-160, -160)
+	pic("hotbar_frame", Vector2.ZERO, Vector2(600, 88), hot_grid)
+	# 오른쪽 아래: 공격
+	var atk := TextureButton.new(); atk.texture_normal = T("btn_attack")
+	atk.ignore_texture_size = true; atk.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); atk.position = Vector2(-170, -170); atk.size = Vector2(152, 152)
+	atk.button_down.connect(func(): atk.modulate = Color(0.75, 0.7, 0.65))
+	atk.button_up.connect(func(): atk.modulate = Color.WHITE)
+	atk.pressed.connect(func(): main.attack_button())
 	hud.add_child(atk)
 	hud.visible = false
+
+func round_btn(icon: String, label: String, cb: Callable) -> Control:
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", -4)
+	var b := TextureButton.new(); b.texture_normal = T("btn_round"); b.ignore_texture_size = true
+	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED; b.custom_minimum_size = Vector2(64, 64)
+	b.button_down.connect(func(): b.modulate = Color(0.75, 0.7, 0.65))
+	b.button_up.connect(func(): b.modulate = Color.WHITE)
+	b.pressed.connect(cb)
+	v.add_child(b)
+	pic(icon, Vector2(12, 12), Vector2(40, 40), b, true)
+	var l := lab(label, 14, GOLD, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	return v
+
+# 상태창 초상: 무관 전신 그림의 얼굴 부분을 동그랗게
+func _face_tex() -> Texture2D:
+	var at := AtlasTexture.new(); at.atlas = T("class_mugwan")
+	at.region = Rect2(112, 50, 150, 150)
+	return at
+
+func _circle_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nvoid fragment(){ vec2 d = UV - vec2(0.5); COLOR = texture(TEXTURE, UV); COLOR.a *= smoothstep(0.5, 0.47, length(d)); }"
+	var m := ShaderMaterial.new(); m.shader = sh
+	return m
 
 # 메뉴: 누르면 게임이 멈추고 가운데에 창이 뜬다
 var menu_node: Control
@@ -183,17 +265,29 @@ func open_menu() -> void:
 	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim); menu_node = dim
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", box(Color(0.085, 0.065, 0.05, 0.98), Color(0.62, 0.48, 0.26), 6, 2))
-	pc.set_anchors_preset(Control.PRESET_CENTER); pc.position = Vector2(-170, -230); pc.custom_minimum_size = Vector2(340, 0)
-	dim.add_child(pc)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); pc.add_child(v)
-	var t := lab("일시 정지", 28, GOLD, true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
-	v.add_child(btn("계속하기", close_menu, 22, 0, 58))
-	v.add_child(btn("소지품", func(): close_menu(); open_bag(), 22, 0, 58))
-	v.add_child(btn("캐릭터 정보", func(): close_menu(); open_char(), 22, 0, 58))
-	v.add_child(btn("저장하기", func(): main.save(); msg("저장했습니다."); close_menu(), 22, 0, 58))
-	v.add_child(btn("시작 화면으로", func(): main.save(); close_menu(); main.paused = true; hud.visible = false; show_title(), 22, 0, 58))
+	var v := window(dim, "설정", Vector2(-260, -300), 520)
+	for bn in [["배경음", "BGM"], ["효과음", "SFX"]]:
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(h)
+		var l := lab(bn[0], 21, Color(0.9, 0.85, 0.72), true); l.custom_minimum_size = Vector2(90, 0); h.add_child(l)
+		var sl := HSlider.new(); sl.min_value = 0; sl.max_value = 1; sl.step = 0.05; sl.value = main.get_volume(bn[1])
+		sl.custom_minimum_size = Vector2(320, 40); sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.add_theme_icon_override("grabber", _knob()); sl.add_theme_icon_override("grabber_highlight", _knob())
+		var tr := sbt("slider_track", 30, 10, 0, 6); sl.add_theme_stylebox_override("slider", tr)
+		sl.add_theme_stylebox_override("grabber_area", StyleBoxEmpty.new()); sl.add_theme_stylebox_override("grabber_area_highlight", StyleBoxEmpty.new())
+		var key: String = bn[1]
+		sl.value_changed.connect(func(x): main.set_volume(key, x))
+		h.add_child(sl)
+	v.add_child(btn("계속하기", close_menu, 22, 0, 64))
+	v.add_child(btn("캐릭터 정보", func(): close_menu(); open_char(), 22, 0, 64))
+	v.add_child(btn("저장하기", func(): main.save(); msg("저장했습니다."); close_menu(), 22, 0, 64))
+	v.add_child(btn("시작 화면으로", func(): main.save(); close_menu(); main.paused = true; hud.visible = false; show_title(), 22, 0, 64))
+
+var _knob_tex: Texture2D
+func _knob() -> Texture2D:
+	if _knob_tex == null:
+		var im: Image = T("slider_knob").get_image(); im.resize(36, 36, Image.INTERPOLATE_LANCZOS)
+		_knob_tex = ImageTexture.create_from_image(im)
+	return _knob_tex
 
 func close_menu() -> void:
 	if menu_node: menu_node.queue_free(); menu_node = null
@@ -267,12 +361,12 @@ func set_map() -> void:
 	map_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 func update_map_dot() -> void:
-	map_dot.position = Vector2(4 + 142.0 * main.gx / main.W - 3, 4 + 142.0 * main.gy / main.H - 3)
+	map_dot.position = MAP_IN + Vector2(MAP_SZ * main.gx / main.W - 3, MAP_SZ * main.gy / main.H - 3)
 
 func _hot_cell(i: int) -> Control:
 	var id: String = P.hot[i]
 	var n := int(P.inv.get(id, 0)) if id != "" else 0
-	var c := _slot(id, n, 0, false, func(): _hot_tap(i), 64)
+	var c := _slot(id, n, 0, false, func(): _hot_tap(i), 60, "", false, true)
 	if id != "" and n == 0: c.modulate = Color(1, 1, 1, 0.4)
 	return c
 
@@ -290,19 +384,24 @@ func _hot_tap(i: int) -> void:
 func update_hud() -> void:
 	name_lb.text = "%s  Lv.%d" % [P.name, P.lv]
 	gold_lb.text = "엽전 %d" % P.gold
+	hp_bar2.max_value = P.mhp; hp_bar2.value = max(0, P.hp)
+	mp_bar2.max_value = P.mmp; mp_bar2.value = P.mp
+	exp_bar2.max_value = main.need_exp(); exp_bar2.value = P.exp
 	hp_bar.max_value = P.mhp; hp_bar.value = max(0, P.hp); hp_lb.text = "%d / %d" % [max(0, P.hp), P.mhp]
 	mp_bar.max_value = P.mmp; mp_bar.value = P.mp; mp_lb.text = "%d / %d" % [P.mp, P.mmp]
 	var need: int = main.need_exp()
 	exp_bar.max_value = need; exp_bar.value = P.exp; exp_lb.text = "%.2f%%" % (100.0 * P.exp / need)
 	var wp: float = main.wpct()
-	wt_lb.text = "무게 %d%%   방어 %d" % [int(wp * 100), main.player_ac()]
+	wt_lb.text = "무게 %d%%  ·  방어 %d" % [int(wp * 100), main.player_ac()]
 	wt_lb.add_theme_color_override("font_color", Color(1, 0.45, 0.4) if wp >= 0.82 else (Color(1, 0.8, 0.4) if wp >= 0.5 else Color(0.7, 0.66, 0.58)))
 	var sig := ""
 	for i in 8: sig += "%s:%d," % [P.hot[i], int(P.inv.get(P.hot[i], 0))]
 	if sig != hot_sig:
 		hot_sig = sig
-		for ch in hot_grid.get_children(): ch.queue_free()
-		for i in 8: hot_grid.add_child(_hot_cell(i))
+		for ch in hot_grid.get_children():
+			if ch is Button: ch.queue_free()
+		for i in 8:
+			var c := _hot_cell(i); c.position = Vector2(23.5 + 70.0 * i, 12); c.size = Vector2(60, 60); hot_grid.add_child(c)
 
 func update_quest() -> void:
 	var q = main.quest_now()
@@ -363,17 +462,16 @@ func refresh() -> void:
 
 func open_panel(title: String, _wide := 420) -> VBoxContainer:
 	if panel: panel.queue_free(); panel = null
+	var w := float(_wide if _wide > 420 else 480)
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", box(Color(0.085, 0.065, 0.05, 0.97), Color(0.62, 0.48, 0.26), 4, 2))
+	pc.add_theme_stylebox_override("panel", win_style())
 	pc.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pc.position = Vector2(-600, 8); pc.custom_minimum_size = Vector2(420, 540); pc.size = Vector2(420, 540)
+	pc.position = Vector2(-(w + 200), 8); pc.custom_minimum_size = Vector2(w, 560); pc.size = Vector2(w, 560)
 	root.add_child(pc)
 	panel = pc
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); pc.add_child(v)
-	var h := HBoxContainer.new(); v.add_child(h)
-	var t := lab(title, 26, GOLD, true); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(t)
-	h.add_child(btn("닫기", close_panel, 18, 76, 40))
-	var line := ColorRect.new(); line.color = Color(0.6, 0.45, 0.22, 0.7); line.custom_minimum_size = Vector2(0, 2); v.add_child(line)
+	var hd := header(title); v.add_child(hd)
+	var x := btn("닫기", close_panel, 16, 64, 46); x.set_anchors_preset(Control.PRESET_TOP_RIGHT); x.position = Vector2(-64, 0); hd.add_child(x)
 	return v
 
 func scroll(v: VBoxContainer, h := 400) -> VBoxContainer:
@@ -422,7 +520,7 @@ func item_sub(id: String, eq = null) -> String:
 
 # ---------------- 소지품 ----------------
 const SN := {"wpn": "무기", "shield": "방패", "helm": "투구", "arm": "갑옷", "cloak": "망토", "glove": "장갑", "boots": "신발", "ring": "가락지", "ring1": "가락지", "ring2": "가락지", "amulet": "노리개"}
-const CELL := 70
+const CELL := 64
 var sel := {}            # 고른 칸: {"k": "gold"/"inv"/"bag"/"eq", "v": id·번호·자리}
 var _icons := {}
 
@@ -432,13 +530,19 @@ func icon_tex(id: String):
 		_icons[id] = load(p) if ResourceLoader.exists(p) else null
 	return _icons[id]
 
-func _slot(id: String, count: int, en: int, picked: bool, cb: Callable, size := CELL, hint := "", unk := false) -> Control:
+func _slot(id: String, count: int, en: int, picked: bool, cb: Callable, size := CELL, hint := "", unk := false, bare := false) -> Control:
 	# 리니지식 아이템 칸: 그림 + 개수 + 강화 수치
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(size, size)
-	b.add_theme_stylebox_override("normal", box(Color(0.05, 0.04, 0.03, 0.95), GOLD if picked else Color(0.35, 0.28, 0.18), 4, 3 if picked else 1))
-	b.add_theme_stylebox_override("hover", box(Color(0.08, 0.06, 0.04, 0.95), GOLD, 4, 2))
-	b.add_theme_stylebox_override("pressed", box(Color(0.12, 0.09, 0.05, 0.95), GOLD, 4, 3))
+	var cn := "slot_equip" if picked else "slot_cell"
+	var mg := int(size * 0.2)
+	if bare:   # 단축칸 판의 홈 위에 그대로
+		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new()); b.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+		b.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	else:
+		b.add_theme_stylebox_override("normal", sbt(cn, 20, 20, 0, 0))
+		b.add_theme_stylebox_override("hover", sbt(cn, 20, 20, 0, 0, Color(1.15, 1.1, 1.0)))
+		b.add_theme_stylebox_override("pressed", sbt("slot_equip", 20, 20, 0, 0))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(cb)
 	if id == "":
@@ -467,22 +571,29 @@ func _slot(id: String, count: int, en: int, picked: bool, cb: Callable, size := 
 		var e := lab("%+d" % en, 15, Color(0.55, 0.85, 1) if en > 0 else Color(1, 0.45, 0.4)); e.position = Vector2(4, 0); b.add_child(e)
 	return b
 
-func _eq_cell(e, picked: bool, cb: Callable, hint := "") -> Control:
-	if e == null: return _slot("", 0, 0, picked, cb, CELL, hint)
-	return _slot(e.id, 1, int(e.en), picked, cb, CELL, "", not e.get("idd", true))
+func _eq_cell(e, picked: bool, cb: Callable, hint := "", sz := CELL) -> Control:
+	if e == null: return _slot("", 0, 0, picked, cb, sz, hint)
+	return _slot(e.id, 1, int(e.en), picked, cb, sz, "", not e.get("idd", true))
 
+const DOLL := [["helm", 478, 127], ["cloak", 138, 371], ["amulet", 478, 371], ["glove", 822, 371], ["wpn", 138, 589], ["arm", 478, 589], ["shield", 822, 589], ["ring1", 138, 849], ["ring2", 822, 849], ["boots", 478, 1238]]
 func open_bag() -> void:
-	var v := open_panel("소지품")
+	var v := open_panel("소지품", 700)
 	panel_kind = "bag"
-	# 착용 10칸
-	var eg := GridContainer.new(); eg.columns = 5
-	eg.add_theme_constant_override("h_separation", 6); eg.add_theme_constant_override("v_separation", 6); v.add_child(eg)
-	for slot in main.SLOTS:
-		eg.add_child(_eq_cell(P.get(slot), sel.get("k") == "eq" and sel.get("v") == slot, func(): _pick("eq", slot), SN[slot]))
+	# 왼쪽: 장비 인형(그림) 위 10칸 / 오른쪽: 가방
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); v.add_child(hb)
+	var doll := Control.new(); doll.custom_minimum_size = Vector2(262, 393); hb.add_child(doll)
+	pic("paperdoll_bg", Vector2.ZERO, Vector2(262, 393), doll)
+	var k := 262.0 / 960.0
+	for e in DOLL:
+		var slot: String = e[0]
+		var c := _eq_cell(P.get(slot), sel.get("k") == "eq" and sel.get("v") == slot, func(): _pick("eq", slot), SN[slot], 52)
+		c.position = Vector2(e[1] * k - 26, e[2] * k - 26); c.size = Vector2(52, 52); c.custom_minimum_size = Vector2(52, 52)
+		doll.add_child(c)
+	v = VBoxContainer.new(); v.add_theme_constant_override("separation", 6); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(v)
 	var w: float = main.weight(); var mw: float = main.max_weight()
 	v.add_child(lab("무게 %d / %d (%d%%)" % [int(w), int(mw), int(w / mw * 100)], 16, Color(1, 0.45, 0.4) if w / mw >= 0.82 else (Color(1, 0.8, 0.4) if w / mw >= 0.5 else Color(0.7, 0.66, 0.58))))
 	# 가방 칸
-	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(0, 150); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(0, 250); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	var grid := GridContainer.new(); grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6); grid.add_theme_constant_override("v_separation", 6); sc.add_child(grid)
@@ -732,10 +843,8 @@ func _modal(dark := 0.72) -> Control:
 func show_death() -> void:
 	close_panel()
 	var c := _modal(0.6)
-	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.04, 0.03, 0.96), Color(0.6, 0.2, 0.15), 10, 3))
-	pc.set_anchors_preset(Control.PRESET_CENTER); pc.position = Vector2(-260, -140); pc.custom_minimum_size = Vector2(520, 0); c.add_child(pc)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 18); pc.add_child(v)
-	var t := lab("죽었습니다.", 44, Color(1, 0.4, 0.35), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
+	var v := window(c, "알림", Vector2(-260, -150), 520)
+	var t := lab("죽었습니다.", 40, Color(1, 0.4, 0.35), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
 	var s2 := lab("다시 시작하시겠습니까?", 24); s2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(s2)
 	v.add_child(btn("마을에서 다시 시작", func(): c.queue_free(); main.revive(), 28, 0, 76))
 
@@ -743,7 +852,7 @@ func _story(lines: Array, title: String, button: String, done: Callable, extra :
 	var c := _modal(0.93)
 	var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_CENTER); v.position = Vector2(-420, -250); v.custom_minimum_size = Vector2(840, 0)
 	v.add_theme_constant_override("separation", 14); c.add_child(v)
-	var t := lab(title, 48, GOLD, true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
+	var hd := header(title); hd.custom_minimum_size = Vector2(0, 80); v.add_child(hd)
 	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 10); v.add_child(gap)
 	var k := 0
 	for ln in lines:
@@ -772,28 +881,30 @@ func show_ending() -> void:
 var title_node: Control
 func show_title() -> void:
 	hud.visible = false
-	title_node = ColorRect.new()
-	(title_node as ColorRect).color = Color(0.02, 0.015, 0.01, 0.55)
-	title_node.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(title_node)
-	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_CENTER)
-	v.position = Vector2(-240, -300); v.custom_minimum_size = Vector2(480, 0)
-	v.add_theme_constant_override("separation", 18)
+	if title_node: title_node.queue_free()
+	title_node = Control.new(); title_node.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(title_node); title_node.size = get_viewport().get_visible_rect().size
+	var bg := TextureRect.new(); bg.texture = T("title_bg"); bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; bg.set_anchors_preset(Control.PRESET_FULL_RECT); title_node.add_child(bg)
+	var lg := TextureRect.new(); lg.texture = T("title_logo"); lg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; lg.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	lg.position = Vector2(-300, 24); lg.size = Vector2(600, 225); title_node.add_child(lg)
+	var ver := lab("v0.1  제1장 체험판", 16, Color(0.8, 0.74, 0.62))
+	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); ver.position = Vector2(-180, -34); title_node.add_child(ver)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14)
+	v.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); v.position = Vector2(-190, -250); v.custom_minimum_size = Vector2(380, 0)
 	title_node.add_child(v)
-	var t := lab("탐라도", 120, GOLD, true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
-	var st := lab("제1장 · 우도", 32, Color(0.9, 0.85, 0.75), true); st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(st)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 70); v.add_child(gap)
-	var ver := lab("v0.1  제1장 체험판", 18, Color(0.7, 0.65, 0.55))
-	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); ver.position = Vector2(-190, -40); title_node.add_child(ver)
-	var cp := lab("탐라도 — 싱글 조선 판타지 RPG", 18, Color(0.7, 0.65, 0.55)); cp.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); cp.position = Vector2(24, -40); title_node.add_child(cp)
-	if P.name != "":
-		v.add_child(btn("이어하기  (%s Lv.%d)" % [P.name, P.lv], func(): _begin(), 30, 0, 86))
-	v.add_child(btn("새로 시작", show_create, 30, 0, 86))
-	v.add_child(btn("끝내기", func(): get_tree().quit(), 24, 0, 64))
+	var start := btn("게임 시작", func(): pass, 30, 380, 84)
+	v.add_child(start)
+	start.pressed.connect(func():
+		main.sfx("click")
+		start.queue_free()
+		if P.name != "": v.add_child(btn("이어 하기", func(): _begin(), 28, 380, 84))
+		v.add_child(btn("새로 하기", show_create, 28, 380, 84)))
 
 func _begin() -> void:
 	if title_node: title_node.queue_free(); title_node = null
+	main.sfx("click")
 	hud.visible = true
 	main.start_game()
 	msg("탐라도에 오신 것을 환영합니다.", GOLD)
@@ -804,10 +915,8 @@ var c_left := 0
 var c_name: LineEdit
 func show_create() -> void:
 	if title_node: title_node.queue_free()
-	title_node = ColorRect.new()
-	(title_node as ColorRect).color = Color(0.02, 0.015, 0.01, 0.7)
-	title_node.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(title_node)
+	title_node = Control.new(); title_node.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(title_node); title_node.size = get_viewport().get_visible_rect().size
 	_pick_class(c_cls)
 
 func _pick_class(cls: String) -> void:
@@ -816,46 +925,51 @@ func _pick_class(cls: String) -> void:
 	c_stats = ci.base.duplicate(); c_left = int(ci.bonus)
 	_draw_create()
 
+const CLASS_PIC := {"mugwan": "class_mugwan", "imgeum": "class_imgeum", "seonnyeo": "class_seonnyeo", "dosa": "class_dosa"}
 func _draw_create() -> void:
 	var old_name := c_name.text if c_name else ""
 	for ch in title_node.get_children(): ch.queue_free()
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", box(Color(0.09, 0.065, 0.045, 0.96), Color(0.75, 0.58, 0.3), 12, 3))
-	pc.set_anchors_preset(Control.PRESET_CENTER)
-	pc.position = Vector2(-540, -320); pc.custom_minimum_size = Vector2(1080, 0)
-	title_node.add_child(pc)
-	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", 30); pc.add_child(cols)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); v.custom_minimum_size = Vector2(620, 0); cols.add_child(v)
-	var v2 := VBoxContainer.new(); v2.add_theme_constant_override("separation", 8); v2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cols.add_child(v2)
-	v.add_child(lab("캐릭터 만들기", 36, GOLD, true))
-	var grid := GridContainer.new(); grid.columns = 2; grid.add_theme_constant_override("h_separation", 10); grid.add_theme_constant_override("v_separation", 10)
+	var bg := TextureRect.new(); bg.texture = T("create_bg"); bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; bg.set_anchors_preset(Control.PRESET_FULL_RECT); title_node.add_child(bg)
+	# 왼쪽: 돌 단 위에 선 직업 그림
+	var cp := TextureRect.new(); cp.texture = T(CLASS_PIC.get(c_cls, "class_mugwan")); cp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; cp.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	cp.position = Vector2(262, -330); cp.size = Vector2(300, 600); title_node.add_child(cp)
+	var cn := lab(G.class_info[c_cls].name, 30, GOLD, true); cn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	cn.position = Vector2(262, 278); cn.size = Vector2(300, 40); cn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; title_node.add_child(cn)
+	# 오른쪽: 생성 창
+	var v := window(title_node, "캐릭터 생성", Vector2(-690, -330), 640, Control.PRESET_CENTER_RIGHT)
+	var grid := GridContainer.new(); grid.columns = 4; grid.add_theme_constant_override("h_separation", 8)
 	v.add_child(grid)
 	for cls in G.class_info:
 		var ci: Dictionary = G.class_info[cls]
-		var b := btn(ci.name + ("" if ci.ready else "  (준비중)"), func(): _pick_class(cls), 26, 300, 62)
-		b.disabled = not ci.ready
-		if cls == c_cls: b.add_theme_stylebox_override("normal", box(Color(0.45, 0.28, 0.1, 0.98), GOLD, 8, 3))
+		var b := btn(ci.name, func(): _pick_class(cls), 21, 136, 54)
+		if cls == c_cls: b.add_theme_stylebox_override("normal", sbt("btn_small", 22, 22, 12, 4, Color(1.3, 1.1, 0.8)))
 		grid.add_child(b)
-	v.add_child(lab(G.class_info[c_cls].desc, 22, Color(0.85, 0.8, 0.7)))
-	v2.add_child(lab("남은 능력치: %d" % c_left, 24, Color(0.7, 1, 0.92)))
+	var d := lab(G.class_info[c_cls].desc + ("" if G.class_info[c_cls].ready else "   (준비 중)"), 18, Color(0.85, 0.8, 0.7))
+	v.add_child(d)
+	var sg := GridContainer.new(); sg.columns = 2; sg.add_theme_constant_override("h_separation", 30); sg.add_theme_constant_override("v_separation", 4); v.add_child(sg)
 	for k in G.stat_names:
-		var h := HBoxContainer.new(); v2.add_child(h)
-		var l := lab("%s  %d" % [G.stat_names[k], c_stats[k]], 26); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); sg.add_child(h)
+		var l := lab("%s  %d" % [G.stat_names[k], c_stats[k]], 22, Color(0.95, 0.9, 0.8), true); l.custom_minimum_size = Vector2(130, 0); h.add_child(l)
 		var base: int = G.class_info[c_cls].base[k]
-		var m := btn("－", func(): c_stats[k] -= 1; c_left += 1; _draw_create(), 26, 70, 52); m.disabled = c_stats[k] <= base; h.add_child(m)
-		var p := btn("＋", func(): c_stats[k] += 1; c_left -= 1; _draw_create(), 26, 70, 52); p.disabled = c_left <= 0 or c_stats[k] >= 18; h.add_child(p)
+		var m := btn("－", func(): c_stats[k] -= 1; c_left += 1; _draw_create(), 22, 50, 48); m.disabled = c_stats[k] <= base; h.add_child(m)
+		var pl := btn("＋", func(): c_stats[k] += 1; c_left -= 1; _draw_create(), 22, 50, 48); pl.disabled = c_left <= 0 or c_stats[k] >= 18; h.add_child(pl)
+	v.add_child(lab("남은 능력치  %d" % c_left, 20, Color(0.7, 1, 0.92), true))
 	c_name = LineEdit.new()
 	c_name.placeholder_text = "이름 (2~8자)"
 	c_name.text = old_name
 	c_name.max_length = 8
-	c_name.add_theme_font_size_override("font_size", 28)
-	c_name.add_theme_stylebox_override("normal", box(Color(0.03, 0.02, 0.015, 0.95), Color(0.6, 0.45, 0.22), 6))
-	c_name.custom_minimum_size = Vector2(0, 66)
+	c_name.add_theme_font_size_override("font_size", 24)
+	c_name.add_theme_font_override("font", serif)
+	c_name.add_theme_stylebox_override("normal", sbt("slot_cell", 20, 20, 18, 8))
+	c_name.add_theme_stylebox_override("focus", sbt("slot_equip", 20, 20, 18, 8))
+	c_name.custom_minimum_size = Vector2(0, 58)
 	v.add_child(c_name)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); v.add_child(hb)
-	var go := btn("시작하기", _create_done, 30, 400, 72)
+	var go := btn("생성", _create_done, 26, 380, 72); go.disabled = not G.class_info[c_cls].ready
 	hb.add_child(go)
-	hb.add_child(btn("뒤로", func(): title_node.queue_free(); c_name = null; show_title(), 22, 180, 72))
+	hb.add_child(btn("뒤로", func(): title_node.queue_free(); title_node = null; c_name = null; show_title(), 21, 120, 60))
 
 func _create_done() -> void:
 	var nm := c_name.text.strip_edges()

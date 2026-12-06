@@ -174,9 +174,26 @@ func _notification(what: int) -> void:
 
 # ---------------- 소리 ----------------
 func _audio() -> void:
+	for bn in ["BGM", "SFX"]:
+		if AudioServer.get_bus_index(bn) < 0:
+			AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, bn)
+	var cf := ConfigFile.new(); cf.load("user://settings.cfg")
+	for bn in ["BGM", "SFX"]:
+		set_volume(bn, float(cf.get_value("sound", bn, 0.8)), false)
 	for i in 10:
-		var p := AudioStreamPlayer.new(); add_child(p); sfx_pool.append(p)
-	bgm = AudioStreamPlayer.new(); bgm.volume_db = -9.0; add_child(bgm)
+		var p := AudioStreamPlayer.new(); p.bus = "SFX"; add_child(p); sfx_pool.append(p)
+	bgm = AudioStreamPlayer.new(); bgm.volume_db = -9.0; bgm.bus = "BGM"; add_child(bgm)
+
+func get_volume(bn: String) -> float:
+	var i := AudioServer.get_bus_index(bn)
+	return 0.0 if AudioServer.is_bus_mute(i) else db_to_linear(AudioServer.get_bus_volume_db(i))
+
+func set_volume(bn: String, v: float, keep := true) -> void:
+	var i := AudioServer.get_bus_index(bn)
+	AudioServer.set_bus_mute(i, v <= 0.01)
+	AudioServer.set_bus_volume_db(i, linear_to_db(max(v, 0.01)))
+	if keep:
+		var cf := ConfigFile.new(); cf.load("user://settings.cfg"); cf.set_value("sound", bn, v); cf.save("user://settings.cfg")
 
 func sfx(name: String, vol := 0.0, pv := 0.08) -> void:
 	if not sfx_cache.has(name):
@@ -1454,6 +1471,7 @@ func _screenshot() -> void:
 	big.queue_free()
 	var spots := [["village2", 101, 197], ["fields", 128, 152], ["gotjawal", 120, 66], ["seobin", 47, 146], ["hill", 64, 88],
 		["biyang", 203, 59], ["tombs", 186, 146], ["jinteo", 180, 196], ["udobong", 206, 216], ["cave", 193, 230]]
+	if "--uionly" in args: spots = []
 	for sp in spots:
 		enter_map("tamra", Vector2(sp[1] + 0.5, sp[2] + 0.5))
 		for i in 10: await get_tree().process_frame
@@ -1465,6 +1483,16 @@ func _screenshot() -> void:
 	for i in 4: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_store.png"))
 	ui.close_panel()
+	P.wpn = mk("hwando"); P.helm = mk("tugu"); P.arm = mk("leather"); P.ring1 = mk("str_ring")
+	P.inv["potion_s"] = 12; P.inv["return_tal"] = 3; P.inv["identify"] = 2
+	ui.open_bag()
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_bag.png"))
+	ui.close_panel()
+	ui.open_menu()
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_menu.png"))
+	ui.close_menu()
 	ui.show_death()
 	for i in 4: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_death.png"))
