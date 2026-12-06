@@ -153,8 +153,9 @@ func _build_hud() -> void:
 	# 기록: 왼쪽 아래 투명 알림 (몇 초 뒤 사라짐)
 	log_box = VBoxContainer.new(); log_box.alignment = BoxContainer.ALIGNMENT_END
 	log_box.add_theme_constant_override("separation", 0)
-	log_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	log_box.position = Vector2(14, -250); log_box.size = Vector2(520, 160)
+	log_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	log_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	log_box.position = Vector2(-330, 44); log_box.size = Vector2(660, 140)
 	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(log_box)
 	# 아래 가운데: 단축칸 8개 한 줄
@@ -284,6 +285,7 @@ func msg(t: String, col := Color(0.92, 0.9, 0.85)) -> void:
 	t = josa(t)
 	var l := lab(t, 18, col)
 	l.add_theme_constant_override("outline_size", 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	log_box.add_child(l)
 	while log_box.get_child_count() > 5: log_box.get_child(0).free()
 	var tw := l.create_tween()
