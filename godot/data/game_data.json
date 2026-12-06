@@ -113,14 +113,14 @@
   "ench_wpn": {
    "name": "무기 강화부적",
    "type": "enchant_w",
-   "price": 300,
+   "price": 1000,
    "grade": 0,
    "wt": 1
   },
   "ench_arm": {
    "name": "갑옷 강화부적",
    "type": "enchant_a",
-   "price": 200,
+   "price": 600,
    "grade": 0,
    "wt": 1
   },
