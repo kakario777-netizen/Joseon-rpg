@@ -20,9 +20,9 @@ int ttype(vec2 p) {
 
 vec3 tex(int t, vec2 p) {
 	float sc = t == 4 ? 0.4 : (t == 0 ? 0.12 : 0.25);   // 돌바닥은 촘촘히, 물은 크게
-	int layer = t >= 11 ? 10 : t;
+	int layer = t == 11 ? 10 : (t >= 12 ? t - 1 : t);   // 11 = 동굴 빈 곳(어둡게), 12~16 = 보리·유채·흰모래·검은모래·현무암
 	vec3 c = texture(ground, vec3(p * sc, float(layer))).rgb;
-	if (t >= 11) c *= 0.12;
+	if (t == 11) c *= 0.12;
 	return c;
 }
 

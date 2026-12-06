@@ -9,6 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = H = 256
 R = random.Random(7)
 WATER, SAND, GRASS, PATH, STONE, DARK, ROCK, GRASS2, WEB, MOUNT, BLACK = range(11)
+BARLEY, CANOLA, WSAND, BSAND, BASALT = 12, 13, 14, 15, 16
 
 # ---------------- 부드러운 노이즈 ----------------
 def vnoise(scale, seed):
@@ -99,16 +100,16 @@ for y in range(H):
         n = NZ[y, x]; d = DW[y, x]
         east = x + (n - 0.5) * 30 > 150
         if d <= 2 + (n > 0.6):
-            T[y, x] = ROCK if east else SAND
+            T[y, x] = BASALT if east else SAND
         elif n > 0.62: T[y, x] = GRASS2
-        if inz(x, y, 'seobin') and d <= 7 + n * 4: T[y, x] = SAND
-        if inz(x, y, 'hagosu') and d <= 6 + n * 3: T[y, x] = SAND
-        if inz(x, y, 'hill'): T[y, x] = ROCK if n > 0.45 else GRASS2
+        if inz(x, y, 'seobin') and d <= 7 + n * 4: T[y, x] = WSAND
+        if inz(x, y, 'hagosu') and d <= 6 + n * 3: T[y, x] = WSAND
+        if inz(x, y, 'hill'): T[y, x] = BASALT if n > 0.45 else GRASS2
         if inz(x, y, 'gotjawal') and d > 3: T[y, x] = DARK if n < 0.66 else ROCK
         if inz(x, y, 'tombs') and d > 2: T[y, x] = GRASS2
-        if inz(x, y, 'cliff'): T[y, x] = ROCK if n > 0.5 or d <= 4 else GRASS2
+        if inz(x, y, 'cliff'): T[y, x] = BASALT if n > 0.5 or d <= 4 else GRASS2
         if inz(x, y, 'jinteo'): T[y, x] = GRASS2 if n > 0.5 else GRASS
-        if inz(x, y, 'geommeolle') and d <= 6: T[y, x] = BLACK
+        if inz(x, y, 'geommeolle') and d <= 6: T[y, x] = BSAND
         if causeway[y, x]: T[y, x] = STONE
 # 돌칸이 벼랑 거미줄
 for y in range(Z['cliff'][1], Z['cliff'][3]):
@@ -230,10 +231,10 @@ while ys[-1] < fy1: ys.append(ys[-1] + R.randint(7, 11))
 for j in range(len(ys) - 1):
     for i in range(len(xs) - 1):
         x0, x1, y0, y1 = xs[i], min(xs[i + 1], fx1), ys[j], min(ys[j + 1], fy1)
-        kind = R.choice([GRASS2, GRASS2, GRASS])   # 보리밭 / 풀밭 / 유채(모래색 흙)
+        kind = R.choice([BARLEY, BARLEY, CANOLA, GRASS2])   # 보리밭 / 풀밭 / 유채(모래색 흙)
         for y in range(y0 + 1, y1):
             for x in range(x0 + 1, x1):
-                if land[y, x] and DW[y, x] > 2 and not road_m[y, x] and inz(x, y, 'fields', 6): T[y, x] = kind if kind != SAND else (PATH if (x + y) % 3 else GRASS2)
+                if land[y, x] and DW[y, x] > 2 and not road_m[y, x] and inz(x, y, 'fields', 6): T[y, x] = kind
         gaps = R.sample(range(4), 2)         # 네 변 중 두 군데만 터 놓음
         sides = [[(x, y0) for x in range(x0, x1)], [(x, y1) for x in range(x0, x1)], [(x0, y) for y in range(y0, y1)], [(x1, y) for y in range(y0, y1)]]
         for si, cells in enumerate(sides):
@@ -282,11 +283,12 @@ put('boat', 74.5, 27.5, blk=False); put('crate', 78.5, 33.5)
 
 # ---------------- 서빈백사 / 하고수동: 불턱 ----------------
 def bulteok(cx, cy):
-    for a in range(0, 360, 30):
-        if 60 < a < 120: continue
-        x = cx + math.cos(math.radians(a)) * 2.2; y = cy + math.sin(math.radians(a)) * 2.2
-        if free(int(x), int(y), False): put('wall_s', x, y)
-    put('firepit', cx + 0.5, cy + 0.5)
+    put('bulteok', cx + 0.5, cy + 0.5, blk=False)
+    for a in range(0, 360, 15):
+        if 60 < a < 120: continue      # 입구는 화면 왼쪽 아래(+y 쪽)
+        x = cx + 0.5 + math.cos(math.radians(a)) * 2.4; y = cy + 0.5 + math.sin(math.radians(a)) * 2.4
+        if 0 <= int(x) < W and land[int(y), int(x)]: BLK[int(y), int(x)] = 1
+    BLK[cy, cx] = 1
 bulteok(44, 140); bulteok(186, 62); bulteok(184, 228)
 
 # ---------------- 비양도 ----------------
@@ -331,7 +333,10 @@ put('bangsatap', 203.5, 207.5, blk=True)
 CAVE = (196.5, 234.5)   # 우도봉 벼랑 아래 바다 동굴
 for y in range(228, 238):
     for x in range(186, 200):
-        if land[y, x]: BLK[y, x] = 0; T[y, x] = BLACK if T[y, x] != MOUNT else MOUNT
+        if land[y, x]: BLK[y, x] = 0; T[y, x] = BSAND if T[y, x] != MOUNT else MOUNT
+put('sea_cave', CAVE[0], CAVE[1] - 2.0, blk=False)
+for y in range(229, 234):
+    for x in range(193, 201): BLK[y, x] = 1
 
 # ---------------- 물·벼랑 막기, 끊긴 곳 막기 ----------------
 for y in range(H):
@@ -384,7 +389,7 @@ zones = [
 # 구역 이름 표시용(겹치는 곳은 앞의 것이 이김) — 우도봉·검멀레는 몹 없음
 m = dict(id='tamra', name='우도', w=W, h=H, type='field', tiles=[int(v) for v in T.flatten()], block=[int(v) for v in BLK.flatten()],
          deco=[d for d in deco if d],
-         portals=[dict(x=CAVE[0], y=CAVE[1], to='cave1', tx=0, ty=0, name='동안경굴', kind='cave'),
+         portals=[dict(x=CAVE[0], y=CAVE[1], to='cave1', tx=0, ty=0, name='동안경굴', kind='cave', nomesh=True),
                   dict(x=89.5, y=230.5, name='천진 나루', kind='blocked', msg='아직 탐라 본섬(성산포)으로 가는 배가 뜨지 않습니다.')],
          village=dict(x=vx0, y=vy0, w=vx1 - vx0, h=vy1 - vy0, name='천진 마을'), spawn=dict(x=SPAWN[0], y=SPAWN[1]),
          zones=zones, npcs=NPCS,

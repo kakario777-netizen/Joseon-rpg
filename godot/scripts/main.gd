@@ -5,7 +5,7 @@ extends Node3D
 const STEP_TIME := 0.42            # 한 칸 걷는 시간
 const ATK_CD := 1.0                # 내 공격 간격
 const MOB_CD := 1.6                # 몬스터 공격 간격
-const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave"]
+const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave", "barley", "canola", "whitesand", "blacksand", "basalt"]
 const CAM_WIDTH := 10.0   # 가로 화면: 세로로 보이는 땅 크기
 const ACTIVE_R := 16               # 몬스터 3D 모델을 띄우는 거리(칸)
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
@@ -350,9 +350,29 @@ func _deco() -> void:
 		"fence": "fence", "wall_s": "stonewall", "shrub": "shrub1", "fern": "fern", "barrels": "barrels", "crate": "crate", "lantern": "lantern"}
 	var groups := {}
 	var walls: Array = []
+	var props := _props_meta()
+	var wallset := {}
+	for d in map.deco:
+		if d[0] == "wall_s": wallset[Vector2i(int(floor(d[1])), int(floor(d[2])))] = true
+	var pgroups := {}
 	for d in map.deco:
 		var k: String = d[0]
 		var x: float = d[1]; var y: float = d[2]
+		var pid: String = PROP_OF.get(k, "")
+		if pid != "" and props.has(pid):
+			var gx2 := x; var gy2 := y
+			if k == "house": gx2 -= 0.5; gy2 -= 0.5
+			var flips := [false]
+			if k == "wall_s":
+				var c := Vector2i(int(floor(x)), int(floor(y)))
+				var hx := wallset.has(c + Vector2i(1, 0)) or wallset.has(c - Vector2i(1, 0))
+				var hz := wallset.has(c + Vector2i(0, 1)) or wallset.has(c - Vector2i(0, 1))
+				flips = [true] if hz and not hx else ([false, true] if hz and hx else [false])
+			for f in flips:
+				var key3 := "%s|%s|%d|%d" % [pid, f, int(x) / 16, int(y) / 16]
+				if not pgroups.has(key3): pgroups[key3] = []
+				pgroups[key3].append(Vector3(gx2, 0, gy2))
+			continue
 		if k == "wall":
 			walls.append(Vector3(x, 0, y)); continue
 		if not KIND.has(k):
@@ -371,6 +391,9 @@ func _deco() -> void:
 		var key := "%s|%d|%d" % [m, int(x) / 16, int(y) / 16]
 		if not groups.has(key): groups[key] = []
 		groups[key].append(Transform3D(Basis(Vector3.UP, rot), Vector3(x, 0, y)))
+	for key in pgroups:
+		var sp: PackedStringArray = key.split("|")
+		_prop_mm(sp[0], props[sp[0]], pgroups[key], sp[1] == "true")
 	var parts_of := {}
 	for key in groups:
 		var m: String = key.split("|")[0]
@@ -390,6 +413,44 @@ func _deco() -> void:
 		var xs: Array = []
 		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.9, 0)))
 		_multimesh(bm, xs, Transform3D())
+
+# 그림 소품: 카메라를 바라보는 세로 판(그림 아래쪽 = 땅). assets/props/<id>.png + data/props.json
+const PROP_OF := {"house": "jeju_house", "wall_s": "jeju_wall", "harubang": "harubang", "bangsatap": "bangsatap", "lighthouse": "lighthouse",
+	"bongsu": "bongsu", "mound": "tomb_mound", "boat": "teu_boat", "bulteok": "bulteok", "sea_cave": "sea_cave"}
+var _props = null
+var _prop_mats := {}
+func _props_meta() -> Dictionary:
+	if _props == null:
+		_props = {}
+		if FileAccess.file_exists("res://data/props.json"):
+			var all = JSON.parse_string(FileAccess.get_file_as_string("res://data/props.json"))
+			for k in all:
+				if ResourceLoader.exists("res://assets/props/%s.png" % k): _props[k] = all[k]
+	return _props
+func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
+	var ps: float = float(m.n) * 1.4142 / float(m.w)
+	var qw: float = float(m.w) * ps; var qh: float = float(m.h) * ps / 0.866
+	var q := QuadMesh.new(); q.size = Vector2(qw, qh); q.center_offset = Vector3(0, qh / 2.0, 0)
+	if not _prop_mats.has(id):
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = load("res://assets/props/%s.png" % id)
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; mt.alpha_scissor_threshold = 0.5
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_prop_mats[id] = mt
+	q.material = _prop_mats[id]
+	var b := Basis(Vector3.UP, PI / 4)
+	if flip: b = b * Basis.from_scale(Vector3(-1, 1, 1))
+	var push := Vector3(0.7071, 0, 0.7071) * (qw / 2.0)
+	var xs: Array = []
+	for p in pts: xs.append(Transform3D(b, p + push))
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = q; mm.instance_count = xs.size()
+	for i in xs.size(): mm.set_instance_transform(i, xs[i])
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 95.0
+	world.add_child(mmi)
 
 # 제주 소품 (그림 오기 전 임시 모양)
 const PRIM_KINDS := ["harubang", "bangsatap", "lighthouse", "bongsu", "mound", "boat", "firepit", "basket"]
@@ -477,6 +538,8 @@ func _portals() -> void:
 		root.position = Vector3(p.x, 0, p.y)
 		world.add_child(root)
 		var mi := MeshInstance3D.new()
+		if p.get("nomesh", false):
+			mi.visible = false
 		if p.kind == "cave" or p.kind == "blocked":
 			var sm := SphereMesh.new(); sm.radius = 1.1; sm.height = 1.6; sm.is_hemisphere = true
 			mi.mesh = sm; mi.scale = Vector3(1, 1.2, 0.7)
