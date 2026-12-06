@@ -999,7 +999,6 @@ func _follow() -> void:
 	var t := hero.position
 	cam.position = t + Vector3(1, 0.8165, 1).normalized() * 60.0
 	cam.look_at(t, Vector3.UP)
-	cam.v_offset = -1.0   # 아래 고정판만큼 화면 중심을 위로
 	if shake > 0: cam.position += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * 0.35
 	torch.position = t + Vector3(0, 2.5, 0)
 
@@ -1061,15 +1060,17 @@ func attack_button() -> void:
 	for n in npcs:
 		if cheb(n.gx, n.gy, gx, gy) <= 1:
 			ui.open_npc(n); return
-	if target == null or not target.alive:
-		var best = null; var bd := 8
-		for m in mobs:
-			if not m.alive or (m.d.get("passive", false) and bd > 3): continue
-			var d := cheb(m.gx, m.gy, gx, gy)
-			if d < bd: bd = d; best = m
-		target = best
+	if target == null or not target.alive: target = _nearest_mob(8)
 	if target == null: ui.msg("주변에 대상이 없습니다.")
-	else: dest = Vector2i(-1, -1)
+	else: dest = Vector2i(-1, -1); pick = null; talk_to = null
+
+func _nearest_mob(r: int):
+	var best = null; var bd := r + 1
+	for m in mobs:
+		if not m.alive: continue
+		var d := cheb(m.gx, m.gy, gx, gy)
+		if d < bd: bd = d; best = m
+	return best
 
 # ======================================================================
 func _process(dt: float) -> void:

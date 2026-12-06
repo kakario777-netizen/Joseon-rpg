@@ -100,76 +100,103 @@ func _build_hud() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud)
-	# 아래 고정판
-	var base := PanelContainer.new()
-	base.add_theme_stylebox_override("panel", box(Color(0.075, 0.06, 0.05, 0.97), Color(0.5, 0.39, 0.22), 0, 2))
-	base.anchor_left = 0; base.anchor_right = 1; base.anchor_top = 1; base.anchor_bottom = 1
-	base.offset_top = -BAR_H; base.offset_bottom = 0
-	hud.add_child(base)
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); base.add_child(hb)
-	# 상태
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); v.custom_minimum_size = Vector2(300, 0); hb.add_child(v)
+	# 왼쪽 위 상태창
+	var st := PanelContainer.new()
+	st.add_theme_stylebox_override("panel", box(Color(0.05, 0.04, 0.03, 0.72), Color(0.5, 0.39, 0.22), 6, 1))
+	st.position = Vector2(10, 8); st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(st)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); v.custom_minimum_size = Vector2(290, 0); st.add_child(v)
 	var top := HBoxContainer.new(); v.add_child(top)
-	name_lb = lab("", 23, GOLD, true); top.add_child(name_lb)
+	name_lb = lab("", 22, GOLD, true); top.add_child(name_lb)
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(sp)
-	gold_lb = lab("", 18, Color(1, 0.85, 0.45)); top.add_child(gold_lb)
+	gold_lb = lab("", 17, Color(1, 0.85, 0.45)); top.add_child(gold_lb)
 	for row in [["체력", Color(0.72, 0.1, 0.1)], ["기력", Color(0.15, 0.33, 0.8)], ["경험", Color(0.75, 0.6, 0.15)]]:
-		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h)
-		h.add_child(lab(row[0], 16, Color(0.8, 0.75, 0.65)))
-		var ov := Control.new(); ov.custom_minimum_size = Vector2(250, 18); h.add_child(ov)
-		var b := bar(row[1]); b.custom_minimum_size = Vector2(250, 18); ov.add_child(b)
-		var l := lab("", 14); l.position = Vector2(0, -3); l.size = Vector2(250, 20); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); v.add_child(h)
+		h.add_child(lab(row[0], 15, Color(0.8, 0.75, 0.65)))
+		var ov := Control.new(); ov.custom_minimum_size = Vector2(245, 17); h.add_child(ov)
+		var b := bar(row[1]); b.custom_minimum_size = Vector2(245, 17); ov.add_child(b)
+		var l := lab("", 13); l.position = Vector2(0, -3); l.size = Vector2(245, 20); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ov.add_child(l)
 		match row[0]:
 			"체력": hp_bar = b; hp_lb = l
 			"기력": mp_bar = b; mp_lb = l
 			_: exp_bar = b; exp_lb = l
-	wt_lb = lab("", 15, Color(0.7, 0.66, 0.58)); v.add_child(wt_lb)
-	# 기록창
-	var lp := PanelContainer.new()
-	lp.add_theme_stylebox_override("panel", box(Color(0.02, 0.015, 0.012, 0.9), Color(0.3, 0.24, 0.15), 2, 1))
-	lp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lp.clip_contents = true
-	hb.add_child(lp)
-	log_box = VBoxContainer.new(); log_box.alignment = BoxContainer.ALIGNMENT_END
-	log_box.add_theme_constant_override("separation", 0)
-	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lp.add_child(log_box)
-	# 단축칸 4×2
-	hot_grid = GridContainer.new(); hot_grid.columns = 4
-	hot_grid.add_theme_constant_override("h_separation", 4); hot_grid.add_theme_constant_override("v_separation", 4)
-	hb.add_child(hot_grid)
-	# 메뉴 2×2
-	var mg := GridContainer.new(); mg.columns = 2
-	mg.add_theme_constant_override("h_separation", 4); mg.add_theme_constant_override("v_separation", 4)
-	hb.add_child(mg)
-	mg.add_child(btn("소지품", func(): _toggle("bag"), 19, 92, 63))
-	mg.add_child(btn("정보", func(): _toggle("char"), 19, 92, 63))
-	mg.add_child(btn("공격", func(): main.attack_button(), 19, 92, 63))
-	mg.add_child(btn("저장", func(): main.save(); msg("저장했습니다."), 19, 92, 63))
+	wt_lb = lab("", 14, Color(0.7, 0.66, 0.58)); v.add_child(wt_lb)
+	# 퀘스트 · 가속 (상태창 아래)
+	quest_lb = lab("", 17, Color(0.7, 1, 0.92))
+	quest_lb.position = Vector2(14, 150); quest_lb.size = Vector2(420, 24)
+	hud.add_child(quest_lb)
 	# 지역 이름
 	zone_lb = lab("", 24, Color(1, 0.92, 0.75), true)
 	zone_lb.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	zone_lb.position = Vector2(-200, 6); zone_lb.size = Vector2(400, 34)
 	zone_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(zone_lb)
-	# 퀘스트 (왼쪽 위)
-	quest_lb = lab("", 19, Color(0.7, 1, 0.92))
-	quest_lb.position = Vector2(14, 10); quest_lb.size = Vector2(420, 56)
-	hud.add_child(quest_lb)
-	# 작은 지도 (오른쪽 위)
+	# 오른쪽 위: 작은 지도 + 가방·메뉴
 	map_box = Panel.new()
-	map_box.add_theme_stylebox_override("panel", box(Color(0.03, 0.03, 0.03, 0.85), Color(0.5, 0.39, 0.22), 2, 2))
+	map_box.add_theme_stylebox_override("panel", box(Color(0.03, 0.03, 0.03, 0.8), Color(0.5, 0.39, 0.22), 2, 2))
 	map_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	map_box.position = Vector2(-170, 10); map_box.size = Vector2(160, 160)
+	map_box.position = Vector2(-160, 8); map_box.size = Vector2(150, 150)
 	map_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(map_box)
-	map_tex = TextureRect.new(); map_tex.position = Vector2(4, 4); map_tex.size = Vector2(152, 152)
+	map_tex = TextureRect.new(); map_tex.position = Vector2(4, 4); map_tex.size = Vector2(142, 142)
 	map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; map_tex.stretch_mode = TextureRect.STRETCH_SCALE
 	map_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE; map_box.add_child(map_tex)
 	map_dot = ColorRect.new(); map_dot.color = Color(1, 0.2, 0.15); map_dot.size = Vector2(6, 6)
 	map_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; map_box.add_child(map_dot)
+	var mb := HBoxContainer.new(); mb.add_theme_constant_override("separation", 6)
+	mb.set_anchors_preset(Control.PRESET_TOP_RIGHT); mb.position = Vector2(-160, 164)
+	hud.add_child(mb)
+	mb.add_child(btn("가방", func(): _toggle("bag"), 18, 72, 48))
+	mb.add_child(btn("메뉴", open_menu, 18, 72, 48))
+	# 기록: 왼쪽 아래 투명 알림 (몇 초 뒤 사라짐)
+	log_box = VBoxContainer.new(); log_box.alignment = BoxContainer.ALIGNMENT_END
+	log_box.add_theme_constant_override("separation", 0)
+	log_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	log_box.position = Vector2(14, -250); log_box.size = Vector2(520, 160)
+	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(log_box)
+	# 아래 가운데: 단축칸 8개 한 줄
+	hot_grid = GridContainer.new(); hot_grid.columns = 8
+	hot_grid.add_theme_constant_override("h_separation", 5)
+	hot_grid.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hot_grid.position = Vector2(-(8 * 64 + 7 * 5) / 2.0, -76)
+	hud.add_child(hot_grid)
+	# 오른쪽 아래: 공격 (누르면 가까운 적에게 다가가 계속 공격)
+	var atk := btn("공격", func(): main.attack_button(), 30, 136, 136)
+	var rs := box(Color(0.42, 0.09, 0.06, 0.85), GOLD, 68, 3)
+	atk.add_theme_stylebox_override("normal", rs); atk.add_theme_stylebox_override("hover", rs)
+	atk.add_theme_stylebox_override("pressed", box(Color(0.65, 0.16, 0.08, 0.95), Color(1, 0.9, 0.6), 68, 3))
+	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	atk.position = Vector2(-160, -160)
+	hud.add_child(atk)
 	hud.visible = false
+
+# 메뉴: 누르면 게임이 멈추고 가운데에 창이 뜬다
+var menu_node: Control
+func open_menu() -> void:
+	if menu_node: return
+	main.sfx("click", -6.0); close_panel()
+	main.paused = true
+	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim); menu_node = dim
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", box(Color(0.085, 0.065, 0.05, 0.98), Color(0.62, 0.48, 0.26), 6, 2))
+	pc.set_anchors_preset(Control.PRESET_CENTER); pc.position = Vector2(-170, -230); pc.custom_minimum_size = Vector2(340, 0)
+	dim.add_child(pc)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); pc.add_child(v)
+	var t := lab("일시 정지", 28, GOLD, true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
+	v.add_child(btn("계속하기", close_menu, 22, 0, 58))
+	v.add_child(btn("소지품", func(): close_menu(); open_bag(), 22, 0, 58))
+	v.add_child(btn("캐릭터 정보", func(): close_menu(); open_char(), 22, 0, 58))
+	v.add_child(btn("저장하기", func(): main.save(); msg("저장했습니다."); close_menu(), 22, 0, 58))
+	v.add_child(btn("시작 화면으로", func(): main.save(); close_menu(); main.paused = true; hud.visible = false; show_title(), 22, 0, 58))
+
+func close_menu() -> void:
+	if menu_node: menu_node.queue_free(); menu_node = null
+	main.paused = false
 
 const MAP_COL := [Color(0.12, 0.25, 0.42), Color(0.72, 0.65, 0.45), Color(0.25, 0.42, 0.18), Color(0.55, 0.43, 0.28), Color(0.5, 0.5, 0.48),
 	Color(0.14, 0.24, 0.12), Color(0.38, 0.36, 0.33), Color(0.3, 0.46, 0.2), Color(0.6, 0.6, 0.62), Color(0.3, 0.28, 0.25), Color(0.32, 0.27, 0.22)]
@@ -185,7 +212,7 @@ func set_map() -> void:
 	map_tex.texture = ImageTexture.create_from_image(im)
 
 func update_map_dot() -> void:
-	map_dot.position = Vector2(4 + 152.0 * main.gx / main.W - 3, 4 + 152.0 * main.gy / main.H - 3)
+	map_dot.position = Vector2(4 + 142.0 * main.gx / main.W - 3, 4 + 142.0 * main.gy / main.H - 3)
 
 func _hot_cell(i: int) -> Control:
 	var id: String = P.hot[i]
@@ -233,7 +260,7 @@ func update_quest() -> void:
 var buff_lb: Label
 func update_buff(t: float) -> void:
 	if buff_lb == null:
-		buff_lb = lab("", 19, Color(0.5, 1, 0.5)); buff_lb.position = Vector2(14, 40); hud.add_child(buff_lb)
+		buff_lb = lab("", 17, Color(0.5, 1, 0.5)); buff_lb.position = Vector2(14, 174); hud.add_child(buff_lb)
 	buff_lb.text = ("가속  %d:%02d" % [int(t) / 60, int(t) % 60]) if t > 0 else ""
 
 func update_zone(z: String) -> void:
@@ -253,13 +280,14 @@ func josa(t: String) -> String:
 	return t
 
 func msg(t: String, col := Color(0.92, 0.9, 0.85)) -> void:
-	# 리니지식 기록창: 사라지지 않고 아래에서 위로 쌓인다
+	# 투명 알림: 왼쪽 아래에 쌓였다가 몇 초 뒤 사라진다
 	t = josa(t)
 	var l := lab(t, 18, col)
-	l.clip_text = true
-	l.add_theme_constant_override("outline_size", 3)
+	l.add_theme_constant_override("outline_size", 6)
 	log_box.add_child(l)
-	while log_box.get_child_count() > 6: log_box.get_child(0).free()
+	while log_box.get_child_count() > 5: log_box.get_child(0).free()
+	var tw := l.create_tween()
+	tw.tween_interval(5.0); tw.tween_property(l, "modulate:a", 0.0, 1.2); tw.tween_callback(l.queue_free)
 
 # ---------------- 창 (화면 오른쪽에 붙어 열린다) ----------------
 func close_panel() -> void:
@@ -282,7 +310,7 @@ func open_panel(title: String, _wide := 420) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", box(Color(0.085, 0.065, 0.05, 0.97), Color(0.62, 0.48, 0.26), 4, 2))
 	pc.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pc.position = Vector2(-430, 10); pc.custom_minimum_size = Vector2(420, 550); pc.size = Vector2(420, 550)
+	pc.position = Vector2(-600, 8); pc.custom_minimum_size = Vector2(420, 540); pc.size = Vector2(420, 540)
 	root.add_child(pc)
 	panel = pc
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); pc.add_child(v)
