@@ -1,0 +1,10 @@
+{
+ "drop": 1.0,
+ "exp": 1.0,
+ "gold": 1.0,
+ "bless": 0.1,
+ "curse": 0.05,
+ "drop_life": 180,
+ "day_len": 1200,
+ "night_part": 0.3
+}

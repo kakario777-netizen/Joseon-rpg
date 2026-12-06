@@ -76,7 +76,11 @@ var cur_bgm := ""
 var shake := 0.0
 const GRADE_COL := [Color(0.92, 0.9, 0.85), Color(0.92, 0.9, 0.85), Color(0.92, 0.9, 0.85), Color(0.92, 0.9, 0.85)]   # 리니지처럼 등급 색 없음
 const GRADE_NAME := ["일반", "고급", "희귀", "전설"]
-const SLOTS := ["wpn", "arm", "helm", "ring"]
+const SLOTS := ["wpn", "shield", "helm", "arm", "cloak", "glove", "boots", "ring1", "ring2", "amulet"]
+var B := {}                 # balance.json — 드롭률·경험치 배율 등 (마지막 조정용)
+var pick = null             # 주우러 가는 바닥 아이템
+var is_night := false
+var night_k := 0.0
 
 class Mob:
 	var kind: String
@@ -107,6 +111,7 @@ func _ready() -> void:
 		set_process(false); add_child(load("res://scripts/lineup.gd").new()); return
 	shot_mode = "--screenshot" in OS.get_cmdline_user_args()
 	G = JSON.parse_string(FileAccess.get_file_as_string("res://data/game_data.json"))
+	B = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	_env()
 	_audio()
 	_build_ground_resources()
@@ -134,7 +139,8 @@ func new_player(name := "", cls := "mugwan", stats := {}) -> Dictionary:
 	var sp: Dictionary = {"x": 128.5, "y": 169.5}
 	var p := {"name": name, "cls": cls, "map": "tamra", "x": sp.x, "y": sp.y, "lv": 1, "exp": 0,
 		"hp": C.hp, "mhp": C.hp, "mp": C.mp, "mmp": C.mp, "str": C.str, "dex": C.dex, "con": C.con, "wis": 9, "int": 8, "cha": 12,
-		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2}, "wpn": {"id": "wood_sword", "en": 0}, "arm": {"id": "cloth_armor", "en": 0}, "helm": null, "ring": null, "haste": 0.0,
+		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2}, "wpn": mk("wood_sword"), "arm": mk("cloth_armor"), "shield": null, "helm": null, "cloak": null, "glove": null, "boots": null,
+		"ring1": null, "ring2": null, "amulet": null, "haste": 0.0, "law": 0, "clock": 0.0, "hot": ["potion_s", "haste", "teleport", "return_tal", "", "", "", ""],
 		"bag": [], "qdone": [], "qid": "", "qcnt": 0}
 	for k in stats: p[k] = stats[k]
 	if stats.has("con"):
@@ -148,6 +154,12 @@ func _load_game() -> void:
 		var s = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 		if s is Dictionary:
 			for k in s: P[k] = s[k]
+			if P.has("ring"):   # 옛 저장: 가락지 한 칸 → 두 칸
+				P.ring1 = P.ring; P.erase("ring")
+
+func mk(id: String, idd := true) -> Dictionary:
+	# 장비 한 점: 강화 수치, 확인 여부, 축복(1)·보통(0)·저주(-1)
+	return {"id": id, "en": 0, "idd": idd, "bc": 0}
 
 func save() -> void:
 	if P.name == "": return
@@ -268,7 +280,9 @@ func enter_map(id: String, pos: Vector2) -> void:
 	env.ambient_light_energy = 0.25 if cave else 0.6
 	env.background_color = Color(0.02, 0.015, 0.01) if cave else Color(0.09, 0.2, 0.32)
 	torch.light_energy = 2.2 if cave else 0.0
+	pick = null
 	_follow()
+	if ui: ui.set_map()
 
 func _terrain() -> void:
 	terrain_mat = ShaderMaterial.new()
@@ -575,6 +589,7 @@ func _mob_attack(m: Mob) -> void:
 	if randf() > chance:
 		float_text(hero.position, "MISS", Color(0.6, 0.8, 1)); return
 	var dmg := randi_range(int(m.d.dmg[0]), int(m.d.dmg[1]))
+	if is_night and m.d.get("undead", false): dmg = int(ceil(dmg * 1.2))
 	P.hp -= dmg; hurt = 0.3
 	sfx("hurt", -3.0); _spark(hero.position + Vector3(0, 0.9, 0), Color(0.7, 0.05, 0.04), 6)
 	float_text(hero.position, "-%d" % dmg, Color(1, 0.42, 0.42))
@@ -585,6 +600,9 @@ func _mob_attack(m: Mob) -> void:
 
 # ======================================================================
 # 전투 · 성장
+func ebless(e) -> int:
+	return 1 if e != null and int(e.get("bc", 0)) == 1 else 0
+
 func player_ac() -> int:
 	var ac := 10
 	for sl in SLOTS:
@@ -592,7 +610,7 @@ func player_ac() -> int:
 		if e == null: continue
 		var it: Dictionary = G.items[e.id]
 		ac -= int(it.get("ac", 0))
-		if it.type == "armor": ac -= int(e.en)
+		if it.type == "armor": ac -= int(e.en) + ebless(e)
 	return ac
 
 func pstr() -> int:
@@ -607,13 +625,61 @@ func ring_hp(e, sign: int) -> void:
 	var h := int(G.items[e.id].get("hp", 0)) * sign
 	P.mhp += h; P.hp = clamp(P.hp + max(h, 0), 1, P.mhp)
 
-func grade_col(id: String) -> Color:
-	return GRADE_COL[int(G.items[id].get("grade", 0))]
+func weight() -> float:
+	var w := float(P.gold) / 100.0
+	for id in P.inv: w += float(G.items[id].get("wt", 1)) * int(P.inv[id])
+	for e in P.bag: w += float(G.items[e.id].get("wt", 1))
+	for sl in SLOTS:
+		var e = P.get(sl)
+		if e != null: w += float(G.items[e.id].get("wt", 1))
+	return w
+
+func max_weight() -> float:
+	return 150.0 + (pstr() + int(P.con)) * 5.0
+
+func wpct() -> float:
+	return weight() / max_weight()
+
+func slot_for(id: String) -> String:
+	var sl: String = G.items[id].slot
+	if sl == "ring":
+		if P.get("ring1") == null: return "ring1"
+		if P.get("ring2") == null: return "ring2"
+		return "ring1"
+	return sl
+
+func grade_col(_id: String) -> Color:
+	return GRADE_COL[0]
 
 func item_label(eq) -> String:
 	if eq == null: return "-"
-	return ("+%d " % eq.en if int(eq.en) > 0 else "") + G.items[eq.id].name
+	var nm: String = G.items[eq.id].name
+	if not eq.get("idd", true): return nm
+	var bc := int(eq.get("bc", 0))
+	var pre := "축복받은 " if bc == 1 else ("저주받은 " if bc == -1 else "")
+	var en := int(eq.en)
+	return pre + (("%+d " % en) if en != 0 else "") + nm
 
+func identify(i: int) -> void:
+	if not P.inv.has("identify") or i >= P.bag.size(): return
+	var e: Dictionary = P.bag[i]
+	if e.get("idd", true): return
+	_consume("identify"); e.idd = true
+	var bc := int(e.get("bc", 0))
+	sfx("ench_ok" if bc == 1 else ("ench_fail" if bc == -1 else "pickup"), -4.0)
+	ui.msg("%s — %s" % [item_label(e), "축복이 깃든 물건입니다!" if bc == 1 else ("저주가 서린 물건입니다..." if bc == -1 else "평범한 물건입니다.")],
+		Color(0.55, 0.85, 1) if bc == 1 else (Color(1, 0.42, 0.42) if bc == -1 else Color(0.92, 0.9, 0.85)))
+	save()
+
+func uncurse() -> void:
+	if not P.inv.has("uncurse"): return
+	var n := 0
+	for sl in SLOTS:
+		var e = P.get(sl)
+		if e != null and int(e.get("bc", 0)) == -1: e.bc = 0; e.idd = true; n += 1
+	if n == 0: ui.msg("저주받은 물건을 걸치고 있지 않습니다."); return
+	_consume("uncurse"); sfx("ench_ok", -3.0); _flash(Color(0.9, 0.9, 1.0))
+	ui.msg("몸을 옥죄던 기운이 사라집니다.", Color(0.55, 0.85, 1)); save()
 
 func need_exp() -> int:
 	var t: Array = G.expTable
@@ -623,11 +689,11 @@ func _player_attack(m: Mob) -> void:
 	cd = ATK_CD * (0.78 if P.haste > 0 else 1.0); atk_anim = 0.6; face = atan2(m.gy - gy, m.gx - gx)
 	_play("attack", true)
 	sfx("swing", -5.0)
-	var chance: float = clamp(0.4 + P.lv * 0.02 + (P.dex - 10) * 0.02 + m.d.ac * 0.035 - m.d.lv * 0.025 + P.wpn.en * 0.02, 0.15, 0.95)
+	var chance: float = clamp(0.4 + P.lv * 0.02 + (P.dex - 10) * 0.02 + m.d.ac * 0.035 - m.d.lv * 0.025 + int(P.wpn.en) * 0.02, 0.15, 0.95)
 	if randf() > chance:
 		float_text(m.node.position if m.node else hero.position, "MISS", Color(0.8, 0.8, 0.8)); sfx("miss", -4.0); return
 	var w: Dictionary = G.items[P.wpn.id]
-	var dmg := randi_range(int(w.dmg[0]), int(w.dmg[1])) + int(P.wpn.en) + int((pstr() - 12) / 2)
+	var dmg := randi_range(int(w.dmg[0]), int(w.dmg[1])) + int(P.wpn.en) + ebless(P.wpn) + int((pstr() - 12) / 2)
 	var undead: bool = m.d.get("undead", false)
 	if w.get("silver", false) and undead: dmg += randi_range(1, 20)
 	if undead: dmg += int(w.get("undead", 0))
@@ -654,11 +720,13 @@ func _kill(m: Mob) -> void:
 		var n := m.node
 		get_tree().create_timer(1.2).timeout.connect(func(): if is_instance_valid(n) and not m.alive: n.visible = false)
 	elif m.node: m.node.visible = false
-	gain_exp(int(m.d.exp))
+	gain_exp(int(ceil(float(m.d.exp) * float(B.exp))))
+	P.law = min(32767, int(P.law) + int(m.d.lv))
 	for dr in m.d.drops:
-		if randf() < float(dr[1]):
+		if randf() < float(dr[1]) * float(B.drop):
 			var n := 1
 			if dr.size() > 2: n = randi_range(int(dr[2][0]), int(dr[2][1]))
+			if dr[0] == "yeopjeon": n = max(1, int(n * float(B.gold)))
 			var dv: Vector2i = ([Vector2i.ZERO] + DIRS)[randi() % 9]
 			var p := Vector2i(m.gx, m.gy) + dv
 			if not walkable(p.x, p.y): p = Vector2i(m.gx, m.gy)
@@ -686,17 +754,36 @@ func _player_die() -> void:
 	if P.lv >= 10:
 		var lose := int(need_exp() * 0.05); P.exp = max(0, P.exp - lose)
 		ui.msg("경험치 %d 손실" % lose, Color(1, 0.42, 0.42))
+	# 성향이 낮을수록 죽을 때 소지품을 떨어뜨리기 쉽다
+	var law := int(P.law)
+	var ch := 0.3 if law < 300 else (0.1 if law < 2000 else 0.03)
+	if P.bag.size() > 0 and randf() < ch:
+		var k: int = randi() % P.bag.size()
+		var it: Dictionary = P.bag[k]; P.bag.remove_at(k)
+		ui.msg("%s을(를) 떨어뜨렸습니다." % G.items[it.id].name, Color(1, 0.42, 0.42))
+		if P.map == "tamra": _add_drop(it.id, 1, Vector2i(gx, gy), "", it)
 	P.hp = int(ceil(P.mhp * 0.5))
 	ui.msg("마을에서 깨어납니다.", Color(1, 0.42, 0.42))
 	go_home(); save()
 
 func go_home() -> void:
-	enter_map("tamra", Vector2(128.5, 169.5))
+	if P.map == "tamra":   # 같은 섬이면 바닥 아이템은 그대로 둔다
+		gx = 128; gy = 169; stepping = false; path = []; dest = Vector2i(-1, -1); target = null; pick = null
+		_place_hero(Vector2(gx + 0.5, gy + 0.5)); _follow(); _update_active()
+	else:
+		enter_map("tamra", Vector2(128.5, 169.5))
 	ui.update_hud()
 
 # ---------------- 드롭 ----------------
-func _add_drop(id: String, n: int, p: Vector2i, src := "") -> void:
+func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 	var it: Dictionary = G.items[id]
+	if it.has("slot") and inst == null:   # 장비는 미확인으로 떨어진다
+		inst = mk(id, false)
+		var r := randf()
+		if r < float(B.bless): inst.bc = 1
+		elif r < float(B.bless) + float(B.curse):
+			inst.bc = -1
+			if it.type != "acc": inst.en = -randi_range(1, 2)
 	var grade := int(it.get("grade", 0))
 	var root := Node3D.new()
 	root.position = Vector3(p.x + 0.5 + randf_range(-0.15, 0.15), 0.0, p.y + 0.5 + randf_range(-0.15, 0.15))
@@ -733,22 +820,23 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "") -> void:
 		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
 		sfx("rare")
 	world.add_child(root)
-	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": 90.0 if grade < 2 else 300.0})
+	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": float(B.drop_life), "inst": inst})
 
-func _pickup() -> void:
-	for i in range(drops.size() - 1, -1, -1):
-		var d: Dictionary = drops[i]
-		if cheb(d.gx, d.gy, gx, gy) > (1 if target == null else 0): continue
-		var it: Dictionary = G.items[d.id]
-		if it.type == "gold":
-			P.gold += d.n; ui.msg("엽전 (%d)을 얻었습니다." % d.n, Color(1, 0.82, 0.4)); sfx("coin")
-		elif it.has("slot"):
-			P.bag.append({"id": d.id, "en": 0}); ui.msg("%s을(를) 얻었습니다." % it.name, grade_col(d.id)); sfx("pickup")
-		else:
-			P.inv[d.id] = int(P.inv.get(d.id, 0)) + d.n
-			ui.msg("%s%s을(를) 얻었습니다." % [it.name, (" (%d)" % d.n) if d.n > 1 else ""], grade_col(d.id)); sfx("pickup")
-		d.node.queue_free(); drops.remove_at(i)
-		ui.update_hud()
+func _take(d: Dictionary) -> void:
+	# 바닥 아이템 줍기 (직접 눌러서 다가가야 한다)
+	var it: Dictionary = G.items[d.id]
+	var add: float = d.n / 100.0 if it.type == "gold" else float(it.get("wt", 1)) * d.n
+	if weight() + add > max_weight():
+		ui.msg("더 이상 들 수 없습니다. (무게 초과)", Color(1, 0.6, 0.4)); return
+	if it.type == "gold":
+		P.gold += d.n; ui.msg("엽전 (%d)을 얻었습니다." % d.n, Color(1, 0.95, 0.6)); sfx("coin")
+	elif it.has("slot"):
+		P.bag.append(d.inst if d.inst != null else mk(d.id)); ui.msg("%s을(를) 얻었습니다." % it.name, Color(1, 0.95, 0.6)); sfx("pickup")
+	else:
+		P.inv[d.id] = int(P.inv.get(d.id, 0)) + d.n
+		ui.msg("%s%s을(를) 얻었습니다." % [it.name, (" (%d)" % d.n) if d.n > 1 else ""], Color(1, 0.95, 0.6)); sfx("pickup")
+	d.node.queue_free(); drops.erase(d)
+	ui.update_hud(); ui.refresh()
 
 # ---------------- 효과 ----------------
 func _spark(pos: Vector3, col: Color, n := 8) -> void:
@@ -809,6 +897,8 @@ func use_item(id: String) -> void:
 			_spark(hero.position + Vector3(0, 0.8, 0), Color(0.3, 1, 0.3), 14)
 		"teleport":
 			_consume(id); teleport()
+		"uncurse":
+			uncurse()
 		"return":
 			use_return(); return
 	ui.update_hud()
@@ -818,7 +908,7 @@ func teleport() -> void:
 		var x := randi_range(4, W - 5); var y := randi_range(4, H - 5)
 		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)):
 			sfx("teleport"); _spark(hero.position + Vector3(0, 0.8, 0), Color(0.6, 0.7, 1), 18)
-			gx = x; gy = y; stepping = false; path = []; dest = Vector2i(-1, -1); target = null
+			gx = x; gy = y; stepping = false; path = []; dest = Vector2i(-1, -1); target = null; pick = null
 			_place_hero(Vector2(x + 0.5, y + 0.5)); _follow(); _update_active()
 			ui.msg("순간이동 부적이 타오르며 몸이 사라집니다.", Color(0.7, 0.8, 1)); return
 
@@ -831,24 +921,24 @@ func enchant(slot: String, bless := false) -> void:
 	var eq = P.get(slot)
 	if eq == null: return
 	var it: Dictionary = G.items[eq.id]
-	if it.type == "acc": ui.msg("가락지는 강화할 수 없습니다."); return
+	if it.type == "acc": ui.msg("장신구는 강화할 수 없습니다."); return
 	var key := ("bless_" if bless else "ench_") + ("wpn" if slot == "wpn" else "arm")
-	if not P.inv.has(key): ui.msg("%s이 없습니다." % G.items[key].name); return
+	if not P.inv.has(key): ui.msg("%s이(가) 없습니다." % G.items[key].name); return
 	_consume(key)
 	var nm := item_label(eq)
-	var safe := int(it.safe)
+	var safe := int(it.safe) + ebless(eq)
 	var add := randi_range(1, 3) if bless else 1
 	if int(eq.en) < safe or randf() < max(0.1, 0.34 - (int(eq.en) - safe) * 0.06):
 		if int(eq.en) >= safe: add = 1
-		eq.en = int(eq.en) + add
-		ui.msg("%s이(가) 한 순간 %s 빛납니다. (+%d)" % [nm, "파랗게" if add == 1 else ("%d번 파랗게" % add), eq.en], Color(0.4, 0.8, 1))
+		eq.en = int(eq.en) + add; eq.idd = true
+		ui.msg("%s이(가) 한 순간 %s 빛납니다." % [nm, "파랗게" if add == 1 else "눈부시게 파랗게"], Color(0.4, 0.8, 1))
 		sfx("ench_ok"); _flash(Color(0.35, 0.6, 1.0), add > 1)
 		if int(eq.en) >= 7:
-			ui.msg("★ +%d %s 탄생! ★" % [eq.en, it.name], GRADE_COL[3]); sfx("rare", -2.0)
+			ui.msg("★ %s 탄생! ★" % item_label(eq), Color(1, 0.8, 0.35)); sfx("rare", -2.0)
 	else:
 		ui.msg("%s이(가) 강렬하게 빛나더니 증발했습니다." % nm, Color(1, 0.42, 0.42))
 		sfx("ench_fail"); _flash(Color(1.0, 0.3, 0.2))
-		P[slot] = {"id": "wood_sword", "en": 0} if slot == "wpn" else ({"id": "cloth_armor", "en": 0} if slot == "arm" else null)
+		P[slot] = mk("wood_sword") if slot == "wpn" else (mk("cloth_armor") if slot == "arm" else null)
 	ui.update_hud(); save()
 
 # ---------------- 퀘스트 ----------------
@@ -909,6 +999,7 @@ func _follow() -> void:
 	var t := hero.position
 	cam.position = t + Vector3(1, 0.8165, 1).normalized() * 60.0
 	cam.look_at(t, Vector3.UP)
+	cam.v_offset = -1.0   # 아래 고정판만큼 화면 중심을 위로
 	if shake > 0: cam.position += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * 0.35
 	torch.position = t + Vector3(0, 2.5, 0)
 
@@ -934,6 +1025,13 @@ func _tap(sp: Vector2) -> void:
 		if not m.alive or m.node == null: continue
 		var s := cam.unproject_position(m.node.position + Vector3(0, 0.6, 0))
 		if s.distance_to(sp) < bd: bd = s.distance_to(sp); best = m
+	var bdrop = null; var dd := 46.0
+	for d in drops:
+		var s2 := cam.unproject_position(d.node.position + Vector3(0, 0.25, 0))
+		if s2.distance_to(sp) < dd: dd = s2.distance_to(sp); bdrop = d
+	if bdrop != null and (best == null or dd < bd):
+		pick = bdrop; target = null; talk_to = null; dest = Vector2i(-1, -1); return
+	pick = null
 	if best is Mob:
 		target = best; talk_to = null; dest = Vector2i(-1, -1); return
 	if best is Dictionary:
@@ -1007,8 +1105,9 @@ func _process(dt: float) -> void:
 	regen += dt
 	if regen > (2.0 if in_village(gx, gy) else 6.0):
 		regen = 0.0
-		if not stepping and P.hp < P.mhp: P.hp = min(P.mhp, P.hp + 1 + int(P.lv / 4)); ui.update_hud()
-		if P.mp < P.mmp: P.mp += 1
+		if wpct() < 0.5:   # 짐이 절반을 넘으면 회복이 멈춘다
+			if not stepping and P.hp < P.mhp: P.hp = min(P.mhp, P.hp + 1 + int(P.lv / 4)); ui.update_hud()
+			if P.mp < P.mmp: P.mp += 1
 	# 몬스터
 	think_t += dt
 	var think := think_t >= 0.25
@@ -1017,12 +1116,15 @@ func _process(dt: float) -> void:
 	if active_t > 0.5:
 		active_t = 0.0; _update_active()
 		ui.update_buff(P.haste)
+		_daynight()
+		ui.update_map_dot()
 		var want := "cave" if map.type == "cave" else ("village" if in_village(gx, gy) else "field")
 		if want != cur_bgm: _play_bgm(want)
 	if P.haste > 0:
 		P.haste -= dt
 		if P.haste <= 0: P.haste = 0.0; ui.msg("가속 효과가 사라졌습니다.", Color(0.7, 0.7, 0.7)); ui.update_buff(0.0)
 	shake = max(0.0, shake - dt)
+	P.clock = float(P.clock) + dt
 	for m in mobs:
 		if not m.alive:
 			m.dead -= dt
@@ -1051,6 +1153,28 @@ func _process(dt: float) -> void:
 	save_t += dt
 	if save_t > 10.0: save_t = 0.0; save()
 
+func _daynight() -> void:
+	# 하루 = day_len초, 끝의 night_part만큼이 밤
+	var ph := fmod(float(P.clock), float(B.day_len)) / float(B.day_len)
+	var ns := 1.0 - float(B.night_part)
+	var k: float = clamp((ph - ns) / 0.04, 0.0, 1.0) * clamp((1.0 - ph) / 0.04, 0.0, 1.0)
+	var night := ph >= ns
+	if night != is_night:
+		is_night = night
+		ui.msg("밤이 되었습니다. 어둠 속 망자들이 사나워집니다." if night else "날이 밝았습니다.", Color(0.7, 0.75, 1.0) if night else Color(1, 0.95, 0.7))
+	night_k = k
+	if map.type == "cave": return
+	sun.light_energy = lerp(1.5, 0.22, k)
+	env.ambient_light_energy = lerp(0.6, 0.34, k)
+	env.ambient_light_color = Color(0.66, 0.72, 0.82).lerp(Color(0.3, 0.38, 0.7), k)
+	torch.light_energy = 1.8 * k
+
+func use_hot(i: int) -> void:
+	var id: String = P.hot[i]
+	if id == "": return
+	if not P.inv.has(id): ui.msg("%s이(가) 없습니다." % G.items[id].name); return
+	use_item(id)
+
 func _arrived() -> void:
 	for p in portals:
 		if p.gx == gx and p.gy == gy:
@@ -1060,7 +1184,6 @@ func _arrived() -> void:
 			else:
 				_travel(d)
 			return
-	_pickup()
 
 func _travel(d: Dictionary) -> void:
 	var from: String = map.id
@@ -1077,6 +1200,14 @@ func _travel(d: Dictionary) -> void:
 	save()
 
 func _think() -> void:
+	if pick != null:
+		if not drops.has(pick): pick = null; return
+		if cheb(pick.gx, pick.gy, gx, gy) <= 1:
+			face = atan2(pick.gy - gy, pick.gx - gx) if (pick.gx != gx or pick.gy != gy) else face
+			_take(pick); pick = null; return
+		_step_toward(Vector2i(pick.gx, pick.gy), false)
+		if not stepping: pick = null
+		return
 	if talk_to != null:
 		var n = talk_to
 		if cheb(n.gx, n.gy, gx, gy) <= 1:
@@ -1087,7 +1218,10 @@ func _think() -> void:
 		var m: Mob = target
 		if not m.alive: target = null; return
 		if cheb(m.gx, m.gy, gx, gy) <= 1:
-			if cd <= 0 and not m.stepping: _player_attack(m)
+			if cd <= 0 and not m.stepping:
+				if wpct() >= 0.82:
+					cd = 2.0; ui.msg("짐이 너무 무거워 싸울 수 없습니다.", Color(1, 0.6, 0.4))
+				else: _player_attack(m)
 			return
 		_step_toward(Vector2i(m.gx, m.gy), true)
 		return
@@ -1174,7 +1308,8 @@ func _screenshot() -> void:
 	_add_drop("yeopjeon", 37, Vector2i(gx - 1, gy + 1))
 	_add_drop("haste", 1, Vector2i(gx + 1, gy + 2))
 	P.inv["bless_wpn"] = 1; enchant("wpn", true)
-	P.bag.append({"id": "dok_ring", "en": 0}); P.bag.append({"id": "bonghwang", "en": 0})
+	P.bag.append(mk("dok_ring")); P.bag.append(mk("bonghwang", false)); P.bag.append(mk("hwando", false)); P.shield = mk("wood_shield")
+	P.inv["identify"] = 3; P.clock = float(B.day_len) * 0.9
 	for i in 40: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_field.png"))
 	print("shot: saved field")

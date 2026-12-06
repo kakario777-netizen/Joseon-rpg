@@ -84,39 +84,45 @@
   "yeopjeon": {
    "name": "엽전",
    "type": "gold",
-   "grade": 0
+   "grade": 0,
+   "wt": 0
   },
   "potion_s": {
    "name": "회복탕",
    "type": "potion",
    "heal": 18,
    "price": 25,
-   "grade": 0
+   "grade": 0,
+   "wt": 3
   },
   "potion_m": {
    "name": "진한 회복탕",
    "type": "potion",
    "heal": 45,
    "price": 80,
-   "grade": 0
+   "grade": 0,
+   "wt": 5
   },
   "return_tal": {
    "name": "귀환 부적",
    "type": "return",
    "price": 40,
-   "grade": 0
+   "grade": 0,
+   "wt": 1
   },
   "ench_wpn": {
    "name": "무기 강화부적",
    "type": "enchant_w",
    "price": 300,
-   "grade": 0
+   "grade": 0,
+   "wt": 1
   },
   "ench_arm": {
    "name": "갑옷 강화부적",
    "type": "enchant_a",
    "price": 200,
-   "grade": 0
+   "grade": 0,
+   "wt": 1
   },
   "wood_sword": {
    "name": "목검",
@@ -128,7 +134,8 @@
    ],
    "safe": 6,
    "grade": 0,
-   "price": 0
+   "price": 0,
+   "wt": 20
   },
   "hwando": {
    "name": "환도",
@@ -140,7 +147,8 @@
    ],
    "safe": 6,
    "grade": 0,
-   "price": 600
+   "price": 600,
+   "wt": 40
   },
   "woldo": {
    "name": "월도",
@@ -152,7 +160,9 @@
    ],
    "safe": 6,
    "grade": 1,
-   "price": 2200
+   "price": 2200,
+   "wt": 90,
+   "two": true
   },
   "silver_sword": {
    "name": "은장도검",
@@ -165,7 +175,8 @@
    "safe": 6,
    "grade": 1,
    "price": 1500,
-   "silver": true
+   "silver": true,
+   "wt": 40
   },
   "cloth_armor": {
    "name": "무명 철릭",
@@ -174,7 +185,8 @@
    "ac": 1,
    "safe": 4,
    "grade": 0,
-   "price": 0
+   "price": 0,
+   "wt": 20
   },
   "leather": {
    "name": "가죽 두정갑",
@@ -183,7 +195,8 @@
    "ac": 3,
    "safe": 4,
    "grade": 0,
-   "price": 500
+   "price": 500,
+   "wt": 60
   },
   "iron_armor": {
    "name": "철 두정갑",
@@ -192,7 +205,8 @@
    "ac": 5,
    "safe": 4,
    "grade": 1,
-   "price": 1800
+   "price": 1800,
+   "wt": 150
   },
   "bisu": {
    "name": "비수",
@@ -204,7 +218,8 @@
    ],
    "safe": 6,
    "grade": 0,
-   "price": 300
+   "price": 300,
+   "wt": 10
   },
   "cheoltoe": {
    "name": "철퇴",
@@ -217,7 +232,8 @@
    "safe": 6,
    "grade": 0,
    "price": 900,
-   "undead": 2
+   "undead": 2,
+   "wt": 60
   },
   "hyeopdo": {
    "name": "협도",
@@ -229,7 +245,9 @@
    ],
    "safe": 6,
    "grade": 2,
-   "price": 3500
+   "price": 3500,
+   "wt": 90,
+   "two": true
   },
   "ssangsudo": {
    "name": "쌍수도",
@@ -241,7 +259,9 @@
    ],
    "safe": 6,
    "grade": 2,
-   "price": 5000
+   "price": 5000,
+   "wt": 100,
+   "two": true
   },
   "sain_geom": {
    "name": "사인검",
@@ -255,7 +275,8 @@
    "grade": 3,
    "price": 12000,
    "silver": true,
-   "undead": 4
+   "undead": 4,
+   "wt": 50
   },
   "swaeja": {
    "name": "쇄자갑",
@@ -264,7 +285,8 @@
    "ac": 4,
    "safe": 4,
    "grade": 1,
-   "price": 1200
+   "price": 1200,
+   "wt": 100
   },
   "duseok": {
    "name": "두석린갑",
@@ -273,7 +295,8 @@
    "ac": 7,
    "safe": 4,
    "grade": 2,
-   "price": 5000
+   "price": 5000,
+   "wt": 160
   },
   "yongrin": {
    "name": "용린갑",
@@ -282,7 +305,8 @@
    "ac": 9,
    "safe": 4,
    "grade": 3,
-   "price": 15000
+   "price": 15000,
+   "wt": 120
   },
   "jeonrip": {
    "name": "전립",
@@ -291,7 +315,8 @@
    "ac": 1,
    "safe": 4,
    "grade": 0,
-   "price": 150
+   "price": 150,
+   "wt": 10
   },
   "tugu": {
    "name": "철 투구",
@@ -300,7 +325,8 @@
    "ac": 2,
    "safe": 4,
    "grade": 1,
-   "price": 700
+   "price": 700,
+   "wt": 30
   },
   "bonghwang": {
    "name": "봉황 투구",
@@ -309,7 +335,8 @@
    "ac": 3,
    "safe": 4,
    "grade": 2,
-   "price": 4000
+   "price": 4000,
+   "wt": 30
   },
   "str_ring": {
    "name": "힘의 가락지",
@@ -317,7 +344,8 @@
    "slot": "ring",
    "grade": 1,
    "price": 2000,
-   "str": 1
+   "str": 1,
+   "wt": 2
   },
   "hp_ring": {
    "name": "기운 가락지",
@@ -325,7 +353,8 @@
    "slot": "ring",
    "grade": 1,
    "price": 2000,
-   "hp": 20
+   "hp": 20,
+   "wt": 2
   },
   "guard_ring": {
    "name": "수호 가락지",
@@ -333,7 +362,8 @@
    "slot": "ring",
    "grade": 2,
    "price": 3000,
-   "ac": 1
+   "ac": 1,
+   "wt": 2
   },
   "dok_ring": {
    "name": "도깨비 가락지",
@@ -342,41 +372,170 @@
    "grade": 3,
    "price": 8000,
    "str": 2,
-   "hp": 10
+   "hp": 10,
+   "wt": 2
   },
   "potion_l": {
    "name": "맑은 회복탕",
    "type": "potion",
    "heal": 80,
    "price": 200,
-   "grade": 0
+   "grade": 0,
+   "wt": 6
   },
   "haste": {
    "name": "가속탕",
    "type": "haste",
    "dur": 300,
    "price": 120,
-   "grade": 0
+   "grade": 0,
+   "wt": 3
   },
   "teleport": {
    "name": "순간이동 부적",
    "type": "teleport",
    "price": 60,
-   "grade": 0
+   "grade": 0,
+   "wt": 1
   },
   "bless_wpn": {
    "name": "축복받은 무기 강화부적",
    "type": "enchant_w",
    "bless": true,
    "price": 3000,
-   "grade": 1
+   "grade": 1,
+   "wt": 1
   },
   "bless_arm": {
    "name": "축복받은 갑옷 강화부적",
    "type": "enchant_a",
    "bless": true,
    "price": 2000,
-   "grade": 1
+   "grade": 1,
+   "wt": 1
+  },
+  "wood_shield": {
+   "name": "나무 방패",
+   "type": "armor",
+   "slot": "shield",
+   "ac": 1,
+   "safe": 4,
+   "grade": 0,
+   "price": 200,
+   "wt": 30
+  },
+  "iron_shield": {
+   "name": "철 방패",
+   "type": "armor",
+   "slot": "shield",
+   "ac": 2,
+   "safe": 4,
+   "grade": 1,
+   "price": 900,
+   "wt": 60
+  },
+  "black_shield": {
+   "name": "흑무사 방패",
+   "type": "armor",
+   "slot": "shield",
+   "ac": 3,
+   "safe": 4,
+   "grade": 2,
+   "price": 4000,
+   "wt": 70
+  },
+  "dopo": {
+   "name": "무명 도포",
+   "type": "armor",
+   "slot": "cloak",
+   "ac": 1,
+   "safe": 4,
+   "grade": 0,
+   "price": 250,
+   "wt": 10
+  },
+  "leather_cloak": {
+   "name": "가죽 망토",
+   "type": "armor",
+   "slot": "cloak",
+   "ac": 2,
+   "safe": 4,
+   "grade": 1,
+   "price": 1200,
+   "wt": 20
+  },
+  "leather_glove": {
+   "name": "가죽 장갑",
+   "type": "armor",
+   "slot": "glove",
+   "ac": 1,
+   "safe": 4,
+   "grade": 0,
+   "price": 300,
+   "wt": 8
+  },
+  "iron_glove": {
+   "name": "철 토시",
+   "type": "armor",
+   "slot": "glove",
+   "ac": 2,
+   "safe": 4,
+   "grade": 1,
+   "price": 1500,
+   "wt": 20
+  },
+  "jipsin": {
+   "name": "짚신",
+   "type": "armor",
+   "slot": "boots",
+   "ac": 1,
+   "safe": 4,
+   "grade": 0,
+   "price": 100,
+   "wt": 5
+  },
+  "leather_boots": {
+   "name": "가죽신",
+   "type": "armor",
+   "slot": "boots",
+   "ac": 2,
+   "safe": 4,
+   "grade": 1,
+   "price": 900,
+   "wt": 15
+  },
+  "jade_norigae": {
+   "name": "옥 노리개",
+   "type": "acc",
+   "slot": "amulet",
+   "grade": 1,
+   "price": 2500,
+   "wt": 3,
+   "hp": 15
+  },
+  "tiger_norigae": {
+   "name": "호랑이 발톱 노리개",
+   "type": "acc",
+   "slot": "amulet",
+   "grade": 2,
+   "price": 6000,
+   "wt": 3,
+   "str": 1,
+   "ac": 1
+  },
+  "identify": {
+   "name": "확인 부적",
+   "type": "identify",
+   "price": 50,
+   "grade": 0,
+   "wt": 1
+  },
+  "uncurse": {
+   "name": "해주 부적",
+   "type": "uncurse",
+   "price": 150,
+   "grade": 0,
+   "wt": 1
   }
  },
  "monsters": {
@@ -428,6 +587,14 @@
     [
      "haste",
      0.01
+    ],
+    [
+     "jipsin",
+     0.02
+    ],
+    [
+     "identify",
+     0.02
     ]
    ]
   },
@@ -465,6 +632,14 @@
     [
      "teleport",
      0.03
+    ],
+    [
+     "leather_glove",
+     0.01
+    ],
+    [
+     "identify",
+     0.03
     ]
    ]
   },
@@ -501,6 +676,14 @@
     ],
     [
      "teleport",
+     0.03
+    ],
+    [
+     "dopo",
+     0.01
+    ],
+    [
+     "identify",
      0.03
     ]
    ]
@@ -548,6 +731,18 @@
     [
      "haste",
      0.03
+    ],
+    [
+     "leather_boots",
+     0.008
+    ],
+    [
+     "leather_cloak",
+     0.005
+    ],
+    [
+     "identify",
+     0.04
     ]
    ]
   },
@@ -594,6 +789,14 @@
     [
      "bless_arm",
      0.003
+    ],
+    [
+     "tiger_norigae",
+     0.004
+    ],
+    [
+     "leather_cloak",
+     0.02
     ]
    ]
   },
@@ -644,6 +847,18 @@
     [
      "teleport",
      0.05
+    ],
+    [
+     "wood_shield",
+     0.02
+    ],
+    [
+     "identify",
+     0.05
+    ],
+    [
+     "uncurse",
+     0.02
     ]
    ]
   },
@@ -687,6 +902,14 @@
     [
      "haste",
      0.04
+    ],
+    [
+     "leather_glove",
+     0.02
+    ],
+    [
+     "identify",
+     0.05
     ]
    ]
   },
@@ -747,6 +970,22 @@
     [
      "hyeopdo",
      0.1
+    ],
+    [
+     "iron_shield",
+     0.3
+    ],
+    [
+     "iron_glove",
+     0.2
+    ],
+    [
+     "identify",
+     1.0,
+     [
+      2,
+      4
+     ]
     ]
    ]
   },
@@ -801,6 +1040,18 @@
     [
      "bless_wpn",
      0.003
+    ],
+    [
+     "iron_shield",
+     0.008
+    ],
+    [
+     "uncurse",
+     0.03
+    ],
+    [
+     "identify",
+     0.06
     ]
    ]
   },
@@ -843,6 +1094,10 @@
     [
      "potion_l",
      0.03
+    ],
+    [
+     "identify",
+     0.05
     ]
    ]
   },
@@ -889,6 +1144,14 @@
     [
      "bless_arm",
      0.01
+    ],
+    [
+     "jade_norigae",
+     0.01
+    ],
+    [
+     "uncurse",
+     0.05
     ]
    ]
   },
@@ -936,6 +1199,18 @@
     [
      "teleport",
      0.05
+    ],
+    [
+     "wood_shield",
+     0.02
+    ],
+    [
+     "uncurse",
+     0.04
+    ],
+    [
+     "identify",
+     0.06
     ]
    ]
   },
@@ -979,6 +1254,14 @@
     [
      "potion_l",
      0.05
+    ],
+    [
+     "jade_norigae",
+     0.006
+    ],
+    [
+     "uncurse",
+     0.06
     ]
    ]
   },
@@ -1038,6 +1321,18 @@
     [
      "hyeopdo",
      0.005
+    ],
+    [
+     "black_shield",
+     0.006
+    ],
+    [
+     "iron_glove",
+     0.01
+    ],
+    [
+     "identify",
+     0.1
     ]
    ]
   },
@@ -1102,6 +1397,14 @@
     [
      "bless_arm",
      0.3
+    ],
+    [
+     "tiger_norigae",
+     0.2
+    ],
+    [
+     "black_shield",
+     0.2
     ]
    ]
   }
@@ -1122,6 +1425,8 @@
     "potion_m",
     "potion_l",
     "haste",
+    "identify",
+    "uncurse",
     "teleport",
     "return_tal",
     "ench_wpn",
@@ -1136,12 +1441,17 @@
     "bisu",
     "hwando",
     "cheoltoe",
-    "leather",
-    "jeonrip",
-    "swaeja",
-    "tugu",
     "woldo",
-    "iron_armor"
+    "wood_shield",
+    "jeonrip",
+    "tugu",
+    "leather",
+    "swaeja",
+    "iron_armor",
+    "dopo",
+    "leather_glove",
+    "jipsin",
+    "leather_boots"
    ]
   }
  },
