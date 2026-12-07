@@ -957,7 +957,14 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 			m.albedo_color = Color(0.92, 0.86, 0.7); m.emission_enabled = true; m.emission = Color(0.3, 0.25, 0.1)
 	mi.material_override = m
 	mi.position.y = 0.06
-	root.add_child(mi)
+	var ic = ui.icon_tex(id)
+	if ic != null:   # 리니지처럼 바닥에 아이템 그림
+		var sp := Sprite3D.new(); sp.texture = ic; sp.pixel_size = 0.0045
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.shaded = false
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD; sp.position.y = 0.32
+		root.add_child(sp)
+	else:
+		root.add_child(mi)
 	var txt: String = ("엽전 (%d)" % n) if it.type == "gold" else (it.name + (" (%d)" % n if n > 1 else ""))
 	var lb := _label(txt, GRADE_COL[grade], 0.45, 50)
 	lb.outline_size = 8
