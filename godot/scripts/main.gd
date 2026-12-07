@@ -1481,8 +1481,9 @@ func _screenshot() -> void:
 	var spots := [["village2", 101, 197], ["fields", 128, 152], ["gotjawal", 120, 66], ["seobin", 47, 146], ["hill", 64, 88],
 		["biyang", 203, 59], ["tombs", 186, 146], ["jinteo", 180, 196], ["udobong", 206, 216], ["cave", 193, 230]]
 	if "--uionly" in args: spots = []
+	if "--cave" in args: spots = [["cave1a", 56, 33, "cave1"], ["cave1b", 110, 72, "cave1"], ["cave2a", 26, 40, "cave2"], ["cave2b", 60, 60, "cave2"]]
 	for sp in spots:
-		enter_map("tamra", Vector2(sp[1] + 0.5, sp[2] + 0.5))
+		enter_map(sp[3] if sp.size() > 3 else "tamra", Vector2(sp[1] + 0.5, sp[2] + 0.5))
 		for i in 10: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % sp[0]))
 		print("shot: ", sp[0])
