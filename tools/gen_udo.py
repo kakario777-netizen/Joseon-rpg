@@ -381,11 +381,11 @@ zones = [
     zone('서북 현무암 언덕', 'hill', [['bandit', 26], ['bandit_ar', 14], ['bandit_boss', 1]]),
     zone('곶자왈 숲', 'gotjawal', [['wolf', 20], ['changgwi', 14]]),
     zone('하고수동 해변', 'hagosu', [['dokkaebi', 8]]),
-    zone('비양도', 'biyang', [['dokkaebi', 30]]),
-    zone('산담 무덤', 'tombs', [['skeleton', 20], ['wonggwi', 12]]),
+    zone('비양도', 'biyang', [['dokkaebi', 30], ['dokkaebi_mudang', 1]]),
+    zone('산담 무덤', 'tombs', [['skeleton', 20], ['wonggwi', 12], ['dokkaebibul', 8]]),
     zone('돌칸이 벼랑', 'cliff', [['spider', 20], ['spider_k', 6]]),
-    zone('옛 진터', 'jinteo', [['skel_knight', 14]]),
-    zone('우도봉', 'udobong', []),
+    zone('옛 진터', 'jinteo', [['skel_knight', 14], ['gwigeom', 1]]),
+    zone('우도봉', 'udobong', [['seokjangseung', 10]]),
     zone('검멀레 해변', 'geommeolle', []),
 ]
 # 구역 이름 표시용(겹치는 곳은 앞의 것이 이김) — 우도봉·검멀레는 몹 없음

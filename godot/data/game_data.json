@@ -1407,6 +1407,220 @@
      0.2
     ]
    ]
+  },
+  "dokkaebibul": {
+   "name": "도깨비불",
+   "lv": 11,
+   "hp": 70,
+   "ac": 6,
+   "dmg": [
+    4,
+    9
+   ],
+   "exp": 60,
+   "speed": 2.0,
+   "color": "#4aa0ff",
+   "size": 0.8,
+   "shape": "horn",
+   "aggr": true,
+   "undead": true,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      45,
+      105
+     ]
+    ],
+    [
+     "potion_m",
+     0.1
+    ],
+    [
+     "ench_arm",
+     0.02
+    ],
+    [
+     "identify",
+     0.06
+    ],
+    [
+     "uncurse",
+     0.04
+    ],
+    [
+     "guard_ring",
+     0.004
+    ]
+   ]
+  },
+  "seokjangseung": {
+   "name": "석장승",
+   "lv": 12,
+   "hp": 180,
+   "ac": 1,
+   "dmg": [
+    5,
+    11
+   ],
+   "exp": 95,
+   "speed": 0.9,
+   "color": "#8a8680",
+   "size": 1.2,
+   "shape": "mask",
+   "aggr": false,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      90,
+      180
+     ]
+    ],
+    [
+     "potion_m",
+     0.15
+    ],
+    [
+     "ench_wpn",
+     0.02
+    ],
+    [
+     "ench_arm",
+     0.03
+    ],
+    [
+     "iron_glove",
+     0.01
+    ],
+    [
+     "hp_ring",
+     0.004
+    ]
+   ]
+  },
+  "dokkaebi_mudang": {
+   "name": "도깨비 무당",
+   "lv": 13,
+   "hp": 360,
+   "ac": 3,
+   "dmg": [
+    5,
+    12
+   ],
+   "exp": 420,
+   "speed": 1.4,
+   "color": "#6a2a7a",
+   "size": 1.3,
+   "shape": "horn",
+   "aggr": true,
+   "boss": true,
+   "respawn": 1200,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      450,
+      900
+     ]
+    ],
+    [
+     "ench_wpn",
+     0.4
+    ],
+    [
+     "ench_arm",
+     0.4
+    ],
+    [
+     "bless_arm",
+     0.12
+    ],
+    [
+     "dok_ring",
+     0.25
+    ],
+    [
+     "jade_norigae",
+     0.08
+    ],
+    [
+     "woldo",
+     0.1
+    ],
+    [
+     "identify",
+     1.0,
+     [
+      2,
+      4
+     ]
+    ]
+   ]
+  },
+  "gwigeom": {
+   "name": "귀검",
+   "lv": 16,
+   "hp": 480,
+   "ac": 0,
+   "dmg": [
+    6,
+    13
+   ],
+   "exp": 650,
+   "speed": 1.3,
+   "color": "#30303a",
+   "size": 1.4,
+   "shape": "mask",
+   "aggr": true,
+   "boss": true,
+   "undead": true,
+   "respawn": 3600,
+   "drops": [
+    [
+     "yeopjeon",
+     1,
+     [
+      700,
+      1300
+     ]
+    ],
+    [
+     "ench_wpn",
+     0.5
+    ],
+    [
+     "bless_wpn",
+     0.15
+    ],
+    [
+     "black_shield",
+     0.2
+    ],
+    [
+     "sain_geom",
+     0.04
+    ],
+    [
+     "tiger_norigae",
+     0.06
+    ],
+    [
+     "duseok",
+     0.1
+    ],
+    [
+     "identify",
+     1.0,
+     [
+      3,
+      5
+     ]
+    ]
+   ]
   }
  },
  "npcs": {

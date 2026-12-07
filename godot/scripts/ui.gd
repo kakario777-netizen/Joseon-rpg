@@ -420,6 +420,12 @@ func update_buff(t: float) -> void:
 func update_zone(z: String) -> void:
 	if z == _zone: return
 	_zone = z; zone_lb.text = z
+	# 리니지처럼 새 지역에 들어서면 이름이 크게 떴다가 사라짐
+	var big := lab(z, 40, Color(1, 0.9, 0.7), true); big.set_anchors_preset(Control.PRESET_CENTER)
+	big.position = Vector2(-300, -170); big.size = Vector2(600, 60); big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	big.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9)); big.add_theme_constant_override("outline_size", 8)
+	big.modulate.a = 0.0; hud.add_child(big)
+	var tw := create_tween(); tw.tween_property(big, "modulate:a", 1.0, 0.5); tw.tween_interval(1.6); tw.tween_property(big, "modulate:a", 0.0, 0.9); tw.tween_callback(big.queue_free)
 
 # 조사 고르기: "막쇠이(가)" → "막쇠가", "쌍수도을(를)" → "쌍수도를"
 const JOSA := {"이(가)": ["이", "가"], "을(를)": ["을", "를"], "은(는)": ["은", "는"], "과(와)": ["과", "와"], "으로(로)": ["으로", "로"]}
