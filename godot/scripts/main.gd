@@ -13,8 +13,7 @@ const T_WATER := 0
 const MOB_MODEL := {"rat": "m_rat", "boar": "m_boar", "dog": "m_dog", "wolf": "m_wolf", "changgwi": "m_tiger", "bandit": "m_bandit",
 	"bandit_ar": "m_bandit_ar", "bandit_boss": "m_bandit_boss", "dokkaebi": "m_dokkaebi", "spider": "m_spider", "spider_k": "m_spider_k",
 	"skeleton": "m_skeleton", "wonggwi": "m_wonggwi", "skel_knight": "m_skel_knight", "imugi": "m_imugi", "scarecrow": "scarecrow",
-	# 그림 오기 전 임시: 비슷한 몹 그림 빌려 씀
-	"dokkaebibul": "m_wonggwi", "seokjangseung": "m_skeleton", "dokkaebi_mudang": "m_dokkaebi", "gwigeom": "m_skel_knight"}
+	"dokkaebibul": "m_dokkaebibul", "seokjangseung": "m_seokjangseung", "dokkaebi_mudang": "m_dokkaebi_mudang", "gwigeom": "m_gwigeom"}
 
 var G := {}                        # 게임 데이터 (아이템·몬스터·퀘스트…)
 var P := {}                        # 플레이어 (저장되는 값)
