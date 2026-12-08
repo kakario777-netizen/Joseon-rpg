@@ -1,0 +1,54 @@
+# 픽셀랩 결과(pixellab/out/<작업>/) → 게임 시트(godot/assets/sprites/<이름>.png) + data/sprites.json
+#   줄: 0 = 서 있기(방향 그림), 그 아래 걷기 n장, 공격 m장 / 칸: 8방향(남, 남서, 서, 북서, 북, 북동, 동, 남동)
+import json, os, sys, glob
+import numpy as np
+from PIL import Image
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'pixellab/out'
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'godot')
+DIRS = ['south', 'south-west', 'west', 'north-west', 'north', 'north-east', 'east', 'south-east']
+TARGET = {}   # 이름별 키(칸). 없으면 2.0
+if os.path.exists(f'{OUT}/targets.json'): TARGET = json.load(open(f'{OUT}/targets.json'))
+
+infos = {}
+for f in glob.glob(f'{OUT}/*/info.json'):
+    i = json.load(open(f)); d = os.path.dirname(f)
+    infos.setdefault(i['id'], []).append((d, i))
+meta_all = json.load(open(f'{ROOT}/data/sprites.json'))
+for cid, lst in infos.items():
+    base = min(lst, key=lambda x: len(x[0]))[0]          # 이름이 가장 짧은 폴더 = 만든 작업
+    name = os.path.basename(base)
+    d, info = max(lst, key=lambda x: len(x[1].get('animations', [])))
+    rows = []   # [(동작, [8방향 그림])]
+    rot = [Image.open(f'{d}/c_rotation_urls_{k}.png').convert('RGBA') if os.path.exists(f'{d}/c_rotation_urls_{k}.png') else None for k in DIRS]
+    if any(r is None for r in rot): print(name, '방향 그림 모자람'); continue
+    rows.append(('idle', [rot]))
+    for ai, a in enumerate(info.get('animations', [])):
+        kind = 'walk' if 'walk' in (a.get('animation_type') or '') else ('attack' if 'attack' in json.dumps(a).lower() or ai > 0 else 'walk')
+        by = {}
+        for di, dd in enumerate(a['directions']):
+            fr = sorted(glob.glob(f'{d}/c_animations_{ai}_directions_{di}_frames_*.png'), key=lambda p: int(p.rsplit('_', 1)[1][:-4]))
+            by[dd['direction']] = [Image.open(p).convert('RGBA') for p in fr]
+        if not all(k in by for k in DIRS): print(name, kind, '방향 모자람', list(by)); continue
+        n = min(len(by[k]) for k in DIRS)
+        rows.append((kind, [[by[k][f] for k in DIRS] for f in range(n)]))
+    C = max(im.width for _, fr in rows for row in fr for im in row)
+    R = sum(len(fr) for _, fr in rows)
+    sheet = Image.new('RGBA', (C * 8, C * R)); anims = {}; r = 0
+    for kind, fr in rows:
+        anims[kind] = [r, len(fr)]
+        for row in fr:
+            for k, im in enumerate(row):
+                sheet.paste(im, (k * C + (C - im.width) // 2, r * C + (C - im.height) // 2), im)
+            r += 1
+    a = np.asarray(sheet)[..., 3] > 128
+    cell = a[0:C]; ys = np.where(cell.any(1))[0]
+    foot = int(ys.max()); solid = int(ys.max() - ys.min() + 1)
+    cx = []
+    for k in range(8):
+        c = a[0:C, k * C:(k + 1) * C]; low = c[int(foot - solid * 0.3):foot + 1]; xs = np.where(low.any(0))[0]
+        cx.append(float((xs.min() + xs.max()) / 2) if len(xs) else C / 2)
+    sheet.save(f'{ROOT}/assets/sprites/{name}.png')
+    meta_all[name] = {'w': C, 'h': C, 'cx': cx, 'foot': foot, 'solid_h': solid, 'target': TARGET.get(name, 2.0), 'anims': anims, 'rows': R}
+    print(name, sheet.size, anims)
+json.dump(meta_all, open(f'{ROOT}/data/sprites.json', 'w'))

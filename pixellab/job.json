@@ -1,0 +1,30 @@
+{
+ "note": "시험: 도깨비 1종 — 8방향 + 걷기 + 공격 (리니지1 감성 반실사 도트)",
+ "tasks": [
+  {
+   "name": "px_dokkaebi",
+   "path": "/create-character-v3",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG monster pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Korean dokkaebi goblin: green-grey muscular skin, one short horn, wild black hair, tiger-skin loincloth, holding a spiked wooden club (bangmangi), menacing grin",
+    "n_directions": 8,
+    "image_size": {"width": 128, "height": 128},
+    "view": "low top-down"
+   },
+   "fallback": {"image_size": {"width": 64, "height": 64}}
+  },
+  {
+   "name": "px_dokkaebi_walk",
+   "path": "/animate-character",
+   "character_ref": "px_dokkaebi",
+   "body": {"template_action": "walking", "mode": "pixminimax",
+    "directions": ["south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"]}
+  },
+  {
+   "name": "px_dokkaebi_attack",
+   "path": "/animate-character",
+   "character_ref": "px_dokkaebi",
+   "body": {"action_description": "attacks: raises the spiked wooden club overhead and smashes it down forward", "animation_name": "attack", "mode": "pixminimax",
+    "directions": ["south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"]}
+  }
+ ]
+}
