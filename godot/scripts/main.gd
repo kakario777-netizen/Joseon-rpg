@@ -463,6 +463,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	if not _prop_mats.has(id) and id in SEE_THRU:   # 큰 나무·집: 주인공이 뒤에 있으면 그 자리만 비쳐 보이게
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
 		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
+		sm.set_shader_parameter("qsize", Vector2(qw, qh))
 		_prop_mats[id] = sm; _seethru_mats.append(sm)
 	if not _prop_mats.has(id):
 		var mt := StandardMaterial3D.new()
@@ -485,10 +486,12 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
+	if not flip or id == "jeju_wall": _shadow_mm(id, float(m.n), pts, push + Vector3(0.7071, 0, -0.7071) * float(m.n) * 0.12)   # 해는 왼쪽 위 → 그림자는 오른쪽 아래
 
-const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house"]
+const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house", "lighthouse", "bongsu", "sea_cave", "bulteok", "cave_pillar", "cave_exit", "cave_stairs_up", "imugi_altar", "cave_wreck"]
 var _seethru_mats: Array = []
 var _seethru_sh: Shader = null
+# 주인공을 가린 그림은 통째로 반투명(촘촘한 체크 무늬로 비침) — 리니지처럼
 func _seethru_shader() -> Shader:
 	if _seethru_sh: return _seethru_sh
 	_seethru_sh = Shader.new()
@@ -497,12 +500,24 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform vec2 hero_uv = vec2(-9.0);
 uniform float hero_depth = 0.0;
-uniform float aspect = 2.0;
+uniform vec2 qsize = vec2(1.0);
+varying flat vec4 rect;
+varying flat float odepth;
+vec2 to_uv(mat4 m, vec3 p, mat4 v, mat4 pr) {
+	vec4 c = pr * v * m * vec4(p, 1.0);
+	return c.xy / c.w * vec2(0.5, -0.5) + 0.5;
+}
+void vertex() {
+	vec2 a = to_uv(MODEL_MATRIX, vec3(-qsize.x * 0.5, qsize.y * 0.08, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
+	vec2 b = to_uv(MODEL_MATRIX, vec3(qsize.x * 0.5, qsize.y, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
+	rect = vec4(min(a, b), max(a, b));
+	odepth = -(VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z + qsize.x * 0.433;   // 그림 밑동(땅 위치)의 깊이
+}
 void fragment() {
 	vec4 c = texture(tex, UV);
 	if (c.a < 0.5) discard;
-	vec2 d = (SCREEN_UV - hero_uv) * vec2(aspect, 1.0);
-	if (-VERTEX.z < hero_depth - 0.3 && length(d / vec2(1.0, 1.5)) < 0.09) {
+	bool inside = hero_uv.x > rect.x && hero_uv.x < rect.z && hero_uv.y > rect.y && hero_uv.y < rect.w;
+	if (inside && odepth < hero_depth) {
 		if ((int(FRAGCOORD.x) + int(FRAGCOORD.y)) % 2 == 0) discard;
 	}
 	ALBEDO = c.rgb;
@@ -511,12 +526,32 @@ void fragment() {
 
 func _seethru_update() -> void:
 	if _seethru_mats.is_empty() or hero == null or cam == null: return
-	var hp: Vector3 = hero.global_position + Vector3(0, 1.0, 0)
+	var hp: Vector3 = hero.global_position + Vector3(0, 0.9, 0)
 	var vs := get_viewport().get_visible_rect().size
 	var uv := cam.unproject_position(hp) / vs
-	var dep := -(cam.global_transform.affine_inverse() * hp).z
+	var dep := -(cam.global_transform.affine_inverse() * hero.global_position).z
 	for m in _seethru_mats:
-		m.set_shader_parameter("hero_uv", uv); m.set_shader_parameter("hero_depth", dep); m.set_shader_parameter("aspect", vs.x / vs.y)
+		m.set_shader_parameter("hero_uv", uv); m.set_shader_parameter("hero_depth", dep)
+
+# 바닥 그림자: 물건·캐릭터 밑에 깔리는 흐린 타원 (종이 붙인 느낌 없애기)
+var _shadow_mat: StandardMaterial3D = null
+func shadow_mat() -> ShaderMaterial:
+	return load("res://scripts/actor.gd")._shadow_mat()
+const SHADOW_K := {"tree_a": [0.75, 0.42], "tree_b": [0.75, 0.42], "pine_a": [0.6, 0.35], "pine_b": [0.55, 0.32], "jeju_wall": [1.0, 0.3],
+	"jeju_house": [1.1, 0.75], "fern_a": [0.9, 0.5], "shrub_a": [0.95, 0.55], "shrub_b": [0.8, 0.45], "lantern": [0.9, 0.5], "cave_torch": [1.3, 0.7],
+	"lighthouse": [0.95, 0.6], "harubang": [0.95, 0.55]}
+func _shadow_mm(id: String, n: float, pts: Array, off: Vector3) -> void:
+	if id in ["cave_tidepool", "cave_bones", "bulteok", "firepit", "tomb_mound"]: return   # 땅에 납작한 것은 그림자 없음
+	var k: Array = SHADOW_K.get(id, [0.95, 0.5])
+	var pm := PlaneMesh.new(); pm.size = Vector2(n * k[0], n * k[1]); pm.material = shadow_mat()
+	var b := Basis(Vector3.UP, PI / 4)   # 화면 가로 방향으로 납작한 타원
+	var xs: Array = []
+	for p in pts: xs.append(Transform3D(b, p + off + Vector3(0, 0.03, 0)))   # 그림 밑동(화면상 바닥)에 맞춤
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = pm; mm.instance_count = xs.size()
+	for i in xs.size(): mm.set_instance_transform(i, xs[i])
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mmi.visibility_range_end = 95.0
+	world.add_child(mmi)
 
 # 제주 소품 (그림 오기 전 임시 모양)
 const PRIM_KINDS := ["harubang", "bangsatap", "lighthouse", "bongsu", "mound", "boat", "firepit", "basket"]

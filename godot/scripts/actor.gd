@@ -13,6 +13,7 @@ var dir_i := 0
 var ch := 0.0
 var anims := {}            # 동작 프레임 그림이 있으면: 이름 → [시작 줄, 장수]
 var row := 0
+var shadow: MeshInstance3D
 const FPS := {"idle": 3.0, "walk": 11.0, "attack": 12.0, "death": 6.0, "hit": 12.0}
 const WORLD := 0.5         # 0 A.D. 단위 → 게임 칸
 
@@ -37,6 +38,12 @@ func setup(name: String, meta: Dictionary) -> void:
 	else:
 		spr.pixel_size = PX * SCALE.get(name, 1.0)
 	add_child(spr)
+	var tgt := float(meta.get("target", 2.0))   # 발밑 그림자 (땅에 서 있는 느낌)
+	var sh := MeshInstance3D.new(); var pm := PlaneMesh.new()
+	pm.size = Vector2(clamp(tgt * 0.5, 0.5, 2.6), clamp(tgt * 0.28, 0.3, 1.5)); pm.material = _shadow_mat()
+	sh.mesh = pm; sh.rotation.y = PI / 4; sh.position = Vector3(0.05, 0.035, 0.05)
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sh); shadow = sh
 	_set_dir(0)
 
 func _set_dir(i: int) -> void:
@@ -53,6 +60,7 @@ func play_anim(a: String, restart := false) -> void:
 	anim = a; t = 0.0
 
 func _process(dt: float) -> void:
+	if shadow: shadow.global_rotation = Vector3(0, PI / 4, 0)
 	t += dt
 	var cam := get_viewport().get_camera_3d()
 	if cam:   # 바라보는 방향 → 화면 방향 → 8방향 그림 고르기
@@ -101,3 +109,21 @@ func _frames() -> void:
 	if nr != row: row = nr; _region()
 	spr.modulate = Color(1, 0.45, 0.45) if anim == "hit" and t < 0.18 else Color.WHITE
 	spr.position = Vector3.ZERO
+
+static var _sm: ShaderMaterial = null
+static func _shadow_mat() -> ShaderMaterial:
+	if _sm: return _sm
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform float strength = 0.72;
+const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+void fragment() {
+	float d = length(UV - vec2(0.5)) * 2.0;
+	float a = (1.0 - smoothstep(0.25, 1.0, d)) * strength;
+	ivec2 p = ivec2(FRAGCOORD.xy) % 4;
+	if (a <= (BAYER[p.y * 4 + p.x] + 0.5) / 16.0) discard;   // 촘촘한 점으로 반투명 효과(투명 섞기 없이)
+	ALBEDO = vec3(0.07, 0.06, 0.05);
+}"""
+	_sm = ShaderMaterial.new(); _sm.shader = sh
+	return _sm
