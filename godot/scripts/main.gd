@@ -5,7 +5,7 @@ extends Node3D
 const STEP_TIME := 0.42            # 한 칸 걷는 시간
 const ATK_CD := 1.0                # 내 공격 간격
 const MOB_CD := 1.6                # 몬스터 공격 간격
-const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave", "barley", "canola", "whitesand", "blacksand", "basalt"]
+const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave", "barley", "canola", "whitesand", "blacksand", "basalt", "cavefloor"]
 const CAM_WIDTH := 10.0   # 가로 화면: 세로로 보이는 땅 크기
 const ACTIVE_R := 16               # 몬스터 3D 모델을 띄우는 거리(칸)
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
@@ -426,15 +426,20 @@ func _deco() -> void:
 		for part in parts_of[m]:
 			_multimesh(part[0], groups[key], part[1])
 	if walls.size():   # 동굴 벽
-		var bm := BoxMesh.new(); bm.size = Vector3(1.0, 1.8, 1.0)
-		bm.material = _ph_material("rock_ground")
+		var bm := BoxMesh.new(); bm.size = Vector3(1.0, 1.1, 1.0)
+		var wm := StandardMaterial3D.new(); wm.albedo_texture = load("res://data/tex/cavewall.png")
+		wm.uv1_triplanar = true; wm.uv1_scale = Vector3(0.6, 0.6, 0.6); wm.roughness = 0.85; wm.albedo_color = Color(0.9, 0.9, 0.95)
+		bm.material = wm
 		var xs: Array = []
-		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.9, 0)))
+		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.55, 0)))
 		_multimesh(bm, xs, Transform3D())
 
 # 그림 소품: 카메라를 바라보는 세로 판(그림 아래쪽 = 땅). assets/props/<id>.png + data/props.json
 const PROP_OF := {"house": "jeju_house", "wall_s": "jeju_wall", "harubang": "harubang", "bangsatap": "bangsatap", "lighthouse": "lighthouse",
-	"bongsu": "bongsu", "mound": "tomb_mound", "boat": "teu_boat", "bulteok": "bulteok", "sea_cave": "sea_cave"}
+	"bongsu": "bongsu", "mound": "tomb_mound", "boat": "teu_boat", "bulteok": "bulteok", "sea_cave": "sea_cave",
+	"cave_pillar": "cave_pillar", "cave_stalagmite": "cave_stalagmite", "cave_tidepool": "cave_tidepool", "cave_wreck": "cave_wreck",
+	"cave_bones": "cave_bones", "cave_torch": "cave_torch", "cave_exit": "cave_exit", "cave_stairs_down": "cave_stairs_down",
+	"cave_stairs_up": "cave_stairs_up", "imugi_altar": "imugi_altar"}
 var _props = null
 var _prop_mats := {}
 func _props_meta() -> Dictionary:
@@ -456,6 +461,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; mt.alpha_scissor_threshold = 0.5
 		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		if id.begins_with("cave_") and id != "cave_torch": mt.albedo_color = Color(0.78, 0.76, 0.74)   # 동굴 속은 조금 어둡게
 		_prop_mats[id] = mt
 	q.material = _prop_mats[id]
 	var b := Basis(Vector3.UP, PI / 4)
@@ -1481,7 +1487,7 @@ func _screenshot() -> void:
 	var spots := [["village2", 101, 197], ["fields", 128, 152], ["gotjawal", 120, 66], ["seobin", 47, 146], ["hill", 64, 88],
 		["biyang", 203, 59], ["tombs", 186, 146], ["jinteo", 180, 196], ["udobong", 206, 216], ["cave", 193, 230]]
 	if "--uionly" in args: spots = []
-	if "--cave" in args: spots = [["cave1a", 56, 33, "cave1"], ["cave1b", 110, 72, "cave1"], ["cave2a", 26, 40, "cave2"], ["cave2b", 60, 60, "cave2"]]
+	if "--cave" in args: spots = [["cave1a", 20, 21, "cave1"], ["cave1b", 13, 75, "cave1"], ["cave2a", 18, 21, "cave2"], ["cave2b", 95, 41, "cave2"]]
 	for sp in spots:
 		enter_map(sp[3] if sp.size() > 3 else "tamra", Vector2(sp[1] + 0.5, sp[2] + 0.5))
 		for i in 10: await get_tree().process_frame
