@@ -218,8 +218,8 @@ func _play_bgm(kind: String) -> void:
 # 리니지 색감: 전체를 어둡고 칙칙하게(채도↓·밝기↓·흙빛), 가장자리 살짝 어둡게. UI는 안 건드림(UI보다 아래 층)
 var grade_mat: ShaderMaterial
 # 곳마다 밝기·빛 색 (리니지처럼 밝은 들판은 밝고, 숲·무덤은 그늘지고, 동굴은 횃불·몸 주변만 보임)
-const ZONE_LIGHT := {"곶자왈 숲": [0.66, Color(0.86, 1.0, 0.86)], "산담 무덤": [0.62, Color(0.82, 0.88, 1.08)], "옛 진터": [0.6, Color(0.85, 0.86, 1.05)],
-	"돌칸이 벼랑": [0.74, Color(0.92, 0.94, 1.0)], "서북 현무암 언덕": [0.9, Color(1.0, 0.97, 0.94)], "비양도": [0.88, Color(0.95, 0.98, 1.04)]}
+const ZONE_LIGHT := {"곶자왈 숲": [0.9, Color(0.93, 1.0, 0.92)], "산담 무덤": [0.9, Color(0.9, 0.94, 1.04)], "옛 진터": [0.88, Color(0.92, 0.92, 1.03)],
+	"돌칸이 벼랑": [0.94, Color(0.96, 0.97, 1.0)], "비양도": [0.96, Color(0.97, 0.99, 1.02)]}   # 낮은 낮: 살짝만. 숲이 어두운 건 나무 그늘로
 const LIGHT_SRC := {"lantern": [3.2, 0.6], "firepit": [4.5, 1.0], "cave_torch": [5.0, 0.9], "bongsu": [5.0, 0.9], "imugi_altar": [6.0, 0.25]}
 var light_pts: Array = []
 var _amb := 1.0
@@ -240,14 +240,14 @@ func _light_update(dt: float) -> void:
 	grade_mat.set_shader_parameter("amb", _amb)
 	grade_mat.set_shader_parameter("amb_tint", Vector3(_amb_tint.r, _amb_tint.g, _amb_tint.b))
 	grade_mat.set_shader_parameter("aspect", vs.x / vs.y)
-	var hu := cam.unproject_position(hero.global_position + Vector3(0, 0.8, 0)) / vs
+	var hu := cam.unproject_position(hero.global_position) / vs
 	var ppu := (cam.unproject_position(hero.global_position + Vector3(0.7071, 0, -0.7071)) - cam.unproject_position(hero.global_position)).length() / vs.y
 	grade_mat.set_shader_parameter("hero", Vector3(hu.x, hu.y, hr))
 	var arr: Array = []
 	if _amb < 0.97:
 		for lp in light_pts:
 			if lp[0].distance_squared_to(hero.global_position) > 26.0 * 26.0: continue
-			var u := cam.unproject_position(lp[0] + Vector3(0, 0.6, 0)) / vs
+			var u := cam.unproject_position(lp[0]) / vs
 			if u.x < -0.3 or u.x > 1.3 or u.y < -0.3 or u.y > 1.3: continue
 			arr.append(Vector4(u.x, u.y, lp[1] * ppu, lp[2]))
 			if arr.size() >= 16: break
@@ -280,12 +280,12 @@ void fragment() {
 	float L = amb;
 	vec3 warm = vec3(0.0);
 	if (hero.z > 0.0) {
-		float d = length((SCREEN_UV - hero.xy) * vec2(aspect, 1.0));
+		float d = length((SCREEN_UV - hero.xy) * vec2(aspect, 2.0));   // 땅에 비친 빛은 납작한 타원
 		L = max(L, 0.92 * (1.0 - smoothstep(hero.z * 0.35, hero.z, d)));
 	}
 	for (int i = 0; i < light_n; i++) {
 		vec4 q = lights[i];
-		float d = length((SCREEN_UV - q.xy) * vec2(aspect, 1.0));
+		float d = length((SCREEN_UV - q.xy) * vec2(aspect, 2.0));
 		float f = 1.0 - smoothstep(q.z * 0.2, q.z, d);
 		L = max(L, f * 0.95);
 		warm += vec3(1.0, 0.62, 0.3) * f * f * q.w;
@@ -572,6 +572,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
 	if id in ["cave_tidepool", "cave_bones"]: return   # 땅에 납작한 것은 그림자 없음
+	if id in ["tree_a", "tree_b", "pine_a", "pine_b"]: _shadow_mm(id, float(m.n), pts, push * 0.6)   # 나무 그늘: 잎 아래 땅이 어둡게(숲 속은 낮에도 그늘)
 	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞, 캐릭터와 같은 방향)
 	var A = load("res://scripts/actor.gd")
 	var cb: Basis = A.CAST_B
@@ -636,7 +637,7 @@ func _seethru_update() -> void:
 var _shadow_mat: StandardMaterial3D = null
 func shadow_mat() -> ShaderMaterial:
 	return load("res://scripts/actor.gd")._shadow_mat()
-const SHADOW_K := {"tree_a": [0.75, 0.42], "tree_b": [0.75, 0.42], "pine_a": [0.6, 0.35], "pine_b": [0.55, 0.32], "jeju_wall": [1.0, 0.3],
+const SHADOW_K := {"tree_a": [1.25, 0.8], "tree_b": [1.25, 0.8], "pine_a": [1.1, 0.7], "pine_b": [1.0, 0.65], "jeju_wall": [1.0, 0.3],
 	"jeju_house": [1.1, 0.75], "fern_a": [0.9, 0.5], "shrub_a": [0.95, 0.55], "shrub_b": [0.8, 0.45], "lantern": [0.9, 0.5], "cave_torch": [1.3, 0.7],
 	"lighthouse": [0.95, 0.6], "harubang": [0.95, 0.55]}
 func _shadow_mm(id: String, n: float, pts: Array, off: Vector3) -> void:
