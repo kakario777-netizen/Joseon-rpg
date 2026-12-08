@@ -121,6 +121,7 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.size = CAM_WIDTH
+	cam.v_offset = -CAM_WIDTH * 101.0 / 720.0   # 아래 HUD(202px)를 빼고 남은 화면 가운데에 주인공
 	cam.far = 200.0
 	add_child(cam)
 	_hero_node()
@@ -545,7 +546,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	var ps: float = float(m.n) * 1.4142 / float(m.w)
 	var qw: float = float(m.w) * ps; var qh: float = float(m.h) * ps / 0.866
 	var q := QuadMesh.new(); q.size = Vector2(qw, qh); q.center_offset = Vector3(0, qh / 2.0, 0)
-	if not _prop_mats.has(id) and id in SEE_THRU:   # 큰 나무·집: 주인공이 뒤에 있으면 그 자리만 비쳐 보이게
+	if not _prop_mats.has(id) and not (id in ["cave_tidepool", "cave_bones"]):   # 큰 나무·집: 주인공이 뒤에 있으면 그 자리만 비쳐 보이게
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
 		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
 		sm.set_shader_parameter("qsize", Vector2(qw, qh))
@@ -609,7 +610,7 @@ void vertex() {
 	vec2 a = to_uv(MODEL_MATRIX, vec3(-qsize.x * 0.5, qsize.y * 0.08, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	vec2 b = to_uv(MODEL_MATRIX, vec3(qsize.x * 0.5, qsize.y, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	rect = vec4(min(a, b), max(a, b));
-	odepth = -(VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z + qsize.x * 0.433;   // 그림 밑동(땅 위치)의 깊이
+	odepth = -(VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z;   // 그림 판의 깊이: 판이 주인공보다 앞이면 비침
 }
 void fragment() {
 	vec4 c = texture(tex, UV);
@@ -1304,6 +1305,8 @@ func _hero_node() -> void:
 		var cm := CapsuleMesh.new(); cm.height = 1.6; cm.radius = 0.25
 		(hero as MeshInstance3D).mesh = cm
 	add_child(hero)
+	if "spr" in hero and hero.spr:   # 주인공은 숲·지붕 뒤에서도 늘 보이게 (가린 물건은 비침 처리)
+		hero.spr.no_depth_test = true; hero.spr.render_priority = 10
 	hero_anim = hero.find_child("AnimationPlayer", true, false)
 	if hero_anim and hero_anim.has_animation("walk"): hero_anim.get_animation("walk").loop_mode = Animation.LOOP_LINEAR
 	tap_mark = MeshInstance3D.new()
