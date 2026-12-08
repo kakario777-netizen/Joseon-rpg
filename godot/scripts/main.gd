@@ -218,9 +218,8 @@ func _play_bgm(kind: String) -> void:
 # 리니지 색감: 전체를 어둡고 칙칙하게(채도↓·밝기↓·흙빛), 가장자리 살짝 어둡게. UI는 안 건드림(UI보다 아래 층)
 var grade_mat: ShaderMaterial
 # 곳마다 밝기·빛 색 (리니지처럼 밝은 들판은 밝고, 숲·무덤은 그늘지고, 동굴은 횃불·몸 주변만 보임)
-const ZONE_LIGHT := {"곶자왈 숲": [0.66, Color(0.86, 1.0, 0.86)], "산담 무덤": [0.62, Color(0.82, 0.88, 1.08)], "옛 진터": [0.6, Color(0.85, 0.86, 1.05)],
-	"돌칸이 벼랑": [0.74, Color(0.92, 0.94, 1.0)], "서북 현무암 언덕": [0.9, Color(1.0, 0.97, 0.94)], "비양도": [0.88, Color(0.95, 0.98, 1.04)]}
-const LIGHT_SRC := {"lantern": [3.2, 0.6], "firepit": [4.5, 1.0], "cave_torch": [5.0, 0.9], "bongsu": [5.0, 0.9], "imugi_altar": [6.0, 0.25]}
+const ZONE_LIGHT := {}   # 리니지 원작: 낮 바깥은 지역 상관없이 같은 밝기
+const LIGHT_SRC := {"lantern": [3.2, 0.6], "firepit": [4.5, 1.0], "cave_torch": [3.5, 0.6], "bongsu": [5.0, 0.9], "imugi_altar": [6.0, 0.25]}
 var light_pts: Array = []
 var _amb := 1.0
 var _amb_tint := Color(1, 1, 1)
@@ -228,26 +227,26 @@ func _light_update(dt: float) -> void:
 	if grade_mat == null or cam == null or hero == null: return
 	var want := 1.0; var wt := Color(1, 1, 1); var hr := 0.0
 	if map.get("type", "") == "cave":
-		want = 0.3; wt = Color(0.85, 0.82, 0.8); hr = 0.42
+		want = 0.68; wt = Color(0.95, 0.92, 0.88); hr = 0.0   # 원작 던전: 고르게 어둡고 다 보임, 등불만 밝음
 	else:
 		var zl = ZONE_LIGHT.get(_zone_name(), null)
 		if zl != null: want = zl[0]; wt = zl[1]
 		if night_k > 0.0:
-			want = lerp(want, want * 0.42, night_k); wt = wt.lerp(Color(0.7, 0.8, 1.12), night_k); hr = 0.38 * night_k
+			want = lerp(want, 0.38, night_k); wt = wt.lerp(Color(0.82, 0.86, 0.95), night_k); hr = 0.16 * night_k   # 밤: 바깥 전체 어둡고 회색빛, 발밑 랜턴 타원
 	var kk: float = 1.0 if shot_mode else clampf(dt * 1.5, 0.0, 1.0)
 	_amb = lerp(_amb, want, kk); _amb_tint = _amb_tint.lerp(wt, kk)
 	var vs := get_viewport().get_visible_rect().size
 	grade_mat.set_shader_parameter("amb", _amb)
 	grade_mat.set_shader_parameter("amb_tint", Vector3(_amb_tint.r, _amb_tint.g, _amb_tint.b))
 	grade_mat.set_shader_parameter("aspect", vs.x / vs.y)
-	var hu := cam.unproject_position(hero.global_position + Vector3(0, 0.8, 0)) / vs
+	var hu := cam.unproject_position(hero.global_position) / vs
 	var ppu := (cam.unproject_position(hero.global_position + Vector3(0.7071, 0, -0.7071)) - cam.unproject_position(hero.global_position)).length() / vs.y
 	grade_mat.set_shader_parameter("hero", Vector3(hu.x, hu.y, hr))
 	var arr: Array = []
 	if _amb < 0.97:
 		for lp in light_pts:
 			if lp[0].distance_squared_to(hero.global_position) > 26.0 * 26.0: continue
-			var u := cam.unproject_position(lp[0] + Vector3(0, 0.6, 0)) / vs
+			var u := cam.unproject_position(lp[0]) / vs
 			if u.x < -0.3 or u.x > 1.3 or u.y < -0.3 or u.y > 1.3: continue
 			arr.append(Vector4(u.x, u.y, lp[1] * ppu, lp[2]))
 			if arr.size() >= 16: break
@@ -280,12 +279,12 @@ void fragment() {
 	float L = amb;
 	vec3 warm = vec3(0.0);
 	if (hero.z > 0.0) {
-		float d = length((SCREEN_UV - hero.xy) * vec2(aspect, 1.0));
+		float d = length((SCREEN_UV - hero.xy) * vec2(aspect, 2.3));   // 땅에 비친 납작한 타원
 		L = max(L, 0.92 * (1.0 - smoothstep(hero.z * 0.35, hero.z, d)));
 	}
 	for (int i = 0; i < light_n; i++) {
 		vec4 q = lights[i];
-		float d = length((SCREEN_UV - q.xy) * vec2(aspect, 1.0));
+		float d = length((SCREEN_UV - q.xy) * vec2(aspect, 2.0));
 		float f = 1.0 - smoothstep(q.z * 0.2, q.z, d);
 		L = max(L, f * 0.95);
 		warm += vec3(1.0, 0.62, 0.3) * f * f * q.w;
@@ -571,7 +570,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
-	if id in ["cave_tidepool", "cave_bones"]: return   # 땅에 납작한 것은 그림자 없음
+	if id in ["cave_tidepool", "cave_bones", "jeju_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "cave_exit", "cave_stairs_down", "cave_stairs_up", "imugi_altar", "cave_wreck", "cave_stalagmite", "cave_pillar"]: return   # 그림 안에 땅·그늘이 같이 그려진 것은 따로 그림자 없음
 	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞, 캐릭터와 같은 방향)
 	var A = load("res://scripts/actor.gd")
 	var cb: Basis = A.CAST_B

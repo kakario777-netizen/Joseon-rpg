@@ -53,7 +53,7 @@ func sbt(n: String, ml: int, mt: int, cl: int, ct: int, mod := Color.WHITE) -> S
 	s.modulate_color = mod
 	return s
 
-func win_style() -> StyleBox: return sbt("frame_window", 52, 52, 34, 30)
+func win_style() -> StyleBox: return sbt("frame_window", 28, 28, 34, 30)
 
 func pic(n: String, pos: Vector2, sz: Vector2, parent: Control, keep := false) -> TextureRect:
 	var t := TextureRect.new(); t.texture = T(n)
@@ -111,7 +111,7 @@ func btn(t: String, cb: Callable, size := 26, w := 0, h := 64) -> Button:
 	b.add_theme_color_override("font_disabled_color", Color(0.5, 0.47, 0.42))
 	var big := (w == 0 or w >= 160) and h >= 56
 	var nm := "btn_large" if big else "btn_small"
-	var ml := 70 if big else 22; var mt := 24 if big else 22; var cl := 44 if big else 12; var ct := 6 if big else 4
+	var ml := 18; var mt := 12; var cl := 20 if big else 10; var ct := 4
 	b.add_theme_stylebox_override("normal", sbt(nm, ml, mt, cl, ct))
 	b.add_theme_stylebox_override("hover", sbt(nm, ml, mt, cl, ct, Color(1.12, 1.08, 1.0)))
 	b.add_theme_stylebox_override("pressed", sbt(nm, ml, mt, cl, ct, Color(0.7, 0.62, 0.55)))
@@ -546,9 +546,9 @@ func _slot(id: String, count: int, en: int, picked: bool, cb: Callable, size := 
 		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new()); b.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 		b.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 	else:
-		b.add_theme_stylebox_override("normal", sbt(cn, 20, 20, 0, 0))
-		b.add_theme_stylebox_override("hover", sbt(cn, 20, 20, 0, 0, Color(1.15, 1.1, 1.0)))
-		b.add_theme_stylebox_override("pressed", sbt("slot_equip", 20, 20, 0, 0))
+		b.add_theme_stylebox_override("normal", sbt(cn, 8, 8, 0, 0))
+		b.add_theme_stylebox_override("hover", sbt(cn, 8, 8, 0, 0, Color(1.15, 1.1, 1.0)))
+		b.add_theme_stylebox_override("pressed", sbt("slot_equip", 8, 8, 0, 0))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(cb)
 	if id == "":
@@ -950,7 +950,7 @@ func _draw_create() -> void:
 	for cls in G.class_info:
 		var ci: Dictionary = G.class_info[cls]
 		var b := btn(ci.name, func(): _pick_class(cls), 21, 136, 54)
-		if cls == c_cls: b.add_theme_stylebox_override("normal", sbt("btn_small", 22, 22, 12, 4, Color(1.3, 1.1, 0.8)))
+		if cls == c_cls: b.add_theme_stylebox_override("normal", sbt("btn_small", 18, 12, 12, 4, Color(1.3, 1.1, 0.8)))
 		grid.add_child(b)
 	var d := lab(G.class_info[c_cls].desc + ("" if G.class_info[c_cls].ready else "   (준비 중)"), 18, Color(0.85, 0.8, 0.7))
 	v.add_child(d)
@@ -968,8 +968,8 @@ func _draw_create() -> void:
 	c_name.max_length = 8
 	c_name.add_theme_font_size_override("font_size", 24)
 	c_name.add_theme_font_override("font", serif)
-	c_name.add_theme_stylebox_override("normal", sbt("slot_cell", 20, 20, 18, 8))
-	c_name.add_theme_stylebox_override("focus", sbt("slot_equip", 20, 20, 18, 8))
+	c_name.add_theme_stylebox_override("normal", sbt("slot_cell", 8, 8, 18, 8))
+	c_name.add_theme_stylebox_override("focus", sbt("slot_equip", 8, 8, 18, 8))
 	c_name.custom_minimum_size = Vector2(0, 58)
 	v.add_child(c_name)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); v.add_child(hb)
