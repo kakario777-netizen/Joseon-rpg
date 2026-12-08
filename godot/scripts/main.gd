@@ -11,7 +11,7 @@ const ACTIVE_R := 16               # 몬스터 3D 모델을 띄우는 거리(칸
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
 const T_WATER := 0
 const MOB_MODEL := {"rat": "m_rat", "boar": "m_boar", "dog": "m_dog", "wolf": "m_wolf", "changgwi": "m_tiger", "bandit": "m_bandit",
-	"bandit_ar": "m_bandit_ar", "bandit_boss": "m_bandit_boss", "dokkaebi": "m_dokkaebi", "spider": "m_spider", "spider_k": "m_spider_k",
+	"bandit_ar": "m_bandit_ar", "bandit_boss": "m_bandit_boss", "dokkaebi": "px_dokkaebi", "spider": "m_spider", "spider_k": "m_spider_k",
 	"skeleton": "m_skeleton", "wonggwi": "m_wonggwi", "skel_knight": "m_skel_knight", "imugi": "m_imugi", "scarecrow": "scarecrow",
 	"dokkaebibul": "m_dokkaebibul", "seokjangseung": "m_seokjangseung", "dokkaebi_mudang": "m_dokkaebi_mudang", "gwigeom": "m_gwigeom"}
 
