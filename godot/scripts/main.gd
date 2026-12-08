@@ -217,6 +217,43 @@ func _play_bgm(kind: String) -> void:
 # ---------------- 환경 · 빛 ----------------
 # 리니지 색감: 전체를 어둡고 칙칙하게(채도↓·밝기↓·흙빛), 가장자리 살짝 어둡게. UI는 안 건드림(UI보다 아래 층)
 var grade_mat: ShaderMaterial
+# 곳마다 밝기·빛 색 (리니지처럼 밝은 들판은 밝고, 숲·무덤은 그늘지고, 동굴은 횃불·몸 주변만 보임)
+const ZONE_LIGHT := {"곶자왈 숲": [0.66, Color(0.86, 1.0, 0.86)], "산담 무덤": [0.62, Color(0.82, 0.88, 1.08)], "옛 진터": [0.6, Color(0.85, 0.86, 1.05)],
+	"돌칸이 벼랑": [0.74, Color(0.92, 0.94, 1.0)], "서북 현무암 언덕": [0.9, Color(1.0, 0.97, 0.94)], "비양도": [0.88, Color(0.95, 0.98, 1.04)]}
+const LIGHT_SRC := {"lantern": [3.2, 0.6], "firepit": [4.5, 1.0], "cave_torch": [5.0, 0.9], "bongsu": [5.0, 0.9], "imugi_altar": [6.0, 0.25]}
+var light_pts: Array = []
+var _amb := 1.0
+var _amb_tint := Color(1, 1, 1)
+func _light_update(dt: float) -> void:
+	if grade_mat == null or cam == null or hero == null: return
+	var want := 1.0; var wt := Color(1, 1, 1); var hr := 0.0
+	if map.get("type", "") == "cave":
+		want = 0.3; wt = Color(0.85, 0.82, 0.8); hr = 0.42
+	else:
+		var zl = ZONE_LIGHT.get(_zone_name(), null)
+		if zl != null: want = zl[0]; wt = zl[1]
+		if night_k > 0.0:
+			want = lerp(want, want * 0.42, night_k); wt = wt.lerp(Color(0.7, 0.8, 1.12), night_k); hr = 0.38 * night_k
+	var kk: float = 1.0 if shot_mode else clampf(dt * 1.5, 0.0, 1.0)
+	_amb = lerp(_amb, want, kk); _amb_tint = _amb_tint.lerp(wt, kk)
+	var vs := get_viewport().get_visible_rect().size
+	grade_mat.set_shader_parameter("amb", _amb)
+	grade_mat.set_shader_parameter("amb_tint", Vector3(_amb_tint.r, _amb_tint.g, _amb_tint.b))
+	grade_mat.set_shader_parameter("aspect", vs.x / vs.y)
+	var hu := cam.unproject_position(hero.global_position + Vector3(0, 0.8, 0)) / vs
+	var ppu := (cam.unproject_position(hero.global_position + Vector3(0.7071, 0, -0.7071)) - cam.unproject_position(hero.global_position)).length() / vs.y
+	grade_mat.set_shader_parameter("hero", Vector3(hu.x, hu.y, hr))
+	var arr: Array = []
+	if _amb < 0.97:
+		for lp in light_pts:
+			if lp[0].distance_squared_to(hero.global_position) > 26.0 * 26.0: continue
+			var u := cam.unproject_position(lp[0] + Vector3(0, 0.6, 0)) / vs
+			if u.x < -0.3 or u.x > 1.3 or u.y < -0.3 or u.y > 1.3: continue
+			arr.append(Vector4(u.x, u.y, lp[1] * ppu, lp[2]))
+			if arr.size() >= 16: break
+	while arr.size() < 16: arr.append(Vector4())
+	grade_mat.set_shader_parameter("lights", arr)
+	grade_mat.set_shader_parameter("light_n", arr.filter(func(v): return v.z > 0.0).size())
 func _grade() -> void:
 	var cl := CanvasLayer.new(); cl.layer = -1
 	var cr := ColorRect.new(); cr.set_anchors_preset(Control.PRESET_FULL_RECT); cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -228,14 +265,35 @@ uniform float sat = 0.62;
 uniform float contrast = 1.1;
 uniform vec3 tint = vec3(1.04, 0.97, 0.86);
 uniform float vig = 0.32;
+uniform float amb = 1.0;
+uniform vec3 amb_tint = vec3(1.0);
+uniform vec3 hero = vec3(0.5, 0.5, 0.0);
+uniform float aspect = 2.0;
+uniform vec4 lights[16];
+uniform int light_n = 0;
 void fragment() {
 	vec3 c = texture(scr, SCREEN_UV).rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, sat);
 	c = (c - 0.5) * contrast + 0.5;
 	c *= bright * tint;
-	vec2 d = (SCREEN_UV - 0.5) * vec2(1.0, 0.8);
-	c *= 1.0 - vig * smoothstep(0.25, 0.75, length(d) * 1.4);
+	float L = amb;
+	vec3 warm = vec3(0.0);
+	if (hero.z > 0.0) {
+		float d = length((SCREEN_UV - hero.xy) * vec2(aspect, 1.0));
+		L = max(L, 0.92 * (1.0 - smoothstep(hero.z * 0.35, hero.z, d)));
+	}
+	for (int i = 0; i < light_n; i++) {
+		vec4 q = lights[i];
+		float d = length((SCREEN_UV - q.xy) * vec2(aspect, 1.0));
+		float f = 1.0 - smoothstep(q.z * 0.2, q.z, d);
+		L = max(L, f * 0.95);
+		warm += vec3(1.0, 0.62, 0.3) * f * f * q.w;
+	}
+	vec3 lt = mix(amb_tint, vec3(1.0), clamp((L - amb) / max(1.0 - amb, 0.01), 0.0, 1.0));
+	c = c * L * lt + c * warm * 0.35;
+	vec2 dv = (SCREEN_UV - 0.5) * vec2(1.0, 0.8);
+	c *= 1.0 - vig * smoothstep(0.25, 0.75, length(dv) * 1.4);
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
 }"""
 	grade_mat = ShaderMaterial.new(); grade_mat.shader = sh; cr.material = grade_mat
@@ -321,10 +379,13 @@ func enter_map(id: String, pos: Vector2) -> void:
 	stepping = false
 	_place_hero(Vector2(gx + 0.5, gy + 0.5))
 	var cave: bool = map.type == "cave"
-	sun.light_energy = 0.35 if cave else 1.5
-	env.ambient_light_energy = 0.25 if cave else 0.6
+	sun.light_energy = 1.5   # 어둠은 화면 빛 처리에서 (물건·캐릭터까지 같이 어두워지게)
+	env.ambient_light_energy = 0.6
 	env.background_color = Color(0.02, 0.015, 0.01) if cave else Color(0.09, 0.2, 0.32)
-	torch.light_energy = 2.2 if cave else 0.0
+	torch.light_energy = 0.0
+	light_pts.clear()
+	for d in map.deco:
+		if LIGHT_SRC.has(d[0]): light_pts.append([Vector3(d[1], 0, d[2]), LIGHT_SRC[d[0]][0], LIGHT_SRC[d[0]][1]])
 	pick = null
 	_follow()
 	if ui: ui.set_map()
@@ -497,7 +558,6 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; mt.alpha_scissor_threshold = 0.5
 		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		if id.begins_with("cave_") and id != "cave_torch": mt.albedo_color = Color(0.78, 0.76, 0.74)   # 동굴 속은 조금 어둡게
 		_prop_mats[id] = mt
 	q.material = _prop_mats[id]
 	var b := Basis(Vector3.UP, PI / 4)
@@ -1353,6 +1413,7 @@ func _nearest_mob(r: int):
 func _process(dt: float) -> void:
 	_follow()
 	_seethru_update()
+	_light_update(dt)
 	if paused: return
 	P.play = float(P.get("play", 0.0)) + dt
 	cd = max(0.0, cd - dt); atk_anim = max(0.0, atk_anim - dt); hurt = max(0.0, hurt - dt)
@@ -1444,10 +1505,7 @@ func _daynight() -> void:
 		ui.msg("밤이 되었습니다. 어둠 속 망자들이 사나워집니다." if night else "날이 밝았습니다.", Color(0.7, 0.75, 1.0) if night else Color(1, 0.95, 0.7))
 	night_k = k
 	if map.type == "cave": return
-	sun.light_energy = lerp(1.5, 0.22, k)
-	env.ambient_light_energy = lerp(0.6, 0.34, k)
-	env.ambient_light_color = Color(0.66, 0.72, 0.82).lerp(Color(0.3, 0.38, 0.7), k)
-	torch.light_energy = 1.8 * k
+	pass   # 밤 어둠은 화면 빛 처리(_light_update)에서 한꺼번에
 
 func use_hot(i: int) -> void:
 	var id: String = P.hot[i]
@@ -1610,6 +1668,11 @@ func _screenshot() -> void:
 		for i in 10: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % sp[0]))
 		print("shot: ", sp[0])
+	if spots.size() > 2 and spots[0][0] == "village2":   # 밤 마을
+		P.clock = float(B.day_len) * 0.97; enter_map("tamra", Vector2(90.5, 198.5))
+		for i in 10: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_night.png"))
+		P.clock = float(B.day_len) * 0.2; _daynight()
 	var hp2 := home_pos(); enter_map("tamra", Vector2(hp2.x, hp2.y))
 	P.bag.append(mk("hwando")); P.bag.append(mk("dok_ring")); P.store = [mk("iron_armor")]
 	ui.open_store({"name": "창고지기 막동", "kind": "store"})
