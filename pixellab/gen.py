@@ -45,15 +45,20 @@ for d in os.listdir(root) if os.path.isdir(root) else []:   # 예전에 만든 �
     f = f"{root}/{d}/info.json"
     if os.path.exists(f): made[d] = json.load(open(f)).get("id")
 print("잔액:", json.dumps(req("GET", "/balance")))
+GROUP = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 for t in job["tasks"]:
+    if GROUP and t.get("group", 1) != GROUP: continue
+    if os.path.exists(f"{root}/{t['name']}/info.json") and not t.get("redo"): print("이미 있음:", t["name"]); continue
     out = f"{root}/{t['name']}"; os.makedirs(out, exist_ok=True)
     print("==", t["name"], t.get("path", "fetch"))
     if t.get("character_ref"):
         t.setdefault("body", {})["character_id"] = made.get(t["character_ref"])
         if not t["body"]["character_id"]: print("캐릭터 없음:", t["character_ref"]); continue
     r = {"character_id": t["fetch"]} if t.get("fetch") else req("POST", t["path"], t["body"])
-    if not r and t.get("fallback"):   # 크기 등이 안 맞으면 대체 값으로 한 번 더
-        t["body"].update(t["fallback"]); r = req("POST", t["path"], t["body"])
+    if not r and t.get("fallback"):   # 크기·템플릿 등이 안 맞으면 대체 값으로 한 번 더
+        fb = dict(t["fallback"])
+        for k in fb.pop("_remove", []): t["body"].pop(k, None)
+        t["body"].update(fb); print("대체 값으로 다시:", t["name"]); r = req("POST", t["path"], t["body"])
     if not r: continue
     if not t.get("fetch"): print("응답:", {k: v for k, v in r.items() if k != "usage"}, "사용:", r.get("usage"))
     jobs = r.get("background_job_ids") or ([r["background_job_id"]] if r.get("background_job_id") else [])

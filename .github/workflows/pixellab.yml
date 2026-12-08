@@ -6,16 +6,31 @@ on:
   workflow_dispatch:
 concurrency: { group: pixellab, cancel-in-progress: false }
 jobs:
-  run:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy: { fail-fast: false, matrix: { group: [1, 2, 3, 4, 5, 6] } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 그림 뽑기 (갈래 ${{ matrix.group }})
+        env: { PIXELLAB_TOKEN: '${{ secrets.PIXELLAB_TOKEN }}' }
+        run: python3 pixellab/gen.py pixellab/job.json pixellab/out ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'px-${{ matrix.group }}', path: pixellab/out, if-no-files-found: ignore }
+  pack:
+    needs: gen
+    if: always()
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
-      - name: 그림 뽑기
-        env: { PIXELLAB_TOKEN: '${{ secrets.PIXELLAB_TOKEN }}' }
-        run: python3 pixellab/gen.py pixellab/job.json pixellab/out
-      - name: 게임용 시트로 묶기
-        run: pip install pillow numpy -q && python3 tools/pack_pixellab.py pixellab/out
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'px-*', path: /tmp/px, merge-multiple: true }
+      - name: 합치고 게임용 시트로 묶기
+        run: |
+          mkdir -p pixellab/out && cp -rn /tmp/px/* pixellab/out/ 2>/dev/null || true
+          cp pixellab/targets.json pixellab/out/targets.json
+          pip install pillow numpy -q && python3 tools/pack_pixellab.py pixellab/out
       - name: 결과 올리기
         run: |
           git config user.name "github-actions"; git config user.email "actions@github.com"
