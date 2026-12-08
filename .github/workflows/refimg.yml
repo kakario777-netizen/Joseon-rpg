@@ -15,6 +15,6 @@ jobs:
               i=$((i+1)); curl -sL -A "Mozilla/5.0" -e "$p" "$u" -o "ref/$(echo $p | md5sum | cut -c1-6)_$i.img" --max-time 20 || true
             done
           done
-          find ref -size -25k -delete; ls -la ref | head -80
+          find ref -type f -size -25k -delete; ls -la ref | head -80
       - uses: actions/upload-artifact@v4
         with: { name: ref, path: ref, retention-days: 3 }
