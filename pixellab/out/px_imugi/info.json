@@ -1,0 +1,38 @@
+{
+ "id": "3f69230b-3521-48fd-af2e-4383cd79cb4c",
+ "name": "classic 1998 Lineage-style MMORPG pixel art, semi-",
+ "state_name": "Idle",
+ "prompt": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. imugi: giant dark blue-green serpent (pre-dragon) with a small horn, coiled body, raised head, glowing eyes",
+ "size": {
+  "width": 160,
+  "height": 160
+ },
+ "directions": 8,
+ "created_at": "2026-12-08T04:16:14.396349+00:00",
+ "updated_at": "2026-12-08T04:17:48.021177+00:00",
+ "animation_count": 0,
+ "template_id": "custom",
+ "view": "low top-down",
+ "status": "completed",
+ "rotation_urls": {
+  "south": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/south.png?t=1796703468",
+  "west": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/west.png?t=1796703468",
+  "east": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/east.png?t=1796703468",
+  "north": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/north.png?t=1796703468",
+  "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/south-east.png?t=1796703468",
+  "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/north-east.png?t=1796703468",
+  "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/north-west.png?t=1796703468",
+  "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/3f69230b-3521-48fd-af2e-4383cd79cb4c/rotations/south-west.png?t=1796703468"
+ },
+ "style_settings": {
+  "detail": "medium detail",
+  "outline": "single color black outline",
+  "generation_mode": "pixen_v3"
+ },
+ "guidance": null,
+ "ai_freedom": null,
+ "tags": [],
+ "group_id": "37ecaad5-3cd0-4185-8dda-f3d0d63f490f",
+ "skeletons": null,
+ "animations": []
+}
