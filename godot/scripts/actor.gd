@@ -15,7 +15,7 @@ var anims := {}            # 동작 프레임 그림이 있으면: 이름 → [�
 var row := 0
 var shadow: MeshInstance3D
 var cast: Sprite3D
-const CAST_B := Basis(Vector3(0.7071, 0, -0.7071), Vector3(0.247, 0, -0.672), Vector3(0, 1, 0))   # 그림 위쪽 → 땅의 오른쪽(조금 뒤)
+const CAST_B := Basis(Vector3(0.7071, 0, -0.7071), Vector3(-0.24, 0, 0.07), Vector3(0, 1, 0))   # 리니지처럼 짧게, 발밑에서 왼쪽으로 살짝
 const FPS := {"idle": 3.0, "walk": 11.0, "attack": 12.0, "death": 6.0, "hit": 12.0}
 const WORLD := 0.5         # 0 A.D. 단위 → 게임 칸
 

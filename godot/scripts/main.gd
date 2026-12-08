@@ -215,6 +215,32 @@ func _play_bgm(kind: String) -> void:
 	bgm.stop()
 
 # ---------------- 환경 · 빛 ----------------
+# 리니지 색감: 전체를 어둡고 칙칙하게(채도↓·밝기↓·흙빛), 가장자리 살짝 어둡게. UI는 안 건드림(UI보다 아래 층)
+var grade_mat: ShaderMaterial
+func _grade() -> void:
+	var cl := CanvasLayer.new(); cl.layer = -1
+	var cr := ColorRect.new(); cr.set_anchors_preset(Control.PRESET_FULL_RECT); cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_linear;
+uniform float bright = 0.74;
+uniform float sat = 0.62;
+uniform float contrast = 1.1;
+uniform vec3 tint = vec3(1.04, 0.97, 0.86);
+uniform float vig = 0.32;
+void fragment() {
+	vec3 c = texture(scr, SCREEN_UV).rgb;
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(vec3(l), c, sat);
+	c = (c - 0.5) * contrast + 0.5;
+	c *= bright * tint;
+	vec2 d = (SCREEN_UV - 0.5) * vec2(1.0, 0.8);
+	c *= 1.0 - vig * smoothstep(0.25, 0.75, length(d) * 1.4);
+	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
+}"""
+	grade_mat = ShaderMaterial.new(); grade_mat.shader = sh; cr.material = grade_mat
+	cl.add_child(cr); add_child(cl)
+
 func _env() -> void:
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -227,9 +253,8 @@ func _env() -> void:
 	env.tonemap_exposure = 1.05
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 0.95
+	env.adjustment_enabled = false
+	_grade()
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
