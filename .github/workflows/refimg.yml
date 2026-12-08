@@ -3,6 +3,7 @@ on: { workflow_dispatch: { inputs: { pages: { description: '페이지 주소(공
 jobs:
   get:
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - name: 페이지 속 사진 받기
         env: { PAGES: '${{ github.event.inputs.pages }}' }
@@ -16,5 +17,7 @@ jobs:
             done
           done
           find ref -type f -size -25k -delete; ls -la ref | head -80
-      - uses: actions/upload-artifact@v4
-        with: { name: ref, path: ref, retention-days: 3 }
+      - name: 임시 가지에 올리기 (확인 후 바로 지움)
+        run: |
+          cd ref && git init -q -b tmp-ref && git add . && git -c user.name=bot -c user.email=bot@x commit -qm ref
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-ref
