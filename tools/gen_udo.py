@@ -299,7 +299,7 @@ for y in range(Z['biyang'][1], Z['biyang'][3]):
         if free(x, y) and land[y, x] and not causeway[y, x]:
             if DW[y, x] > 2: T[y, x] = GRASS2 if NZ[y, x] > 0.45 else GRASS
             if DW[y, x] > 1 and R.random() < 0.06: put(R.choice(['rock', 'shrub']), x + 0.5, y + 0.5, blk=R.random() < 0.6)
-put('bongsu', 225.5, 57.5)
+put('bongsu', 225.5, 57.5, fp=1)
 for i in range(-2, 3):
     for j in range(-2, 3): T[57 + j, 225 + i] = STONE if abs(i) + abs(j) < 4 else T[57 + j, 225 + i]
 
@@ -328,7 +328,7 @@ for p in ((172, 184), (188, 184), (172, 195), (188, 195)): put('rock', p[0] + 0.
 put('lantern', 180.5, 186.5)
 
 # ---------------- 우도봉 꼭대기 / 검멀레 ----------------
-put('lighthouse', HC[0] + 0.5, HC[1] + 0.5)
+put('lighthouse', HC[0] + 0.5, HC[1] + 0.5, fp=1)
 for i in range(-1, 2):
     for j in range(-1, 2): BLK[HC[1] + j, HC[0] + i] = 1
 put('bangsatap', 203.5, 207.5, blk=True)

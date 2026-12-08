@@ -378,7 +378,9 @@ func _deco() -> void:
 	for d in map.deco:
 		var k: String = d[0]
 		var x: float = d[1]; var y: float = d[2]
-		var pid: String = PROP_OF.get(k, "")
+		var pv = PROP_OF.get(k, "")
+		if pv is Array: pv = pv[hash(str(d[1]) + "," + str(d[2])) % pv.size()]
+		var pid: String = pv
 		if pid != "" and props.has(pid):
 			var gx2 := x; var gy2 := y
 			if k == "house": gx2 -= 0.5; gy2 -= 0.5
@@ -441,7 +443,9 @@ const PROP_OF := {"house": "jeju_house", "wall_s": "jeju_wall", "harubang": "har
 	"bongsu": "bongsu", "mound": "tomb_mound", "boat": "teu_boat", "bulteok": "bulteok", "sea_cave": "sea_cave",
 	"cave_pillar": "cave_pillar", "cave_stalagmite": "cave_stalagmite", "cave_tidepool": "cave_tidepool", "cave_wreck": "cave_wreck",
 	"cave_bones": "cave_bones", "cave_torch": "cave_torch", "cave_exit": "cave_exit", "cave_stairs_down": "cave_stairs_down",
-	"cave_stairs_up": "cave_stairs_up", "imugi_altar": "imugi_altar"}
+	"cave_stairs_up": "cave_stairs_up", "imugi_altar": "imugi_altar",
+	"tree": ["tree_a", "tree_b"], "pine": ["pine_a", "pine_b"], "shrub": ["shrub_a", "shrub_b"], "fern": "fern_a", "rock": ["rock_a", "rock_b"],
+	"barrels": "jars", "crate": "crate", "basket": "basket", "firepit": "firepit", "lantern": "lantern"}
 var _props = null
 var _prop_mats := {}
 func _props_meta() -> Dictionary:
