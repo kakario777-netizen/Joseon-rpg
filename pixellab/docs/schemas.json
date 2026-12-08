@@ -1,0 +1,948 @@
+{
+ "/map-objects": {
+  "properties": {
+   "description": {
+    "type": "string",
+    "maxLength": 2000,
+    "minLength": 1,
+    "title": "Description",
+    "description": "Object description (e.g., 'wooden barrel', 'stone fountain')"
+   },
+   "image_size": {
+    "$ref": "#/components/schemas/app__endpoints__external__v2__create_map_object__ImageSize",
+    "description": "Object dimensions",
+    "default": {
+     "width": 128,
+     "height": 128
+    }
+   },
+   "view": {
+    "type": "string",
+    "enum": [
+     "low top-down",
+     "high top-down",
+     "side"
+    ],
+    "title": "View",
+    "description": "Camera angle",
+    "default": "high top-down"
+   },
+   "outline": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "single color outline",
+       "selective outline",
+       "lineless"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Outline",
+    "description": "Outline style",
+    "default": "single color outline"
+   },
+   "shading": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "flat shading",
+       "basic shading",
+       "medium shading",
+       "detailed shading"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Shading",
+    "description": "Shading complexity",
+    "default": "medium shading"
+   },
+   "detail": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "low detail",
+       "medium detail",
+       "high detail"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Detail",
+    "description": "Level of detail",
+    "default": "medium detail"
+   },
+   "text_guidance_scale": {
+    "type": "number",
+    "maximum": 20.0,
+    "minimum": 1.0,
+    "title": "Text Guidance Scale",
+    "description": "How closely to follow the description",
+    "default": 8.0
+   },
+   "init_image": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Initial image to start from"
+   },
+   "init_image_strength": {
+    "type": "integer",
+    "maximum": 999.0,
+    "minimum": 1.0,
+    "title": "Init Image Strength",
+    "description": "Strength of initial image influence",
+    "default": 300
+   },
+   "color_image": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Image containing colors for forced palette"
+   },
+   "background_image": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Background/map image for style matching. Required when using inpainting."
+   },
+   "inpainting": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/MaskInpainting"
+     },
+     {
+      "$ref": "#/components/schemas/OvalInpainting"
+     },
+     {
+      "$ref": "#/components/schemas/RectangleInpainting"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Inpainting",
+    "description": "Inpainting configuration for style matching. Options: mask (custom), oval (auto-generated), rectangle (auto-generated)"
+   },
+   "seed": {
+    "anyOf": [
+     {
+      "type": "integer",
+      "minimum": 0.0
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Seed",
+    "description": "Seed for reproducible generation"
+   }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+   "description"
+  ],
+  "title": "CreateMapObjectRequest",
+  "description": "Request for creating a map object with transparent background",
+  "example": {
+   "description": "wooden treasure chest",
+   "detail": "medium detail",
+   "image_size": {
+    "height": 128,
+    "width": 128
+   },
+   "outline": "single color outline",
+   "shading": "medium shading",
+   "view": "high top-down"
+  }
+ },
+ "/create-character-v3": {
+  "properties": {
+   "description": {
+    "type": "string",
+    "maxLength": 2000,
+    "minLength": 1,
+    "title": "Description",
+    "description": "Description of the character (used as prompt + display name)."
+   },
+   "reference_image": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "South-facing reference image (PNG/JPEG base64). If provided, the v3 model rotates it into 8 directions. If omitted, a sprite is generated from `description` using Pixen first. Max 256x256 pixels."
+   },
+   "direction_images": {
+    "anyOf": [
+     {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Base64Image"
+      },
+      "propertyNames": {
+       "enum": [
+        "south-east",
+        "east",
+        "north-east",
+        "north",
+        "north-west",
+        "west",
+        "south-west"
+       ]
+      },
+      "type": "object"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Direction Images",
+    "description": "Reference mode only: sprites you already drew for other directions. Each is used exactly as drawn and v3 generates only the directions you leave out. If every direction is covered (7 for 8 directions, east/north/west for 4), nothing is generated: the character is imported for 0.25 generations. Every sprite must have the same canvas size as `reference_image`; pad them to one canvas so they line up."
+   },
+   "n_directions": {
+    "type": "integer",
+    "enum": [
+     4,
+     8
+    ],
+    "title": "N Directions",
+    "description": "Reference mode only: 8 for a full rotation, 4 to keep south/east/north/west (`direction_images` may then only hold east, north and west).",
+    "default": 8
+   },
+   "image_size": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/V3OutputImageSize"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Output frame size. For reference mode this is advisory (model picks its own size). For from-scratch mode this controls the requested generation size (32-256, default 64x64); a non-square result is padded to a square before rotation."
+   },
+   "view": {
+    "type": "string",
+    "enum": [
+     "low top-down",
+     "high top-down",
+     "side"
+    ],
+    "title": "View",
+    "description": "Camera view angle. Used by both generation and skeleton reconstruction.",
+    "default": "low top-down"
+   },
+   "template_id": {
+    "type": "string",
+    "title": "Template Id",
+    "description": "Body type for skeleton reconstruction. Picks the 3D template the skeleton estimator fits to the generated frames so the character can be animated. Use `mannequin` for bipedal subjects or one of `bear`/`cat`/`dog`/`horse`/`lion` for quadrupeds. Must match the body type in `reference_image`. `custom` skips the skeleton, for bodies no template fits; such a character can't use skeleton-based animations.",
+    "default": "mannequin"
+   },
+   "name": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Name",
+    "description": "Display name. Defaults to first 50 chars of `description`."
+   },
+   "seed": {
+    "anyOf": [
+     {
+      "type": "integer",
+      "minimum": 0.0
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Seed",
+    "description": "Seed for reproducible generation."
+   },
+   "no_background": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "No Background",
+    "description": "Generate frames with transparent background.",
+    "default": true
+   },
+   "outline": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Outline",
+    "description": "Outline style hint for from-scratch mode (soft guidance — the model may not follow exactly). Ignored when reference_image is provided.",
+    "default": "single color black outline"
+   },
+   "detail": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Detail",
+    "description": "Detail level hint for from-scratch mode (soft guidance — the model may not follow exactly). Ignored when reference_image is provided.",
+    "default": "medium detail"
+   },
+   "enhance_prompt": {
+    "type": "boolean",
+    "title": "Enhance Prompt",
+    "description": "If true, automatically expand `description` into a richer prompt before generating — equivalent to calling /v2/enhance-character-v3-prompt first. Only valid in from-scratch mode (omit `reference_image`); passing both returns 422. Costs an additional 0.05 generations (or equivalent credits). The expanded text is returned in `enhanced_prompt`.",
+    "default": false
+   }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+   "description"
+  ],
+  "title": "CreateCharacterV3Request",
+  "description": "Request model for /v2/create-character-v3.\n\nTwo modes:\n- **Reference image**: provide `reference_image` (south-facing) — v3 rotates it\n  into 8 directions. Add `direction_images` for directions you already drew;\n  v3 then generates only the rest. Works for quadruped `template_id`s too.\n- **From scratch**: omit `reference_image` — pixen generates a sprite from\n  `description`, then v3 rotates it. Supports extra style params (`outline`, `detail`).",
+  "examples": [
+   {
+    "summary": "Reference image mode",
+    "value": {
+     "description": "knight in golden armor",
+     "reference_image": {
+      "base64": "data:image/png;base64,..."
+     },
+     "template_id": "mannequin",
+     "view": "low top-down"
+    }
+   },
+   {
+    "summary": "Reference + directions you drew (quadruped)",
+    "value": {
+     "description": "orange tabby cat",
+     "direction_images": {
+      "east": {
+       "base64": "data:image/png;base64,..."
+      }
+     },
+     "reference_image": {
+      "base64": "data:image/png;base64,..."
+     },
+     "template_id": "cat"
+    }
+   },
+   {
+    "summary": "From-scratch mode",
+    "value": {
+     "description": "cute wizard with blue robes",
+     "detail": "medium detail",
+     "image_size": {
+      "height": 48,
+      "width": 48
+     },
+     "outline": "single color black outline",
+     "view": "low top-down"
+    }
+   }
+  ]
+ },
+ "/animate-character": {
+  "properties": {
+   "character_id": {
+    "type": "string",
+    "title": "Character Id",
+    "description": "ID of existing character to animate"
+   },
+   "animation_group_id": {
+    "anyOf": [
+     {
+      "type": "string",
+      "format": "uuid"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Animation Group Id",
+    "description": "Pass the animation_group_id of an existing animation on this character to add more directions to it. Omit to create a new animation; the new animation_group_id is returned so subsequent calls can extend it. Same semantics as animate_object. A direction the group already has is rejected with 409: delete it first, or omit the id to create a new animation. So is a v3/pixminimax direction with another mode than the animation was made with. Other frame_count or keep_first_frame values are allowed, and `note` in the response says the directions will differ in length."
+   },
+   "animation_name": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Animation Name",
+    "description": "Name for this animation (defaults to action_description if not provided)"
+   },
+   "description": {
+    "anyOf": [
+     {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Description",
+    "description": "Description of the character or object to animate (uses character's original if not specified)"
+   },
+   "action_description": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Action Description",
+    "description": "Action description (e.g., 'walking', 'running', 'jumping'). Required for custom mode (when template_animation_id is omitted). For template mode, defaults to a description based on the template."
+   },
+   "async_mode": {
+    "anyOf": [
+     {
+      "type": "boolean",
+      "const": true
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Async Mode",
+    "description": "Process in background (always true - no foreground processing yet)",
+    "default": true
+   },
+   "mode": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "template",
+       "skeleton-v3",
+       "v3",
+       "pixminimax",
+       "pro"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Mode",
+    "description": "Animation mode. \"template\": skeleton-based from template_animation_id (1 gen/direction; canvases over ~100px run in batches billed 1 each, up to one per clip frame at 256px). \"skeleton-v3\": the same template_animation_id on the character's own skeleton. Every frame is still redrawn, so small details can shift, but colours hold closer to the character than in template mode. 2-4 generations and ~2-3 min per direction, beta. Without template_animation_id, \"skeleton-v3\" animates action_description instead: the action is written into one 3D motion (3-15 frames, ~15 s before the jobs start) that every direction of the animation is drawn from, so directions added later with animation_group_id move the same way (humanoid and four-legged characters). \"v3\": custom animation from action_description with frame_count control. \"pixminimax\": custom animation from action_description on PixMiniMax (beta) — up to 40 frames at any size, priced by size and frame count (64x64 at 8 frames = 1 generation, 40 frames = 6), ~1-7 min per direction. \"pro\" (legacy, prefer v3 or pixminimax): custom animation that generates directions sequentially, using completed sides as reference (10-25 gen/direction). Auto-detected: template if template_animation_id is provided, v3 otherwise."
+   },
+   "template_animation_id": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Template Animation Id",
+    "description": "Animation template ID. Required for template mode. Available: `angry`, `attack`, `attack-back`, `attack-left`, `attack-right`, `backflip`, `bark`, `breathing-idle`, `cross-punch`, `crouched-walking`, ..."
+   },
+   "template_action": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "walking",
+       "running",
+       "full sprinting",
+       "idle breathing",
+       "punch",
+       "left punch",
+       "high kick",
+       "swoop kick",
+       "two punch combo",
+       "uppercut"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Template Action",
+    "description": "One of the website's template animations that run on `mode='pixminimax'` (the default here) or `mode='v3'`: the motion is written for each direction from the action, so leave `action_description` out. Every action with its frame count and engines: `walking` (Walking, 8 frames, v3 or pixminimax); `running` (Running, 8 frames, v3 or pixminimax); `full sprinting` (Full Sprint, 8 frames, v3 or pixminimax); `idle breathing` (Idle, 8 frames, pixminimax only); `punch` (Right Punch, 8 frames, pixminimax only); `left punch` (Left Punch, 8 frames, pixminimax only); `high kick` (High Kick, 8 frames, pixminimax only); `swoop kick` (Swoop Kick, 8 frames, pixminimax only); `two punch combo` (Two Punch Combo, 16 frames, pixminimax only); `uppercut` (Uppercut, 8 frames, pixminimax only). The frame count is the action's own (leave `frame_count` out). One job per direction (south by default), priced like a custom animation of that frame count on the character's canvas. Works on every character, four-legged ones included."
+   },
+   "motion_adjustments": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/MotionSliders"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "`mode='skeleton-v3'` with `template_animation_id` only: the website's motion sliders. Any left out stay at the template's own motion. A direction added to an existing `animation_group_id` reuses the group's sliders; different ones are refused, since every direction of one animation moves the same way."
+   },
+   "direction_prompts": {
+    "anyOf": [
+     {
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 1000,
+       "minLength": 1
+      },
+      "propertyNames": {
+       "enum": [
+        "south",
+        "south-west",
+        "west",
+        "north-west",
+        "north",
+        "north-east",
+        "east",
+        "south-east"
+       ]
+      },
+      "type": "object"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Direction Prompts",
+    "description": "`mode='v3'` or `mode='pixminimax'` custom animations: a prompt for each of the eight directions (south, south-west, west, north-west, north, north-east, east, south-east — all eight), the same motion described as seen from each side. Each direction is generated from its own prompt; `action_description` still names the animation. Kept with the animation, so directions added later with `animation_group_id` reuse the set when it is left out. Not with `enhance_prompt`."
+   },
+   "frame_count": {
+    "anyOf": [
+     {
+      "type": "integer",
+      "maximum": 40.0,
+      "minimum": 3.0
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Frame Count",
+    "description": "Number of animation frames. v3 mode: 4-16, even. pixminimax mode: a multiple of 4 from 4 to 40. skeleton-v3 with action_description: 3-15 (a later direction of the same animation keeps the animation's own count). Not used in other modes.",
+    "default": 8
+   },
+   "custom_start_frame": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Optional custom starting pose for the animation (`mode='v3'` or `mode='pixminimax'`). When omitted, the character's rotation image for the chosen direction is used as the start. Max 256x256. Requires exactly one direction (pass e.g. `directions=['south']`). Not compatible with `mode='template'` or `mode='pro'`."
+   },
+   "end_frame": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Optional target pose to interpolate toward (`mode='v3'` or `mode='pixminimax'`). Providing this enables interpolation mode: the model animates between the start frame (rotation image or `custom_start_frame`) and this end frame. Dimensions must match the start frame. Requires exactly one direction. Not compatible with `mode='template'` or `mode='pro'`."
+   },
+   "keep_first_frame": {
+    "type": "boolean",
+    "title": "Keep First Frame",
+    "description": "Keep the reference frame as frame 0 of the stored animation (`mode='v3'` or `mode='pixminimax'`). Set `false` to store exactly `frame_count` generated frames — the reference start frame is stripped, so `frame_count=8` stores 8 frames instead of 9. Not compatible with `mode='template'` or `mode='pro'`.",
+    "default": true
+   },
+   "subject_description": {
+    "anyOf": [
+     {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Subject Description",
+    "description": "`mode='pixminimax'` only: what the character is, one noun phrase (e.g. 'a knight in silver plate armour'). Omit to have it read from the character's image."
+   },
+   "initial_pose": {
+    "anyOf": [
+     {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Initial Pose",
+    "description": "`mode='pixminimax'` only: the pose the first frame is in (e.g. 'standing upright with the sword lowered'). Omit to have it read from the image."
+   },
+   "text_guidance_scale": {
+    "anyOf": [
+     {
+      "type": "number",
+      "maximum": 20.0,
+      "minimum": 1.0
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Text Guidance Scale",
+    "description": "How closely to follow the text description (higher = more faithful). Template mode only.",
+    "default": 8.0
+   },
+   "outline": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Outline",
+    "description": "Outline style (uses character's original if not specified). Template mode only."
+   },
+   "shading": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Shading",
+    "description": "Shading style (uses character's original if not specified). Template mode only."
+   },
+   "detail": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Detail",
+    "description": "Detail level (uses character's original if not specified). Template mode only."
+   },
+   "directions": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string",
+       "enum": [
+        "south",
+        "south-east",
+        "east",
+        "north-east",
+        "north",
+        "north-west",
+        "west",
+        "south-west"
+       ]
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Directions",
+    "description": "List of directions to animate (south, north, east, west, etc.). Template mode: defaults to all character directions. Custom mode: defaults to south only."
+   },
+   "isometric": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Isometric",
+    "description": "Generate in isometric view",
+    "default": false
+   },
+   "color_image": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Color palette reference image"
+   },
+   "force_colors": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Force Colors",
+    "description": "Force the use of colors from color_image",
+    "default": false
+   },
+   "target_palette": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/TargetPalette"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Colours the result must use and/or a colour cap: {\"colors\": [\"#081820\", \"#346856\", \"#88c070\", \"#e0f8d0\"], \"name\": \"Game Boy\", \"max_colors\": 4}. With colors every pixel of every frame of every direction (modes pro, v3, pixminimax and skeleton-v3; the character's frame goes onto the palette first; give colors: a max_colors cap alone would pick different colours for each direction) is one of them; max_colors (2-64) caps the colours of every frame of every direction (modes pro, v3, pixminimax and skeleton-v3; the character's frame goes onto the palette first; give colors: a max_colors cap alone would pick different colours for each direction)."
+   },
+   "seed": {
+    "anyOf": [
+     {
+      "type": "integer",
+      "minimum": 0.0
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Seed",
+    "description": "Seed for reproducible generation"
+   },
+   "enhance_prompt": {
+    "type": "boolean",
+    "title": "Enhance Prompt",
+    "description": "If true, automatically expand `action_description` into a richer motion description before generating — equivalent to calling /v2/enhance-animation-v3-prompt with the character's south-facing frame first. The same enhanced description is reused across all requested directions. Only valid for mode='v3' (returns 422 with template/pro). Costs an additional 0.05 generations (or equivalent credits). The expanded text is returned in `enhanced_prompt`.",
+    "default": false
+   }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+   "character_id"
+  ],
+  "title": "CreateCharacterAnimationRequest",
+  "description": "Request model for character animation endpoint",
+  "example": {
+   "character_id": "123e4567-e89b-12d3-a456-426614174000",
+   "directions": [
+    "south",
+    "north"
+   ],
+   "template_animation_id": "walking-4-frames"
+  }
+ },
+ "/create-isometric-tile": {
+  "properties": {
+   "description": {
+    "type": "string",
+    "title": "Description",
+    "description": "Text description of the image to generate"
+   },
+   "image_size": {
+    "$ref": "#/components/schemas/app__endpoints__external__v2__create_isometric_tile__ImageSize"
+   },
+   "text_guidance_scale": {
+    "type": "number",
+    "maximum": 20.0,
+    "minimum": 1.0,
+    "title": "Text Guidance Scale",
+    "description": "How closely to follow the text description",
+    "default": 8
+   },
+   "outline": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "single color outline",
+       "selective outline",
+       "lineless"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Outline",
+    "description": "Outline style for the tile",
+    "default": "lineless"
+   },
+   "shading": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "flat shading",
+       "basic shading",
+       "medium shading",
+       "detailed shading",
+       "highly detailed shading"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Shading",
+    "description": "Shading complexity",
+    "default": "basic shading"
+   },
+   "detail": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "low detail",
+       "medium detail",
+       "highly detailed"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Detail",
+    "description": "Level of detail in the tile",
+    "default": "medium detail"
+   },
+   "init_image": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Initial image to start from"
+   },
+   "init_image_strength": {
+    "type": "integer",
+    "maximum": 999.0,
+    "minimum": 1.0,
+    "title": "Init Image Strength",
+    "description": "Strength of the initial image influence",
+    "default": 300
+   },
+   "isometric_tile_size": {
+    "anyOf": [
+     {
+      "type": "integer",
+      "enum": [
+       16,
+       32
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Isometric Tile Size",
+    "description": "Size of the isometric tile. Recommended sizes: 16, 32. Can be omitted for default.",
+    "default": 16
+   },
+   "isometric_tile_shape": {
+    "type": "string",
+    "enum": [
+     "thick tile",
+     "thin tile",
+     "block"
+    ],
+    "title": "Isometric Tile Shape",
+    "description": "Tile thickness. Thicker tiles allow more height variation in game maps. thin tile: ~15% canvas height, thick tile: ~25% height, block: ~50% height",
+    "default": "block"
+   },
+   "color_image": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Base64Image"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Forced color palette, image containing colors used for palette"
+   },
+   "seed": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Seed",
+    "description": "Seed decides the starting noise"
+   }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+   "description",
+   "image_size"
+  ],
+  "title": "CreateIsometricTileRequest",
+  "description": "Request model for pixflux image generation endpoint",
+  "example": {
+   "description": "grass on top of dirt",
+   "image_size": {
+    "height": 32,
+    "width": 32
+   }
+  }
+ }
+}
