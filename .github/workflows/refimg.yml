@@ -1,0 +1,20 @@
+name: 참고 사진 받기
+on: { workflow_dispatch: { inputs: { pages: { description: '페이지 주소(공백 구분)', required: true } } } }
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 페이지 속 사진 받기
+        env: { PAGES: '${{ github.event.inputs.pages }}' }
+        run: |
+          mkdir -p ref; i=0
+          for p in $PAGES; do
+            curl -sL -A "Mozilla/5.0" "$p" -o page.html || continue
+            grep -oiE '(src|data-src|data-original)="[^"]+\.(jpg|jpeg|png|gif)[^"]*"' page.html | sed -E 's/^[^"]*"//; s/"$//' | sort -u | while read u; do
+              case "$u" in //*) u="https:$u";; /*) u="$(echo $p | cut -d/ -f1-3)$u";; esac
+              i=$((i+1)); curl -sL -A "Mozilla/5.0" -e "$p" "$u" -o "ref/$(echo $p | md5sum | cut -c1-6)_$i.img" --max-time 20 || true
+            done
+          done
+          find ref -size -25k -delete; ls -la ref | head -80
+      - uses: actions/upload-artifact@v4
+        with: { name: ref, path: ref, retention-days: 3 }
