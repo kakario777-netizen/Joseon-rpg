@@ -14,6 +14,8 @@ var ch := 0.0
 var anims := {}            # 동작 프레임 그림이 있으면: 이름 → [시작 줄, 장수]
 var row := 0
 var shadow: MeshInstance3D
+var cast: Sprite3D
+const CAST_B := Basis(Vector3(0.7071, 0, -0.7071), Vector3(0.247, 0, -0.672), Vector3(0, 1, 0))   # 그림 위쪽 → 땅의 오른쪽(조금 뒤)
 const FPS := {"idle": 3.0, "walk": 11.0, "attack": 12.0, "death": 6.0, "hit": 12.0}
 const WORLD := 0.5         # 0 A.D. 단위 → 게임 칸
 
@@ -40,10 +42,16 @@ func setup(name: String, meta: Dictionary) -> void:
 	add_child(spr)
 	var tgt := float(meta.get("target", 2.0))   # 발밑 그림자 (땅에 서 있는 느낌)
 	var sh := MeshInstance3D.new(); var pm := PlaneMesh.new()
-	pm.size = Vector2(clamp(tgt * 0.5, 0.5, 2.6), clamp(tgt * 0.28, 0.3, 1.5)); pm.material = _shadow_mat()
-	sh.mesh = pm; sh.rotation.y = PI / 4; sh.position = Vector3(0.05, 0.035, 0.05)
+	pm.size = Vector2(clamp(tgt * 0.38, 0.4, 2.0), clamp(tgt * 0.2, 0.22, 1.1)); pm.material = _shadow_mat()
+	sh.mesh = pm; sh.rotation.y = PI / 4; sh.position = Vector3(0, 0.035, 0)
 	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sh); shadow = sh
+	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞) — 리니지처럼 몸 모양 그대로
+	cast = Sprite3D.new(); cast.texture = spr.texture; cast.centered = false; cast.region_enabled = true
+	cast.pixel_size = spr.pixel_size; cast.shaded = false; cast.double_sided = true
+	cast.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD; cast.modulate = Color(0, 0, 0, 1)
+	cast.material_override = _cast_mat(spr.texture)
+	add_child(cast)
 	_set_dir(0)
 
 func _set_dir(i: int) -> void:
@@ -54,6 +62,7 @@ func _region() -> void:
 	var h := ch if anims.size() else float(spr.texture.get_height())
 	spr.region_rect = Rect2(dir_i * cw, row * h, cw, h)
 	spr.offset = Vector2(-float(cxs[dir_i]), -(h - 1.0 - foot) if anims.size() else 0.0)
+	if cast: cast.region_rect = spr.region_rect; cast.offset = spr.offset
 
 func play_anim(a: String, restart := false) -> void:
 	if a == anim and not restart: return
@@ -61,6 +70,7 @@ func play_anim(a: String, restart := false) -> void:
 
 func _process(dt: float) -> void:
 	if shadow: shadow.global_rotation = Vector3(0, PI / 4, 0)
+	if cast: cast.global_transform = Transform3D(CAST_B, global_position + Vector3(0, 0.03, 0)); cast.visible = spr.visible and spr.modulate.a > 0.5
 	t += dt
 	var cam := get_viewport().get_camera_3d()
 	if cam:   # 바라보는 방향 → 화면 방향 → 8방향 그림 고르기
@@ -127,3 +137,21 @@ void fragment() {
 }"""
 	_sm = ShaderMaterial.new(); _sm.shader = sh
 	return _sm
+
+static var _cast_sh: Shader = null
+static func _cast_mat(tex: Texture2D) -> ShaderMaterial:
+	if _cast_sh == null:
+		_cast_sh = Shader.new()
+		_cast_sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform sampler2D tex : filter_linear;
+uniform float strength = 0.5;
+const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+void fragment() {
+	if (texture(tex, UV).a < 0.5) discard;
+	ivec2 p = ivec2(FRAGCOORD.xy) % 4;
+	if (strength <= (BAYER[p.y * 4 + p.x] + 0.5) / 16.0) discard;
+	ALBEDO = vec3(0.06, 0.05, 0.04);
+}"""
+	var m := ShaderMaterial.new(); m.shader = _cast_sh; m.set_shader_parameter("tex", tex)
+	return m

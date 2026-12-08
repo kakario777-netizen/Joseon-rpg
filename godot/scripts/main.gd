@@ -486,10 +486,24 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
-	if not flip or id == "jeju_wall": _shadow_mm(id, float(m.n), pts, push + Vector3(0.7071, 0, -0.7071) * float(m.n) * 0.12)   # 해는 왼쪽 위 → 그림자는 오른쪽 아래
+	if id in ["cave_tidepool", "cave_bones"]: return   # 땅에 납작한 것은 그림자 없음
+	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞, 캐릭터와 같은 방향)
+	var A = load("res://scripts/actor.gd")
+	var cb: Basis = A.CAST_B
+	if flip: cb = Basis(-cb.x, cb.y, cb.z)
+	var cxs: Array = []
+	for p in pts: cxs.append(Transform3D(cb, p + push + Vector3(0, 0.025, 0)))
+	var cm := MultiMesh.new(); cm.transform_format = MultiMesh.TRANSFORM_3D; cm.mesh = q; cm.instance_count = cxs.size()
+	for i in cxs.size(): cm.set_instance_transform(i, cxs[i])
+	var cmi := MultiMeshInstance3D.new(); cmi.multimesh = cm
+	if not _cast_mats.has(id): _cast_mats[id] = A._cast_mat(load("res://assets/props/%s.png" % id))
+	cmi.material_override = _cast_mats[id]
+	cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; cmi.visibility_range_end = 95.0
+	world.add_child(cmi)
 
 const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house", "lighthouse", "bongsu", "sea_cave", "bulteok", "cave_pillar", "cave_exit", "cave_stairs_up", "imugi_altar", "cave_wreck"]
 var _seethru_mats: Array = []
+var _cast_mats := {}
 var _seethru_sh: Shader = null
 # 주인공을 가린 그림은 통째로 반투명(촘촘한 체크 무늬로 비침) — 리니지처럼
 func _seethru_shader() -> Shader:
