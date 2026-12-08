@@ -191,10 +191,10 @@ for y in range(194, 202):          # 우물 광장
 PLAZA = (90, 198)
 houses = [(76, 188), (84, 186), (98, 186), (106, 190), (74, 206), (82, 210), (100, 208), (106, 202)]
 for hx, hy in houses:
-    put('house', hx + 0.5, hy + 0.5, fp=2)
-    for i in range(-3, 3):          # 집 둘레 돌담(앞쪽은 정낭 자리로 비움)
-        for (wx, wy) in ((hx + i, hy - 3), (hx - 3, hy + i), (hx + 2, hy + i)):
-            if free(wx, wy) and not (wx == hx and wy == hy - 3) and inr(wx, wy, Z['village']): put('wall_s', wx + 0.5, wy + 0.5)
+    put('house', hx + 0.5, hy + 0.5, fp=3)
+    for i in range(-4, 4):          # 집 둘레 돌담(앞쪽은 정낭 자리로 비움)
+        for (wx, wy) in ((hx + i, hy - 4), (hx - 4, hy + i), (hx + 3, hy + i)):
+            if free(wx, wy) and not (wx == hx and wy == hy - 4) and inr(wx, wy, Z['village']): put('wall_s', wx + 0.5, wy + 0.5)
 put('firepit', 90.5, 197.5); put('lantern', 86.5, 195.5); put('lantern', 94.5, 200.5)
 put('harubang', 109.5, 195.5); put('harubang', 109.5, 199.5)          # 동쪽 입구
 put('harubang', 69.5, 193.5); put('harubang', 69.5, 197.5)            # 서쪽 입구
@@ -276,10 +276,10 @@ for y in range(hy0, hy1):
     for x in range(hx0, hx1):
         if free(x, y) and DW[y, x] > 2 and T[y, x] == ROCK and R.random() < 0.2: put('rock', x + 0.5, y + 0.5)
 for hx, hy in ((60, 78), (70, 72), (56, 92)):
-    for j in range(hy - 3, hy + 3):
-        for i in range(hx - 3, hx + 3):
+    for j in range(hy - 4, hy + 4):
+        for i in range(hx - 4, hx + 4):
             if land[j, i]: BLK[j, i] = 0; T[j, i] = PATH
-    put('house', hx + 0.5, hy + 0.5, fp=2)
+    put('house', hx + 0.5, hy + 0.5, fp=3)
 put('firepit', 64.5, 82.5); put('barrels', 67.5, 79.5); put('crate', 58.5, 84.5)
 
 # ---------------- 하우목동 포구 ----------------
