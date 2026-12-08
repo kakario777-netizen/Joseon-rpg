@@ -1,1107 +1,464 @@
 {
- "note": "전체 교체 1차 이어서: 동작(걷기·공격) + 거미·도깨비불·이무기 몸틀 없이 다시 (한 번에 하나씩)",
+ "note": "2단계: 건물·소품을 픽셀랩으로 (지금 그림을 밑그림으로)",
  "tasks": [
   {
-   "name": "px_hero",
-   "path": "/create-character-v3",
+   "name": "obj_jeju_house",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/jeju_house.png",
    "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. young Joseon dynasty military officer (mugwan): red cheollik robe, black jeollip hat with a peacock feather, leather belt, curved Korean hwando sword in right hand, black boots, stern face",
-    "n_directions": 8,
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. traditional Jeju Island thatched house (choga): low black basalt stone walls, rounded straw roof tied down with a grid of straw ropes, small wooden door",
     "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_hero_walk",
-   "path": "/animate-character",
-   "character_ref": "px_hero",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_hero_attack",
-   "path": "/animate-character",
-   "character_ref": "px_hero",
-   "body": {
-    "action_description": "attacks: slashes the curved sword forward in a quick diagonal strike",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_npc_guide",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. friendly Joseon village guide: middle-aged man in a green dopo robe and black gat hat, holding a folded fan",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_npc_shop",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon tavern merchant woman: plump, white jeogori and dark red skirt, headscarf, holding a ladle",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_npc_smith",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon blacksmith: burly bald man with a short beard, rolled-up sleeves, leather apron, holding a smithing hammer",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_npc_store",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon storehouse keeper: man in grey cotton clothes and black vest, white headband, big bundle of keys and a ledger at his waist",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_npc_ferry",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. old Joseon ferryman: sunburnt face, white beard, reed straw hat, rolled-up trousers, straw sandals, long wooden oar over his shoulder",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_bandit",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon mountain bandit: ragged brown clothes, black headband, scruffy beard, rusty short sword",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_bandit_walk",
-   "path": "/animate-character",
-   "character_ref": "px_bandit",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_bandit_attack",
-   "path": "/animate-character",
-   "character_ref": "px_bandit",
-   "body": {
-    "action_description": "attacks: swings the rusty sword downward",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_bandit_ar",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon mountain bandit with a heavy wooden club, torn vest, bare arms, angry face",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_bandit_ar_walk",
-   "path": "/animate-character",
-   "character_ref": "px_bandit_ar",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_bandit_ar_attack",
-   "path": "/animate-character",
-   "character_ref": "px_bandit_ar",
-   "body": {
-    "action_description": "attacks: swings the wooden club in a wide horizontal arc",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_bandit_boss",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. bandit chief Maksoe: huge muscular man, tiger fur cloak, scarred face, iron helmet, giant two-handed axe",
-    "n_directions": 8,
-    "image_size": {
-     "width": 144,
-     "height": 144
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_bandit_boss_walk",
-   "path": "/animate-character",
-   "character_ref": "px_bandit_boss",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_bandit_boss_attack",
-   "path": "/animate-character",
-   "character_ref": "px_bandit_boss",
-   "body": {
-    "action_description": "attacks: raises the giant axe overhead and chops down hard",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_skeleton",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. undead skeleton soldier wearing broken Joseon armor pieces, rusty spear, glowing red eye sockets",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_skeleton_walk",
-   "path": "/animate-character",
-   "character_ref": "px_skeleton",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_skeleton_attack",
-   "path": "/animate-character",
-   "character_ref": "px_skeleton",
-   "body": {
-    "action_description": "attacks: thrusts the rusty spear forward",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_wonggwi",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wonggwi vengeful female ghost: long black hair covering her face, white burial hanbok, pale bluish skin, floating, long clawed fingers",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_wonggwi_walk",
-   "path": "/animate-character",
-   "character_ref": "px_wonggwi",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_wonggwi_attack",
-   "path": "/animate-character",
-   "character_ref": "px_wonggwi",
-   "body": {
-    "action_description": "attacks: lunges forward and slashes with long ghostly claws",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_skel_knight",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. skeleton knight in black lamellar Joseon armor and helmet, tattered red cape, rusty greatsword, glowing red eyes",
-    "n_directions": 8,
-    "image_size": {
-     "width": 136,
-     "height": 136
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_skel_knight_walk",
-   "path": "/animate-character",
-   "character_ref": "px_skel_knight",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_skel_knight_attack",
-   "path": "/animate-character",
-   "character_ref": "px_skel_knight",
-   "body": {
-    "action_description": "attacks: swings the greatsword in a heavy overhead slash",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_seokjangseung",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. walking stone totem golem shaped like a Jeju dol-hareubang: black porous basalt body, round brim hat, bulging eyes, broad nose, short stubby stone arms and legs, moss on body",
-    "n_directions": 8,
-    "image_size": {
-     "width": 136,
-     "height": 136
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_seokjangseung_walk",
-   "path": "/animate-character",
-   "character_ref": "px_seokjangseung",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_seokjangseung_attack",
-   "path": "/animate-character",
-   "character_ref": "px_seokjangseung",
-   "body": {
-    "action_description": "attacks: slams both stone fists down onto the ground",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_dokkaebi_mudang",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. dokkaebi shaman boss: green-skinned horned goblin wearing a red shaman robe and tall white peaked hat, colorful five-color ribbons, brass ritual bells in one hand, ritual knife in the other",
-    "n_directions": 8,
-    "image_size": {
-     "width": 144,
-     "height": 144
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_dokkaebi_mudang_walk",
-   "path": "/animate-character",
-   "character_ref": "px_dokkaebi_mudang",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_dokkaebi_mudang_attack",
-   "path": "/animate-character",
-   "character_ref": "px_dokkaebi_mudang",
-   "body": {
-    "action_description": "attacks: shakes the ritual bells and slashes forward with the ritual knife",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_gwigeom",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. gwigeom boss: ghost of a Joseon general, scorched black lamellar armor and helmet, torn red war cape, skull face with glowing red eyes, dark blue smoke around the body, huge cracked sword",
-    "n_directions": 8,
-    "image_size": {
-     "width": 160,
-     "height": 160
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_gwigeom_walk",
-   "path": "/animate-character",
-   "character_ref": "px_gwigeom",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_gwigeom_attack",
-   "path": "/animate-character",
-   "character_ref": "px_gwigeom",
-   "body": {
-    "action_description": "attacks: swings the huge cracked sword in a wide powerful slash",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_scarecrow",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. straw scarecrow training dummy on a wooden pole, straw hat, torn cloth jacket, stitched face",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down"
-   }
-  },
-  {
-   "name": "px_rat",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. giant field rat: brown fur, long tail, sharp yellow teeth",
-    "n_directions": 8,
-    "image_size": {
-     "width": 64,
-     "height": 64
-    },
-    "view": "low top-down",
-    "template_id": "cat"
-   },
-   "fallback": {
-    "_remove": [
-     "template_id"
-    ]
-   }
-  },
-  {
-   "name": "px_rat_walk",
-   "path": "/animate-character",
-   "character_ref": "px_rat",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_rat_attack",
-   "path": "/animate-character",
-   "character_ref": "px_rat",
-   "body": {
-    "action_description": "attacks: leaps forward and bites",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_dog",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wild stray dog: scruffy grey-brown fur, bared teeth, lean body",
-    "n_directions": 8,
-    "image_size": {
-     "width": 96,
-     "height": 96
-    },
-    "view": "low top-down",
-    "template_id": "dog"
-   },
-   "fallback": {
-    "_remove": [
-     "template_id"
-    ]
-   }
-  },
-  {
-   "name": "px_dog_walk",
-   "path": "/animate-character",
-   "character_ref": "px_dog",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_dog_attack",
-   "path": "/animate-character",
-   "character_ref": "px_dog",
-   "body": {
-    "action_description": "attacks: lunges forward and bites",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_boar",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wild boar: dark bristly fur, big curved tusks, heavy body",
-    "n_directions": 8,
-    "image_size": {
-     "width": 96,
-     "height": 96
-    },
-    "view": "low top-down",
-    "template_id": "bear"
-   },
-   "fallback": {
-    "_remove": [
-     "template_id"
-    ]
-   }
-  },
-  {
-   "name": "px_boar_walk",
-   "path": "/animate-character",
-   "character_ref": "px_boar",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_boar_attack",
-   "path": "/animate-character",
-   "character_ref": "px_boar",
-   "body": {
-    "action_description": "attacks: charges forward and gores with its tusks",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_wolf",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. grey wolf: thick grey fur, yellow eyes, snarling",
-    "n_directions": 8,
-    "image_size": {
-     "width": 112,
-     "height": 112
-    },
-    "view": "low top-down",
-    "template_id": "dog"
-   },
-   "fallback": {
-    "_remove": [
-     "template_id"
-    ]
-   }
-  },
-  {
-   "name": "px_wolf_walk",
-   "path": "/animate-character",
-   "character_ref": "px_wolf",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_wolf_attack",
-   "path": "/animate-character",
-   "character_ref": "px_wolf",
-   "body": {
-    "action_description": "attacks: lunges forward and bites",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_tiger",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. changgwi ghost tiger: large Korean tiger with pale ghostly fur and dark stripes, glowing eyes, faint blue mist",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down",
-    "template_id": "lion"
-   },
-   "fallback": {
-    "_remove": [
-     "template_id"
-    ]
-   }
-  },
-  {
-   "name": "px_tiger_walk",
-   "path": "/animate-character",
-   "character_ref": "px_tiger",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_tiger_attack",
-   "path": "/animate-character",
-   "character_ref": "px_tiger",
-   "body": {
-    "action_description": "attacks: pounces forward and swipes with claws",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_spider",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. giant cave spider: black hairy body, eight long legs, red eyes",
-    "n_directions": 8,
-    "image_size": {
-     "width": 96,
-     "height": 96
-    },
-    "view": "low top-down",
-    "template_id": "custom"
-   },
-   "redo": true
-  },
-  {
-   "name": "px_spider_walk",
-   "path": "/animate-character",
-   "character_ref": "px_spider",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_spider_attack",
-   "path": "/animate-character",
-   "character_ref": "px_spider",
-   "body": {
-    "action_description": "attacks: rears up and bites with fangs",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_spider_k",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. spider queen: huge dark purple spider with a bulbous striped abdomen, many red eyes, long spiked legs",
-    "n_directions": 8,
-    "image_size": {
-     "width": 128,
-     "height": 128
-    },
-    "view": "low top-down",
-    "template_id": "custom"
-   },
-   "redo": true
-  },
-  {
-   "name": "px_spider_k_walk",
-   "path": "/animate-character",
-   "character_ref": "px_spider_k",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_spider_k_attack",
-   "path": "/animate-character",
-   "character_ref": "px_spider_k",
-   "body": {
-    "action_description": "attacks: rears up and strikes down with front legs",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_dokkaebibul",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. dokkaebi will-o-wisp: floating blue ghost flame with two faint eyes inside, wispy flame tail",
-    "n_directions": 8,
-    "image_size": {
-     "width": 64,
-     "height": 64
-    },
-    "view": "low top-down",
-    "template_id": "custom"
-   },
-   "redo": true
-  },
-  {
-   "name": "px_dokkaebibul_walk",
-   "path": "/animate-character",
-   "character_ref": "px_dokkaebibul",
-   "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_dokkaebibul_attack",
-   "path": "/animate-character",
-   "character_ref": "px_dokkaebibul",
-   "body": {
-    "action_description": "attacks: flares up and lunges forward in a burst of blue fire",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
-   }
-  },
-  {
-   "name": "px_imugi",
-   "path": "/create-character-v3",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. imugi: giant dark blue-green serpent (pre-dragon) with a small horn, coiled body, raised head, glowing eyes",
-    "n_directions": 8,
-    "image_size": {
-     "width": 160,
+     "width": 256,
      "height": 160
     },
     "view": "low top-down",
-    "template_id": "custom"
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
    }
   },
   {
-   "name": "px_imugi_walk",
-   "path": "/animate-character",
-   "character_ref": "px_imugi",
+   "name": "obj_jeju_wall",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/jeju_wall.png",
    "body": {
-    "template_action": "walking",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. short segment of a Jeju black basalt dry-stone wall (batdam), irregular porous black volcanic rocks stacked loosely, knee high",
+    "image_size": {
+     "width": 256,
+     "height": 128
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
    }
   },
   {
-   "name": "px_imugi_attack",
-   "path": "/animate-character",
-   "character_ref": "px_imugi",
+   "name": "obj_harubang",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/harubang.png",
    "body": {
-    "action_description": "attacks: raises its head and strikes forward with open jaws",
-    "animation_name": "attack",
-    "mode": "pixminimax",
-    "directions": [
-     "south",
-     "south-west",
-     "west",
-     "north-west",
-     "north",
-     "north-east",
-     "east",
-     "south-east"
-    ]
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju dol hareubang stone grandfather statue: porous grey basalt, mushroom-shaped hat, bulging round eyes, long nose, both hands resting on belly",
+    "image_size": {
+     "width": 160,
+     "height": 256
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_bangsatap",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/bangsatap.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju bangsatap: cone-shaped cairn tower of stacked black basalt stones with a small stone bird on top",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_bulteok",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/bulteok.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju bulteok: circular low wall of stacked black basalt stones forming a ring-shaped shelter for women divers, open entrance gap, small fire pit inside",
+    "image_size": {
+     "width": 256,
+     "height": 128
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_lighthouse",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/lighthouse.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. old white stone lighthouse tower with a red top and lantern room, slightly weathered",
+    "image_size": {
+     "width": 128,
+     "height": 256
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_bongsu",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/bongsu.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Joseon beacon fire mound (bongsudae): round stacked stone platform with a smoking fire pit on top",
+    "image_size": {
+     "width": 256,
+     "height": 192
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_tomb_mound",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/tomb_mound.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju sandam tomb: grassy round burial mound surrounded by a low square black basalt stone fence",
+    "image_size": {
+     "width": 256,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_teu_boat",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/teu_boat.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju teu raft boat: flat raft of lashed logs with a small mast and furled sail, beached",
+    "image_size": {
+     "width": 256,
+     "height": 128
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_sea_cave",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/sea_cave.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. dark sea cave entrance in a black basalt cliff, jagged volcanic rock arch with a black opening",
+    "image_size": {
+     "width": 256,
+     "height": 192
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_pillar",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_pillar.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. natural cave rock pillar, dark wet basalt column joining floor and ceiling, glistening",
+    "image_size": {
+     "width": 160,
+     "height": 256
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_stalagmite",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_stalagmite.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. cluster of dark stalagmites rising from a cave floor, wet rock",
+    "image_size": {
+     "width": 192,
+     "height": 256
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_tidepool",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_tidepool.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. small tide pool in a cave floor, dark rocks around shallow blue-green sea water with seaweed",
+    "image_size": {
+     "width": 256,
+     "height": 128
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_wreck",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_wreck.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. broken wreck of an old wooden Joseon boat, splintered planks and ribs, rotten rope",
+    "image_size": {
+     "width": 256,
+     "height": 128
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_bones",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_bones.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. scattered pile of old human bones and a skull on the ground",
+    "image_size": {
+     "width": 256,
+     "height": 128
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_torch",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_torch.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. wall torch on a wooden stake with a burning orange flame",
+    "image_size": {
+     "width": 64,
+     "height": 256
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_exit",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_exit.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. bright cave exit opening in dark rock, daylight shining in, rough stone steps leading up",
+    "image_size": {
+     "width": 256,
+     "height": 224
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_stairs_down",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_stairs_down.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. rough stone stairs descending into a dark hole in a cave floor",
+    "image_size": {
+     "width": 256,
+     "height": 128
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_cave_stairs_up",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/cave_stairs_up.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. rough stone stairs climbing up through a rock opening in a cave",
+    "image_size": {
+     "width": 224,
+     "height": 256
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_imugi_altar",
+   "path": "/map-objects",
+   "init_file": "godot/assets/props/imugi_altar.png",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. ancient stone altar of a sea serpent (imugi): round carved stone dais with serpent reliefs, offering bowls, glowing blue pearl in the center",
+    "image_size": {
+     "width": 256,
+     "height": 192
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail",
+    "init_image_strength": 450
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
    }
   }
  ]

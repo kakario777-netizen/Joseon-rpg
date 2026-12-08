@@ -55,19 +55,30 @@ print("잔액:", json.dumps(req("GET", "/balance")))
 GROUP = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 for t in job["tasks"]:
     if GROUP and t.get("group", 1) != GROUP: continue
-    if os.path.exists(f"{root}/{t['name']}/info.json") and not t.get("redo"): print("이미 있음:", t["name"]); continue
+    od = f"{root}/{t['name']}"
+    if not t.get("redo") and (os.path.exists(f"{od}/info.json") or (os.path.isdir(od) and any(f.endswith(".png") for f in os.listdir(od)))): print("이미 있음:", t["name"]); continue
     out = f"{root}/{t['name']}"; os.makedirs(out, exist_ok=True)
     print("==", t["name"], t.get("path", "fetch"))
     if t.get("character_ref"):
         t.setdefault("body", {})["character_id"] = made.get(t["character_ref"])
         if not t["body"]["character_id"]: print("캐릭터 없음:", t["character_ref"]); continue
+    def init(t):   # 밑그림(지금 그림)을 크기에 맞춰 base64로
+        if not t.get("init_file"): return
+        from PIL import Image; import io
+        W, H = t["body"]["image_size"]["width"], t["body"]["image_size"]["height"]
+        im = Image.open(t["init_file"]).convert("RGBA"); im.thumbnail((W, H), Image.LANCZOS)
+        c = Image.new("RGBA", (W, H)); c.paste(im, ((W - im.width) // 2, H - im.height), im)
+        b = io.BytesIO(); c.save(b, "PNG"); t["body"]["init_image"] = {"type": "base64", "base64": base64.b64encode(b.getvalue()).decode()}
+    init(t)
     r = {"character_id": t["fetch"]} if t.get("fetch") else req("POST", t["path"], t["body"])
     if not r and t.get("fallback"):   # 크기·템플릿 등이 안 맞으면 대체 값으로 한 번 더
         fb = dict(t["fallback"])
         for k in fb.pop("_remove", []): t["body"].pop(k, None)
-        t["body"].update(fb); print("대체 값으로 다시:", t["name"]); r = req("POST", t["path"], t["body"])
+        t["body"].update(fb); init(t); print("대체 값으로 다시:", t["name"]); r = req("POST", t["path"], t["body"])
     if not r: continue
-    if not t.get("fetch"): print("응답:", {k: v for k, v in r.items() if k != "usage"}, "사용:", r.get("usage"))
+    if isinstance(r, dict) and not r.get("background_job_id") and not r.get("background_job_ids") and not r.get("character_id"):
+        print("바로 받은 그림", save(r, out, "img"))
+    if not t.get("fetch"): print("응답:", {k: v for k, v in r.items() if k not in ("usage", "image")}, "사용:", r.get("usage"))
     jobs = r.get("background_job_ids") or ([r["background_job_id"]] if r.get("background_job_id") else [])
     for jb in jobs:
         j = wait(jb); print("작업", jb, (j or {}).get("status"))

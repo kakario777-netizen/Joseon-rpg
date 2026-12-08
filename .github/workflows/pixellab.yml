@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - run: pip install pillow -q
       - name: 그림 뽑기
         env: { PIXELLAB_TOKEN: '${{ secrets.PIXELLAB_TOKEN }}' }
         run: python3 pixellab/gen.py pixellab/job.json pixellab/out
@@ -29,9 +30,9 @@ jobs:
         run: |
           mkdir -p pixellab/out && cp -rn /tmp/px/* pixellab/out/ 2>/dev/null || true
           cp pixellab/targets.json pixellab/out/targets.json
-          pip install pillow numpy -q && python3 tools/pack_pixellab.py pixellab/out
+          pip install pillow numpy -q && python3 tools/pack_pixellab.py pixellab/out && python3 tools/pack_props.py
       - name: 결과 올리기
         run: |
           git config user.name "github-actions"; git config user.email "actions@github.com"
-          git add pixellab/out godot/assets/sprites godot/data/sprites.json
+          git add pixellab/out pixellab/props_out godot/assets/sprites godot/data/sprites.json
           git diff --cached --quiet || { git commit -m "픽셀랩 결과 [skip ci]"; git pull --rebase -q; git push; }
