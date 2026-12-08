@@ -1,9 +1,8 @@
 {
- "note": "전체 교체 1차: 사람형 + 짐승류 (6갈래 동시)",
+ "note": "전체 교체 1차 이어서: 동작(걷기·공격) + 거미·도깨비불·이무기 몸틀 없이 다시 (한 번에 하나씩)",
  "tasks": [
   {
    "name": "px_hero",
-   "group": 1,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. young Joseon dynasty military officer (mugwan): red cheollik robe, black jeollip hat with a peacock feather, leather belt, curved Korean hwando sword in right hand, black boots, stern face",
@@ -17,7 +16,6 @@
   },
   {
    "name": "px_hero_walk",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_hero",
    "body": {
@@ -37,7 +35,6 @@
   },
   {
    "name": "px_hero_attack",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_hero",
    "body": {
@@ -58,7 +55,6 @@
   },
   {
    "name": "px_npc_guide",
-   "group": 2,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. friendly Joseon village guide: middle-aged man in a green dopo robe and black gat hat, holding a folded fan",
@@ -72,7 +68,6 @@
   },
   {
    "name": "px_npc_shop",
-   "group": 3,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon tavern merchant woman: plump, white jeogori and dark red skirt, headscarf, holding a ladle",
@@ -86,7 +81,6 @@
   },
   {
    "name": "px_npc_smith",
-   "group": 4,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon blacksmith: burly bald man with a short beard, rolled-up sleeves, leather apron, holding a smithing hammer",
@@ -100,7 +94,6 @@
   },
   {
    "name": "px_npc_store",
-   "group": 5,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon storehouse keeper: man in grey cotton clothes and black vest, white headband, big bundle of keys and a ledger at his waist",
@@ -114,7 +107,6 @@
   },
   {
    "name": "px_npc_ferry",
-   "group": 6,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. old Joseon ferryman: sunburnt face, white beard, reed straw hat, rolled-up trousers, straw sandals, long wooden oar over his shoulder",
@@ -128,7 +120,6 @@
   },
   {
    "name": "px_bandit",
-   "group": 1,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon mountain bandit: ragged brown clothes, black headband, scruffy beard, rusty short sword",
@@ -142,7 +133,6 @@
   },
   {
    "name": "px_bandit_walk",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_bandit",
    "body": {
@@ -162,7 +152,6 @@
   },
   {
    "name": "px_bandit_attack",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_bandit",
    "body": {
@@ -183,7 +172,6 @@
   },
   {
    "name": "px_bandit_ar",
-   "group": 2,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon mountain bandit with a heavy wooden club, torn vest, bare arms, angry face",
@@ -197,7 +185,6 @@
   },
   {
    "name": "px_bandit_ar_walk",
-   "group": 2,
    "path": "/animate-character",
    "character_ref": "px_bandit_ar",
    "body": {
@@ -217,7 +204,6 @@
   },
   {
    "name": "px_bandit_ar_attack",
-   "group": 2,
    "path": "/animate-character",
    "character_ref": "px_bandit_ar",
    "body": {
@@ -238,7 +224,6 @@
   },
   {
    "name": "px_bandit_boss",
-   "group": 3,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. bandit chief Maksoe: huge muscular man, tiger fur cloak, scarred face, iron helmet, giant two-handed axe",
@@ -252,7 +237,6 @@
   },
   {
    "name": "px_bandit_boss_walk",
-   "group": 3,
    "path": "/animate-character",
    "character_ref": "px_bandit_boss",
    "body": {
@@ -272,7 +256,6 @@
   },
   {
    "name": "px_bandit_boss_attack",
-   "group": 3,
    "path": "/animate-character",
    "character_ref": "px_bandit_boss",
    "body": {
@@ -293,7 +276,6 @@
   },
   {
    "name": "px_skeleton",
-   "group": 4,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. undead skeleton soldier wearing broken Joseon armor pieces, rusty spear, glowing red eye sockets",
@@ -307,7 +289,6 @@
   },
   {
    "name": "px_skeleton_walk",
-   "group": 4,
    "path": "/animate-character",
    "character_ref": "px_skeleton",
    "body": {
@@ -327,7 +308,6 @@
   },
   {
    "name": "px_skeleton_attack",
-   "group": 4,
    "path": "/animate-character",
    "character_ref": "px_skeleton",
    "body": {
@@ -348,7 +328,6 @@
   },
   {
    "name": "px_wonggwi",
-   "group": 5,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wonggwi vengeful female ghost: long black hair covering her face, white burial hanbok, pale bluish skin, floating, long clawed fingers",
@@ -362,7 +341,6 @@
   },
   {
    "name": "px_wonggwi_walk",
-   "group": 5,
    "path": "/animate-character",
    "character_ref": "px_wonggwi",
    "body": {
@@ -382,7 +360,6 @@
   },
   {
    "name": "px_wonggwi_attack",
-   "group": 5,
    "path": "/animate-character",
    "character_ref": "px_wonggwi",
    "body": {
@@ -403,7 +380,6 @@
   },
   {
    "name": "px_skel_knight",
-   "group": 6,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. skeleton knight in black lamellar Joseon armor and helmet, tattered red cape, rusty greatsword, glowing red eyes",
@@ -417,7 +393,6 @@
   },
   {
    "name": "px_skel_knight_walk",
-   "group": 6,
    "path": "/animate-character",
    "character_ref": "px_skel_knight",
    "body": {
@@ -437,7 +412,6 @@
   },
   {
    "name": "px_skel_knight_attack",
-   "group": 6,
    "path": "/animate-character",
    "character_ref": "px_skel_knight",
    "body": {
@@ -458,7 +432,6 @@
   },
   {
    "name": "px_seokjangseung",
-   "group": 1,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. walking stone totem golem shaped like a Jeju dol-hareubang: black porous basalt body, round brim hat, bulging eyes, broad nose, short stubby stone arms and legs, moss on body",
@@ -472,7 +445,6 @@
   },
   {
    "name": "px_seokjangseung_walk",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_seokjangseung",
    "body": {
@@ -492,7 +464,6 @@
   },
   {
    "name": "px_seokjangseung_attack",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_seokjangseung",
    "body": {
@@ -513,7 +484,6 @@
   },
   {
    "name": "px_dokkaebi_mudang",
-   "group": 2,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. dokkaebi shaman boss: green-skinned horned goblin wearing a red shaman robe and tall white peaked hat, colorful five-color ribbons, brass ritual bells in one hand, ritual knife in the other",
@@ -527,7 +497,6 @@
   },
   {
    "name": "px_dokkaebi_mudang_walk",
-   "group": 2,
    "path": "/animate-character",
    "character_ref": "px_dokkaebi_mudang",
    "body": {
@@ -547,7 +516,6 @@
   },
   {
    "name": "px_dokkaebi_mudang_attack",
-   "group": 2,
    "path": "/animate-character",
    "character_ref": "px_dokkaebi_mudang",
    "body": {
@@ -568,7 +536,6 @@
   },
   {
    "name": "px_gwigeom",
-   "group": 3,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. gwigeom boss: ghost of a Joseon general, scorched black lamellar armor and helmet, torn red war cape, skull face with glowing red eyes, dark blue smoke around the body, huge cracked sword",
@@ -582,7 +549,6 @@
   },
   {
    "name": "px_gwigeom_walk",
-   "group": 3,
    "path": "/animate-character",
    "character_ref": "px_gwigeom",
    "body": {
@@ -602,7 +568,6 @@
   },
   {
    "name": "px_gwigeom_attack",
-   "group": 3,
    "path": "/animate-character",
    "character_ref": "px_gwigeom",
    "body": {
@@ -623,7 +588,6 @@
   },
   {
    "name": "px_scarecrow",
-   "group": 4,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. straw scarecrow training dummy on a wooden pole, straw hat, torn cloth jacket, stitched face",
@@ -637,7 +601,6 @@
   },
   {
    "name": "px_rat",
-   "group": 5,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. giant field rat: brown fur, long tail, sharp yellow teeth",
@@ -657,7 +620,6 @@
   },
   {
    "name": "px_rat_walk",
-   "group": 5,
    "path": "/animate-character",
    "character_ref": "px_rat",
    "body": {
@@ -677,7 +639,6 @@
   },
   {
    "name": "px_rat_attack",
-   "group": 5,
    "path": "/animate-character",
    "character_ref": "px_rat",
    "body": {
@@ -698,7 +659,6 @@
   },
   {
    "name": "px_dog",
-   "group": 6,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wild stray dog: scruffy grey-brown fur, bared teeth, lean body",
@@ -718,7 +678,6 @@
   },
   {
    "name": "px_dog_walk",
-   "group": 6,
    "path": "/animate-character",
    "character_ref": "px_dog",
    "body": {
@@ -738,7 +697,6 @@
   },
   {
    "name": "px_dog_attack",
-   "group": 6,
    "path": "/animate-character",
    "character_ref": "px_dog",
    "body": {
@@ -759,7 +717,6 @@
   },
   {
    "name": "px_boar",
-   "group": 1,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wild boar: dark bristly fur, big curved tusks, heavy body",
@@ -779,7 +736,6 @@
   },
   {
    "name": "px_boar_walk",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_boar",
    "body": {
@@ -799,7 +755,6 @@
   },
   {
    "name": "px_boar_attack",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_boar",
    "body": {
@@ -820,7 +775,6 @@
   },
   {
    "name": "px_wolf",
-   "group": 2,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. grey wolf: thick grey fur, yellow eyes, snarling",
@@ -840,7 +794,6 @@
   },
   {
    "name": "px_wolf_walk",
-   "group": 2,
    "path": "/animate-character",
    "character_ref": "px_wolf",
    "body": {
@@ -860,7 +813,6 @@
   },
   {
    "name": "px_wolf_attack",
-   "group": 2,
    "path": "/animate-character",
    "character_ref": "px_wolf",
    "body": {
@@ -881,7 +833,6 @@
   },
   {
    "name": "px_tiger",
-   "group": 3,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. changgwi ghost tiger: large Korean tiger with pale ghostly fur and dark stripes, glowing eyes, faint blue mist",
@@ -901,7 +852,6 @@
   },
   {
    "name": "px_tiger_walk",
-   "group": 3,
    "path": "/animate-character",
    "character_ref": "px_tiger",
    "body": {
@@ -921,7 +871,6 @@
   },
   {
    "name": "px_tiger_attack",
-   "group": 3,
    "path": "/animate-character",
    "character_ref": "px_tiger",
    "body": {
@@ -942,7 +891,6 @@
   },
   {
    "name": "px_spider",
-   "group": 4,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. giant cave spider: black hairy body, eight long legs, red eyes",
@@ -951,12 +899,13 @@
      "width": 96,
      "height": 96
     },
-    "view": "low top-down"
-   }
+    "view": "low top-down",
+    "template_id": "custom"
+   },
+   "redo": true
   },
   {
    "name": "px_spider_walk",
-   "group": 4,
    "path": "/animate-character",
    "character_ref": "px_spider",
    "body": {
@@ -976,7 +925,6 @@
   },
   {
    "name": "px_spider_attack",
-   "group": 4,
    "path": "/animate-character",
    "character_ref": "px_spider",
    "body": {
@@ -997,7 +945,6 @@
   },
   {
    "name": "px_spider_k",
-   "group": 5,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. spider queen: huge dark purple spider with a bulbous striped abdomen, many red eyes, long spiked legs",
@@ -1006,12 +953,13 @@
      "width": 128,
      "height": 128
     },
-    "view": "low top-down"
-   }
+    "view": "low top-down",
+    "template_id": "custom"
+   },
+   "redo": true
   },
   {
    "name": "px_spider_k_walk",
-   "group": 5,
    "path": "/animate-character",
    "character_ref": "px_spider_k",
    "body": {
@@ -1031,7 +979,6 @@
   },
   {
    "name": "px_spider_k_attack",
-   "group": 5,
    "path": "/animate-character",
    "character_ref": "px_spider_k",
    "body": {
@@ -1052,7 +999,6 @@
   },
   {
    "name": "px_dokkaebibul",
-   "group": 6,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. dokkaebi will-o-wisp: floating blue ghost flame with two faint eyes inside, wispy flame tail",
@@ -1061,12 +1007,13 @@
      "width": 64,
      "height": 64
     },
-    "view": "low top-down"
-   }
+    "view": "low top-down",
+    "template_id": "custom"
+   },
+   "redo": true
   },
   {
    "name": "px_dokkaebibul_walk",
-   "group": 6,
    "path": "/animate-character",
    "character_ref": "px_dokkaebibul",
    "body": {
@@ -1086,7 +1033,6 @@
   },
   {
    "name": "px_dokkaebibul_attack",
-   "group": 6,
    "path": "/animate-character",
    "character_ref": "px_dokkaebibul",
    "body": {
@@ -1107,7 +1053,6 @@
   },
   {
    "name": "px_imugi",
-   "group": 1,
    "path": "/create-character-v3",
    "body": {
     "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. imugi: giant dark blue-green serpent (pre-dragon) with a small horn, coiled body, raised head, glowing eyes",
@@ -1116,12 +1061,12 @@
      "width": 160,
      "height": 160
     },
-    "view": "low top-down"
+    "view": "low top-down",
+    "template_id": "custom"
    }
   },
   {
    "name": "px_imugi_walk",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_imugi",
    "body": {
@@ -1141,7 +1086,6 @@
   },
   {
    "name": "px_imugi_attack",
-   "group": 1,
    "path": "/animate-character",
    "character_ref": "px_imugi",
    "body": {

@@ -9,12 +9,19 @@ def req(method, path, body=None, auth=True):
     h = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "*/*"}
     if auth and url.startswith(API): h["Authorization"] = "Bearer " + T
     r = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, headers=h, method=method)
-    try:
-        with urllib.request.urlopen(r, timeout=120) as f:
-            d = f.read()
-            return json.loads(d) if f.headers.get_content_type() == "application/json" else d
-    except urllib.error.HTTPError as e:
-        print("HTTP", e.code, method, path, e.read()[:800].decode(errors="replace")); return None
+    for tryn in range(60):   # 동시 작업 칸이 모자라면(429) 기다렸다 다시
+        try:
+            with urllib.request.urlopen(r, timeout=120) as f:
+                d = f.read()
+                return json.loads(d) if f.headers.get_content_type() == "application/json" else d
+        except urllib.error.HTTPError as e:
+            msg = e.read()[:800].decode(errors="replace")
+            if e.code == 429 and tryn < 59:
+                time.sleep(30); r = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, headers=h, method=method); continue
+            print("HTTP", e.code, method, path, msg); return None
+        except Exception as e:
+            print("오류", method, path, e); time.sleep(10)
+    return None
 
 def wait(job):
     for _ in range(180):

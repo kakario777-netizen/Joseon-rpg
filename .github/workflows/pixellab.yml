@@ -8,15 +8,14 @@ concurrency: { group: pixellab, cancel-in-progress: false }
 jobs:
   gen:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
-    strategy: { fail-fast: false, matrix: { group: [1, 2, 3, 4, 5, 6] } }
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - name: 그림 뽑기 (갈래 ${{ matrix.group }})
+      - name: 그림 뽑기
         env: { PIXELLAB_TOKEN: '${{ secrets.PIXELLAB_TOKEN }}' }
-        run: python3 pixellab/gen.py pixellab/job.json pixellab/out ${{ matrix.group }}
+        run: python3 pixellab/gen.py pixellab/job.json pixellab/out
       - uses: actions/upload-artifact@v4
-        with: { name: 'px-${{ matrix.group }}', path: pixellab/out, if-no-files-found: ignore }
+        with: { name: 'px-all', path: pixellab/out, if-no-files-found: ignore }
   pack:
     needs: gen
     if: always()
