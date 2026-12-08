@@ -1,81 +1,11 @@
 {
- "note": "2단계: 건물·소품을 픽셀랩으로 (지금 그림을 밑그림으로)",
+ "note": "3단계: 나무·풀·바위·잡동사니(옛 3D)를 픽셀랩으로",
  "tasks": [
   {
-   "name": "obj_jeju_house",
+   "name": "obj_tree_a",
    "path": "/map-objects",
-   "init_file": "godot/assets/props/jeju_house.png",
    "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. traditional Jeju Island thatched house (choga): low black basalt stone walls, rounded straw roof tied down with a grid of straw ropes, small wooden door",
-    "image_size": {
-     "width": 256,
-     "height": 160
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_jeju_wall",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/jeju_wall.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. short segment of a Jeju black basalt dry-stone wall (batdam), irregular porous black volcanic rocks stacked loosely, knee high",
-    "image_size": {
-     "width": 256,
-     "height": 128
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_harubang",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/harubang.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju dol hareubang stone grandfather statue: porous grey basalt, mushroom-shaped hat, bulging round eyes, long nose, both hands resting on belly",
-    "image_size": {
-     "width": 160,
-     "height": 256
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_bangsatap",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/bangsatap.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju bangsatap: cone-shaped cairn tower of stacked black basalt stones with a small stone bird on top",
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. large Jeju broadleaf hackberry tree (paengnamu): thick gnarled grey trunk, wide round dark green canopy, a few exposed roots",
     "image_size": {
      "width": 256,
      "height": 256
@@ -83,8 +13,7 @@
     "view": "low top-down",
     "outline": "single color outline",
     "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
+    "detail": "high detail"
    },
    "fallback": {
     "image_size": {
@@ -94,43 +23,18 @@
    }
   },
   {
-   "name": "obj_bulteok",
+   "name": "obj_tree_b",
    "path": "/map-objects",
-   "init_file": "godot/assets/props/bulteok.png",
    "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju bulteok: circular low wall of stacked black basalt stones forming a ring-shaped shelter for women divers, open entrance gap, small fire pit inside",
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju evergreen camphor tree: twisted brown trunk, dense dark green leafy crown, slightly asymmetric",
     "image_size": {
      "width": 256,
-     "height": 128
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_lighthouse",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/lighthouse.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. old white stone lighthouse tower with a red top and lantern room, slightly weathered",
-    "image_size": {
-     "width": 128,
      "height": 256
     },
     "view": "low top-down",
     "outline": "single color outline",
     "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
+    "detail": "high detail"
    },
    "fallback": {
     "image_size": {
@@ -140,126 +44,10 @@
    }
   },
   {
-   "name": "obj_bongsu",
+   "name": "obj_pine_a",
    "path": "/map-objects",
-   "init_file": "godot/assets/props/bongsu.png",
    "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Joseon beacon fire mound (bongsudae): round stacked stone platform with a smoking fire pit on top",
-    "image_size": {
-     "width": 256,
-     "height": 192
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_tomb_mound",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/tomb_mound.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju sandam tomb: grassy round burial mound surrounded by a low square black basalt stone fence",
-    "image_size": {
-     "width": 256,
-     "height": 96
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_teu_boat",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/teu_boat.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Jeju teu raft boat: flat raft of lashed logs with a small mast and furled sail, beached",
-    "image_size": {
-     "width": 256,
-     "height": 128
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_sea_cave",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/sea_cave.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. dark sea cave entrance in a black basalt cliff, jagged volcanic rock arch with a black opening",
-    "image_size": {
-     "width": 256,
-     "height": 192
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_cave_pillar",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_pillar.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. natural cave rock pillar, dark wet basalt column joining floor and ceiling, glistening",
-    "image_size": {
-     "width": 160,
-     "height": 256
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_cave_stalagmite",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_stalagmite.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. cluster of dark stalagmites rising from a cave floor, wet rock",
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Korean black pine tree (gomsol) bent by sea wind: reddish-grey scaly trunk leaning slightly, layered flat clusters of dark green needles",
     "image_size": {
      "width": 192,
      "height": 256
@@ -267,8 +55,7 @@
     "view": "low top-down",
     "outline": "single color outline",
     "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
+    "detail": "high detail"
    },
    "fallback": {
     "image_size": {
@@ -278,20 +65,18 @@
    }
   },
   {
-   "name": "obj_cave_tidepool",
+   "name": "obj_pine_b",
    "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_tidepool.png",
    "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. small tide pool in a cave floor, dark rocks around shallow blue-green sea water with seaweed",
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. tall straight Korean red pine tree: red-brown upper trunk, umbrella-shaped dark green needle crown",
     "image_size": {
-     "width": 256,
-     "height": 128
+     "width": 192,
+     "height": 256
     },
     "view": "low top-down",
     "outline": "single color outline",
     "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
+    "detail": "high detail"
    },
    "fallback": {
     "image_size": {
@@ -301,20 +86,207 @@
    }
   },
   {
-   "name": "obj_cave_wreck",
+   "name": "obj_shrub_a",
    "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_wreck.png",
    "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. broken wreck of an old wooden Joseon boat, splintered planks and ribs, rotten rope",
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. low round green bush with small leaves",
     "image_size": {
-     "width": 256,
+     "width": 128,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_shrub_b",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. wild silver grass (eoksae) clump with pale feathery seed heads, Jeju style",
+    "image_size": {
+     "width": 128,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_fern_a",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. small cluster of green ferns and wild grass",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_rock_a",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. porous black basalt boulder with holes, Jeju volcanic rock, mossy patches",
+    "image_size": {
+     "width": 128,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_rock_b",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. two stacked rough black basalt rocks, Jeju volcanic stone",
+    "image_size": {
+     "width": 128,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_jars",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. group of three Korean earthenware storage jars (onggi): dark brown glazed pots with lids",
+    "image_size": {
+     "width": 128,
      "height": 128
     },
     "view": "low top-down",
     "outline": "single color outline",
     "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_crate",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. old wooden Joseon storage box with rope tied around it",
+    "image_size": {
+     "width": 96,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_basket",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. woven bamboo basket filled with sea shells and seaweed, Jeju diver's basket",
+    "image_size": {
+     "width": 96,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_firepit",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. small campfire in a ring of black stones, burning logs with orange flames",
+    "image_size": {
+     "width": 128,
+     "height": 96
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
+   },
+   "fallback": {
+    "image_size": {
+     "width": 128,
+     "height": 128
+    }
+   }
+  },
+  {
+   "name": "obj_lantern",
+   "path": "/map-objects",
+   "body": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. Joseon stone lantern (seokdeung): grey granite pillar with a small square fire chamber glowing warm light",
+    "image_size": {
+     "width": 96,
+     "height": 160
+    },
+    "view": "low top-down",
+    "outline": "single color outline",
+    "shading": "detailed shading",
+    "detail": "high detail"
    },
    "fallback": {
     "image_size": {
@@ -325,10 +297,11 @@
   },
   {
    "name": "obj_cave_bones",
+   "redo": true,
    "path": "/map-objects",
    "init_file": "godot/assets/props/cave_bones.png",
    "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. scattered pile of old human bones and a skull on the ground",
+    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. scattered pile of old human bones: a skull, ribs, long leg bones, lying flat on the ground",
     "image_size": {
      "width": 256,
      "height": 128
@@ -337,122 +310,7 @@
     "outline": "single color outline",
     "shading": "detailed shading",
     "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_cave_torch",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_torch.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. wall torch on a wooden stake with a burning orange flame",
-    "image_size": {
-     "width": 64,
-     "height": 256
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_cave_exit",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_exit.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. bright cave exit opening in dark rock, daylight shining in, rough stone steps leading up",
-    "image_size": {
-     "width": 256,
-     "height": 224
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_cave_stairs_down",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_stairs_down.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. rough stone stairs descending into a dark hole in a cave floor",
-    "image_size": {
-     "width": 256,
-     "height": 128
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_cave_stairs_up",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/cave_stairs_up.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. rough stone stairs climbing up through a rock opening in a cave",
-    "image_size": {
-     "width": 224,
-     "height": 256
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_imugi_altar",
-   "path": "/map-objects",
-   "init_file": "godot/assets/props/imugi_altar.png",
-   "body": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art game object, semi-realistic, muted earthy colors, detailed shading, dark outline, isolated object on transparent background, no ground tile. ancient stone altar of a sea serpent (imugi): round carved stone dais with serpent reliefs, offering bowls, glowing blue pearl in the center",
-    "image_size": {
-     "width": 256,
-     "height": 192
-    },
-    "view": "low top-down",
-    "outline": "single color outline",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 450
+    "init_image_strength": 250
    },
    "fallback": {
     "image_size": {
