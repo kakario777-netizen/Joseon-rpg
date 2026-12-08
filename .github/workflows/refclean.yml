@@ -1,0 +1,8 @@
+name: 참고 사진 임시 가지 지우기
+on: { workflow_dispatch: {} }
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: git push --delete "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-ref || true
