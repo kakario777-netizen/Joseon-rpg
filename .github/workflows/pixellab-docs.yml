@@ -1,0 +1,24 @@
+name: 픽셀랩 문서 받기
+on: { workflow_dispatch: {} }
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p pixellab/docs
+          curl -sL https://api.pixellab.ai/v2/openapi.json -o pixellab/docs/openapi.json
+          python3 - <<'P'
+          import json
+          d=json.load(open('pixellab/docs/openapi.json')); S=d.get('components',{}).get('schemas',{})
+          out={}
+          for path in ['/map-objects','/create-character-v3','/animate-character','/create-isometric-tile']:
+              for m,op in d['paths'].get(path,{}).items():
+                  ref=op.get('requestBody',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','')
+                  out[path]=S.get(ref.split('/')[-1],{})
+          json.dump(out,open('pixellab/docs/schemas.json','w'),indent=1,ensure_ascii=False)
+          P
+          rm pixellab/docs/openapi.json
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add pixellab/docs; git commit -m "픽셀랩 문서 [skip ci]" && git pull --rebase -q && git push
