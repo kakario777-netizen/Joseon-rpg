@@ -250,12 +250,14 @@ for k in range(40):
     if free(x, y) and DW[y, x] > 2: put('shrub', x + 0.5, y + 0.5, blk=False)
 
 # ---------------- 곶자왈 숲 ----------------
+TREES = set()
 gx0, gy0, gx1, gy1 = Z['gotjawal']
 for y in range(gy0 - 10, gy1 + 10):
     for x in range(gx0 - 10, gx1 + 10):
         if not free(x, y) or DW[y, x] <= 2 or not inz(x, y, 'gotjawal'): continue
         n = NZ[y, x]; r = R.random()
-        if r < 0.085: put(R.choice(['tree', 'tree', 'pine']), x + 0.5, y + 0.5)
+        if r < 0.07 and not any((x + i, y + j) in TREES for i in range(-2, 3) for j in range(-2, 3)):   # 나무끼리 2칸 띄움(사람이 보이게)
+            put(R.choice(['tree', 'tree', 'pine']), x + 0.5, y + 0.5); TREES.add((x, y))
         elif r < 0.115 and n > 0.5: put('rock', x + 0.5, y + 0.5)
         elif r < 0.2: put(R.choice(['fern', 'shrub']), x + 0.5, y + 0.5, blk=False)
 # 가장자리 숲 띠 (들판 북쪽·서북 언덕 경계)
@@ -263,7 +265,10 @@ for y in range(20, 236):
     for x in range(30, 230):
         if free(x, y) and T[y, x] in (GRASS, GRASS2) and NZ[y, x] > 0.7 and not inr(x, y, Z['village']) and R.random() < 0.25 \
            and not inr(x, y, Z['fields']) and not inr(x, y, Z['tombs']) and not inr(x, y, Z['jinteo']):
-            put(R.choice(['pine', 'tree', 'shrub']), x + 0.5, y + 0.5, blk=True)
+            k = R.choice(['pine', 'tree', 'shrub'])
+            if k != 'shrub' and any((x + i, y + j) in TREES for i in range(-2, 3) for j in range(-2, 3)): k = 'shrub'
+            put(k, x + 0.5, y + 0.5, blk=True)
+            if k != 'shrub': TREES.add((x, y))
 
 # ---------------- 서북 현무암 언덕 (산적) ----------------
 hx0, hy0, hx1, hy1 = Z['hill']

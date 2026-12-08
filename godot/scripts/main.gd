@@ -460,6 +460,10 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	var ps: float = float(m.n) * 1.4142 / float(m.w)
 	var qw: float = float(m.w) * ps; var qh: float = float(m.h) * ps / 0.866
 	var q := QuadMesh.new(); q.size = Vector2(qw, qh); q.center_offset = Vector3(0, qh / 2.0, 0)
+	if not _prop_mats.has(id) and id in SEE_THRU:   # 큰 나무·집: 주인공이 뒤에 있으면 그 자리만 비쳐 보이게
+		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
+		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
+		_prop_mats[id] = sm; _seethru_mats.append(sm)
 	if not _prop_mats.has(id):
 		var mt := StandardMaterial3D.new()
 		mt.albedo_texture = load("res://assets/props/%s.png" % id)
@@ -481,6 +485,38 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
+
+const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house"]
+var _seethru_mats: Array = []
+var _seethru_sh: Shader = null
+func _seethru_shader() -> Shader:
+	if _seethru_sh: return _seethru_sh
+	_seethru_sh = Shader.new()
+	_seethru_sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform vec2 hero_uv = vec2(-9.0);
+uniform float hero_depth = 0.0;
+uniform float aspect = 2.0;
+void fragment() {
+	vec4 c = texture(tex, UV);
+	if (c.a < 0.5) discard;
+	vec2 d = (SCREEN_UV - hero_uv) * vec2(aspect, 1.0);
+	if (-VERTEX.z < hero_depth - 0.3 && length(d / vec2(1.0, 1.5)) < 0.09) {
+		if ((int(FRAGCOORD.x) + int(FRAGCOORD.y)) % 2 == 0) discard;
+	}
+	ALBEDO = c.rgb;
+}"""
+	return _seethru_sh
+
+func _seethru_update() -> void:
+	if _seethru_mats.is_empty() or hero == null or cam == null: return
+	var hp: Vector3 = hero.global_position + Vector3(0, 1.0, 0)
+	var vs := get_viewport().get_visible_rect().size
+	var uv := cam.unproject_position(hp) / vs
+	var dep := -(cam.global_transform.affine_inverse() * hp).z
+	for m in _seethru_mats:
+		m.set_shader_parameter("hero_uv", uv); m.set_shader_parameter("hero_depth", dep); m.set_shader_parameter("aspect", vs.x / vs.y)
 
 # 제주 소품 (그림 오기 전 임시 모양)
 const PRIM_KINDS := ["harubang", "bangsatap", "lighthouse", "bongsu", "mound", "boat", "firepit", "basket"]
@@ -1242,6 +1278,7 @@ func _nearest_mob(r: int):
 # ======================================================================
 func _process(dt: float) -> void:
 	_follow()
+	_seethru_update()
 	if paused: return
 	P.play = float(P.get("play", 0.0)) + dt
 	cd = max(0.0, cd - dt); atk_anim = max(0.0, atk_anim - dt); hurt = max(0.0, hurt - dt)
