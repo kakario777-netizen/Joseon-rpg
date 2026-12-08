@@ -351,6 +351,8 @@ var _sprite_meta = null
 func model(name: String) -> Node3D:
 	if _sprite_meta == null:
 		_sprite_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites.json")) if FileAccess.file_exists("res://data/sprites.json") else {}
+	var px := "px_" + (name.substr(2) if name.begins_with("m_") else name)   # 픽셀랩 그림이 있으면 그걸 씀
+	if _sprite_meta.has(px): name = px
 	if _sprite_meta.has(name):   # 2D 그림 캐릭터
 		var a: Node3D = load("res://scripts/actor.gd").new()
 		a.setup(name, _sprite_meta[name])

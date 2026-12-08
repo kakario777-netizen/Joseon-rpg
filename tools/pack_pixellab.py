@@ -15,9 +15,14 @@ for f in glob.glob(f'{OUT}/*/info.json'):
     i = json.load(open(f)); d = os.path.dirname(f)
     infos.setdefault(i['id'], []).append((d, i))
 meta_all = json.load(open(f'{ROOT}/data/sprites.json'))
-for cid, lst in infos.items():
-    base = min(lst, key=lambda x: len(x[0]))[0]          # 이름이 가장 짧은 폴더 = 만든 작업
+packed = set()
+for cid, lst in sorted(infos.items(), key=lambda kv: -max(len(x[1].get('animations', [])) for x in kv[1])):
+    base = min(lst, key=lambda x: len(x[0]))[0]
     name = os.path.basename(base)
+    for suf in ('_walk', '_attack'):
+        if name.endswith(suf): name = name[:-len(suf)]   # 다시 만든 캐릭터는 동작 폴더에 들어 있음
+    if name in packed: continue
+    packed.add(name)
     d, info = max(lst, key=lambda x: len(x[1].get('animations', [])))
     rows = []   # [(동작, [8방향 그림])]
     rot = [Image.open(f'{d}/c_rotation_urls_{k}.png').convert('RGBA') if os.path.exists(f'{d}/c_rotation_urls_{k}.png') else None for k in DIRS]
@@ -29,6 +34,9 @@ for cid, lst in infos.items():
         for di, dd in enumerate(a['directions']):
             fr = sorted(glob.glob(f'{d}/c_animations_{ai}_directions_{di}_frames_*.png'), key=lambda p: int(p.rsplit('_', 1)[1][:-4]))
             by[dd['direction']] = [Image.open(p).convert('RGBA') for p in fr]
+        MIR = {'west': 'east', 'east': 'west', 'south-west': 'south-east', 'south-east': 'south-west', 'north-west': 'north-east', 'north-east': 'north-west'}
+        for k in DIRS:   # 빠진 방향은 반대쪽을 좌우로 뒤집어 채움
+            if k not in by and MIR.get(k) in by: by[k] = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in by[MIR[k]]]
         if not all(k in by for k in DIRS): print(name, kind, '방향 모자람', list(by)); continue
         n = min(len(by[k]) for k in DIRS)
         rows.append((kind, [[by[k][f] for k in DIRS] for f in range(n)]))
