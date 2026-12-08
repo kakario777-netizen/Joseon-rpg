@@ -5,4 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
-      - run: git push --delete "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-ref || true
+      - run: git init -q && git push --delete "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-ref || true
