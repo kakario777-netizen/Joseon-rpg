@@ -554,11 +554,14 @@ func _props_meta() -> Dictionary:
 func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	var ps: float = float(m.n) * 1.4142 / float(m.w)
 	var qw: float = float(m.w) * ps; var qh: float = float(m.h) * ps / 0.866
-	var q := QuadMesh.new(); q.size = Vector2(qw, qh); q.center_offset = Vector3(0, qh / 2.0, 0)
-	if not _prop_mats.has(id) and not (id in ["cave_tidepool", "cave_bones"]):   # 큰 나무·집: 주인공이 뒤에 있으면 그 자리만 비쳐 보이게
+	var sb: float = float(SORT_BACK.get(id, 0.0)); var vsl: float = 1.0 if id in SORT_V else 0.0
+	var q := _prop_mesh(qw, qh, sb, vsl)
+	if not _prop_mats.has(id) and not (id in ["cave_tidepool", "cave_bones"]):   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
 		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
 		sm.set_shader_parameter("qsize", Vector2(qw, qh))
+		sm.set_shader_parameter("sort_back", sb)
+		sm.set_shader_parameter("vslope", vsl)
 		_prop_mats[id] = sm; _seethru_mats.append(sm)
 	if not _prop_mats.has(id):
 		var mt := StandardMaterial3D.new()
@@ -568,7 +571,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_prop_mats[id] = mt
-	q.material = _prop_mats[id]
+	q.surface_set_material(0, _prop_mats[id])
 	var b := Basis(Vector3.UP, PI / 4)
 	if flip: b = b * Basis.from_scale(Vector3(-1, 1, 1))
 	var push := Vector3(0.7071, 0, 0.7071) * (qw / 2.0)
@@ -583,7 +586,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	if id in ["cave_tidepool", "cave_bones", "jeju_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "cave_exit", "cave_stairs_down", "cave_stairs_up", "imugi_altar", "cave_wreck", "cave_stalagmite", "cave_pillar"]: return   # 그림 안에 땅·그늘이 같이 그려진 것은 따로 그림자 없음
 	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞, 캐릭터와 같은 방향)
 	var A = load("res://scripts/actor.gd")
-	var cb: Basis = A.CAST_B
+	var cb := Basis(Vector3(0.7071, 0, -0.7071), Vector3(-0.42, 0, -0.3), Vector3(0, 1, 0))   # 물건 그림자: 납작한 띠가 되지 않게 왼쪽 뒤로 넓게
 	if flip: cb = Basis(-cb.x, cb.y, cb.z)
 	var cxs: Array = []
 	for p in pts: cxs.append(Transform3D(cb, p + push + Vector3(0, 0.025, 0)))
@@ -595,6 +598,27 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; cmi.visibility_range_end = 95.0
 	world.add_child(cmi)
 
+# 리니지처럼 물건마다 '발밑 한 점'으로 앞뒤를 가림. 그림 밑변에서 이만큼 안쪽(칸)이 그 점 — 집은 담장 앞이 아니라 벽 앞
+const SORT_BACK := {"jeju_house": 1.5, "lighthouse": 0.9, "bongsu": 0.7, "bulteok": 0.5, "sea_cave": 1.0, "imugi_altar": 0.6, "tomb_mound": 0.4}
+# 세운 판(밑변 중심이 원점)을 '땅에 붙는 아랫부분'과 '발밑 점 깊이로 세운 윗부분'으로 나누는 꺾임선에 꼭짓점을 둠
+# (꺾임이 삼각형 안에 있으면 깊이가 어긋나 앞사람이 가려짐) — 높이 y의 땅 깊이는 1.5y 줄고, 발밑 점은 0.866·(sb+|x|)
+func _prop_mesh(qw: float, qh: float, sb: float, vsl: float) -> ArrayMesh:
+	var xs := [-qw / 2.0, 0.0, qw / 2.0]
+	var vs := PackedVector3Array(); var uvs := PackedVector2Array(); var idx := PackedInt32Array()
+	for x in xs:
+		var yk: float = clampf(0.5774 * (sb + vsl * absf(x)) + 0.03, 0.0, qh)
+		for y in [0.0, yk, qh]:
+			vs.append(Vector3(x, y, 0)); uvs.append(Vector2(x / qw + 0.5, 1.0 - y / qh))
+	for c in 2:
+		for r in 2:
+			var a := c * 3 + r; var b := a + 1; var d := a + 3; var e := d + 1
+			idx.append_array([a, d, b, b, d, e])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+const SORT_V := ["jeju_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "imugi_altar"]   # 네모난 터: 앞 두 변(V자)으로 가림
 const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house", "lighthouse", "bongsu", "sea_cave", "bulteok", "cave_pillar", "cave_exit", "cave_stairs_up", "imugi_altar", "cave_wreck"]
 var _seethru_mats: Array = []
 var _cast_mats := {}
@@ -606,26 +630,40 @@ func _seethru_shader() -> Shader:
 	_seethru_sh.code = """shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap;
-uniform vec2 hero_uv = vec2(-9.0);
-uniform float hero_depth = 0.0;
+uniform vec3 hero_pos = vec3(-999.0);
 uniform vec2 qsize = vec2(1.0);
+uniform float sort_back = 0.1;
+uniform float vslope = 0.0;
 varying flat vec4 rect;
-varying flat float odepth;
+varying flat float behind;
+varying flat vec2 hero_uv;
 vec2 to_uv(mat4 m, vec3 p, mat4 v, mat4 pr) {
 	vec4 c = pr * v * m * vec4(p, 1.0);
 	return c.xy / c.w * vec2(0.5, -0.5) + 0.5;
 }
+const vec3 CV = vec3(0.61237, 0.5, 0.61237);   // 카메라 쪽 방향
 void vertex() {
+	// 그림은 그대로 보이게 두고, 깊이만 '발밑 한 점' 깊이로 평평하게 (세운 판이면 위쪽이 앞 사람 머리를 가림)
+	// 그 점보다 앞쪽 아랫부분은 땅에 붙여 땅에 묻히지 않게
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 sp = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, -sort_back - vslope * abs(VERTEX.x), 1.0)).xyz;
+	vec3 g = w - CV * (w.y / CV.y);
+	float d = max(dot(sp, CV), dot(g, CV) + 0.04);
+	w += CV * (d - dot(w, CV));
+	mat4 im = inverse(MODEL_MATRIX);
+	VERTEX = (im * vec4(w, 1.0)).xyz;
+	vec3 hl = (im * vec4(hero_pos, 1.0)).xyz;
+	behind = hl.z < -sort_back - vslope * abs(hl.x) ? 1.0 : 0.0;
+	hero_uv = to_uv(mat4(1.0), hero_pos + vec3(0.0, 0.9, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);   // 주인공 가슴 높이 (화면 좌표를 셰이더에서 같은 식으로)
 	vec2 a = to_uv(MODEL_MATRIX, vec3(-qsize.x * 0.5, qsize.y * 0.08, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	vec2 b = to_uv(MODEL_MATRIX, vec3(qsize.x * 0.5, qsize.y, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	rect = vec4(min(a, b), max(a, b));
-	odepth = -(VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z;   // 그림 판의 깊이: 판이 주인공보다 앞이면 비침
 }
 void fragment() {
 	vec4 c = texture(tex, UV);
 	if (c.a < 0.5) discard;
 	bool inside = hero_uv.x > rect.x && hero_uv.x < rect.z && hero_uv.y > rect.y && hero_uv.y < rect.w;
-	if (inside && odepth < hero_depth) {
+	if (inside && behind > 0.5) {
 		if ((int(FRAGCOORD.x) + int(FRAGCOORD.y)) % 2 == 0) discard;
 	}
 	ALBEDO = c.rgb;
@@ -634,12 +672,8 @@ void fragment() {
 
 func _seethru_update() -> void:
 	if _seethru_mats.is_empty() or hero == null or cam == null: return
-	var hp: Vector3 = hero.global_position + Vector3(0, 0.9, 0)
-	var vs := get_viewport().get_visible_rect().size
-	var uv := cam.unproject_position(hp) / vs
-	var dep := -(cam.global_transform.affine_inverse() * hero.global_position).z
 	for m in _seethru_mats:
-		m.set_shader_parameter("hero_uv", uv); m.set_shader_parameter("hero_depth", dep)
+		m.set_shader_parameter("hero_pos", hero.global_position)
 
 # 바닥 그림자: 물건·캐릭터 밑에 깔리는 흐린 타원 (종이 붙인 느낌 없애기)
 var _shadow_mat: StandardMaterial3D = null
@@ -1314,8 +1348,6 @@ func _hero_node() -> void:
 		var cm := CapsuleMesh.new(); cm.height = 1.6; cm.radius = 0.25
 		(hero as MeshInstance3D).mesh = cm
 	add_child(hero)
-	if "spr" in hero and hero.spr:   # 주인공은 숲·지붕 뒤에서도 늘 보이게 (가린 물건은 비침 처리)
-		hero.spr.no_depth_test = true; hero.spr.render_priority = 10
 	hero_anim = hero.find_child("AnimationPlayer", true, false)
 	if hero_anim and hero_anim.has_animation("walk"): hero_anim.get_animation("walk").loop_mode = Animation.LOOP_LINEAR
 	tap_mark = MeshInstance3D.new()
@@ -1675,12 +1707,14 @@ func _screenshot() -> void:
 	var spots := [["village2", 101, 197], ["fields", 128, 152], ["gotjawal", 120, 66], ["seobin", 47, 146], ["hill", 64, 88],
 		["biyang", 203, 59], ["tombs", 186, 146], ["jinteo", 180, 196], ["udobong", 206, 216], ["cave", 193, 230]]
 	if "--uionly" in args: spots = []
+	if "--overlap" in args: spots = [["h_front", 88.6, 190.6], ["h_behind", 80.5, 182.5], ["h_side_l", 81.0, 190.5], ["gotjawal", 120, 66], ["gotjawal2", 118, 70], ["village2", 101, 197], ["cave1a", 20, 21, "cave1"], ["bongsu", 225, 59]]
 	if "--cave" in args: spots = [["cave1a", 20, 21, "cave1"], ["cave1b", 13, 75, "cave1"], ["cave2a", 18, 21, "cave2"], ["cave2b", 95, 41, "cave2"]]
 	for sp in spots:
 		enter_map(sp[3] if sp.size() > 3 else "tamra", Vector2(sp[1] + 0.5, sp[2] + 0.5))
 		for i in 10: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % sp[0]))
 		print("shot: ", sp[0])
+	if "--overlap" in args: get_tree().quit(); return
 	if spots.size() > 2 and spots[0][0] == "village2":   # 밤 마을
 		P.clock = float(B.day_len) * 0.97; enter_map("tamra", Vector2(90.5, 198.5))
 		for i in 10: await get_tree().process_frame
