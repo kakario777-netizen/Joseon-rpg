@@ -899,15 +899,17 @@ func show_intro() -> void:
 
 func show_ending() -> void:
 	main.paused = true
+	main.music_lock = "ending"; main._play_bgm("ending")
 	var sec := int(P.get("play", 0.0))
 	var stat := "%s  Lv.%d   ·   잡은 몬스터 %d   ·   쓰러진 횟수 %d   ·   걸린 시간 %d시간 %d분" % [P.name, P.lv, int(P.get("kills", 0)), int(P.get("deaths", 0)), sec / 3600, (sec / 60) % 60]
 	_story(["새끼 이무기가 쓰러지자 동안경굴의 바닷물이 잠잠해졌다.", "들판엔 다시 보리가 익고, 해녀들은 불턱에 불을 지폈다.", "천진 나루에 오랜만에 돛이 오른다.", "물 건너 탐라 본섬, 성산포가 그대를 부른다."],
-		"제1장  우도 — 완(完)", "계속 사냥하기", func(): main.paused = false, stat + "\n\n다음 장: 탐라 본섬 (준비 중)")
+		"제1장  우도 — 완(完)", "계속 사냥하기", func(): main.paused = false; main.music_lock = "", stat + "\n\n다음 장: 탐라 본섬 (준비 중)")
 
 # ---------------- 시작 화면 ----------------
 var title_node: Control
 func show_title() -> void:
 	hud.visible = false
+	main._play_bgm("title")
 	if title_node: title_node.queue_free()
 	title_node = Control.new(); title_node.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(title_node); title_node.size = get_viewport().get_visible_rect().size

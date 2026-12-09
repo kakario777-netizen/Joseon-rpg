@@ -206,14 +206,23 @@ func sfx(name: String, vol := 0.0, pv := 0.08) -> void:
 		if not p.playing:
 			p.stream = sfx_cache[name]; p.volume_db = vol; p.pitch_scale = 1.0 + randf_range(-pv, pv); p.play(); return
 
+var music_lock := ""   # 엔딩처럼 장면 음악이 나올 땐 자동 전환 멈춤
+var _bgm_tw: Tween
 func _play_bgm(kind: String) -> void:
+	if kind == cur_bgm: return
 	cur_bgm = kind
+	var st = null
 	for ext in ["ogg", "mp3"]:
 		var path := "res://assets/bgm/%s.%s" % [kind, ext]
-		if ResourceLoader.exists(path):
-			var st = load(path); st.set("loop", true)
-			bgm.stream = st; bgm.play(); return
-	bgm.stop()
+		if ResourceLoader.exists(path): st = load(path); break
+	if _bgm_tw: _bgm_tw.kill()
+	_bgm_tw = create_tween()
+	if bgm.playing: _bgm_tw.tween_property(bgm, "volume_db", -40.0, 0.8)   # 앞 곡은 서서히 줄이고
+	_bgm_tw.tween_callback(func():
+		if st == null: bgm.stop(); return
+		st.set("loop", kind != "ending")
+		bgm.stream = st; bgm.volume_db = -40.0; bgm.play())
+	if st: _bgm_tw.tween_property(bgm, "volume_db", -9.0, 1.2)   # 새 곡은 서서히 키움
 
 # ---------------- 환경 · 빛 ----------------
 # 리니지 색감: 전체를 어둡고 칙칙하게(채도↓·밝기↓·흙빛), 가장자리 살짝 어둡게. UI는 안 건드림(UI보다 아래 층)
@@ -1462,7 +1471,9 @@ func _process(dt: float) -> void:
 		_daynight()
 		ui.update_map_dot()
 		var want := "cave" if map.type == "cave" else ("village" if in_village(gx, gy) else "field")
-		if want != cur_bgm: _play_bgm(want)
+		for m in mobs:   # 보스가 나를 노리고 가까이 있으면 보스 음악
+			if m.alive and m.aggro and m.d.get("boss", false) and cheb(m.gx, m.gy, gx, gy) <= 14: want = "boss"; break
+		if music_lock == "" and want != cur_bgm: _play_bgm(want)
 	if P.haste > 0:
 		P.haste -= dt
 		if P.haste <= 0: P.haste = 0.0; ui.msg("가속 효과가 사라졌습니다.", Color(0.7, 0.7, 0.7)); ui.update_buff(0.0)
