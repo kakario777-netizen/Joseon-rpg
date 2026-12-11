@@ -422,10 +422,18 @@ func update_quest() -> void:
 	else: quest_lb.text = "[%s]  %d / %d" % [q.hud, P.qcnt, q.goal.n]
 
 var buff_lb: Label
-func update_buff(t: float) -> void:
+var buff_box: Control
+func update_buff(t: float) -> void:   # 리니지처럼 왼쪽 위에 버프 아이콘(회청 틀) + 남은 시간
 	if buff_lb == null:
-		buff_lb = lab("", 17, Color(0.5, 1, 0.5)); buff_lb.position = Vector2(14, 174); hud.add_child(buff_lb)
-	buff_lb.text = ("가속  %d:%02d" % [int(t) / 60, int(t) % 60]) if t > 0 else ""
+		buff_box = Control.new(); buff_box.position = Vector2(12, 36); buff_box.size = Vector2(48, 48)
+		buff_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(buff_box)
+		pic("haste", Vector2(6, 6), Vector2(36, 36), buff_box, true)
+		if icon_tex("haste"): buff_box.get_child(0).texture = icon_tex("haste")
+		pic("ui_buff_frame", Vector2.ZERO, Vector2(48, 48), buff_box)
+		buff_lb = lab("", 14, Color(0.85, 1, 0.85)); buff_lb.position = Vector2(-4, 48); buff_lb.size = Vector2(56, 18)
+		buff_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; buff_box.add_child(buff_lb)
+	buff_box.visible = t > 0
+	buff_lb.text = ("%d:%02d" % [int(t) / 60, int(t) % 60]) if t > 0 else ""
 
 func update_zone(z: String) -> void:
 	if z == _zone: return
@@ -486,10 +494,35 @@ func open_panel(title: String, _wide := 420) -> VBoxContainer:
 	var x := _close_btn(close_panel); x.set_anchors_preset(Control.PRESET_TOP_RIGHT); x.position = Vector2(-92, -6); hd.add_child(x)
 	return v
 
+# 리니지 창 스크롤바: 가는 놋쇠 레일 + 손잡이 + 위아래 화살표
+func style_scroll(sc: ScrollContainer) -> void:
+	var vb := sc.get_v_scroll_bar()
+	if T("ui_scroll_rail") == null: return
+	var rail := sbt("ui_scroll_rail", 9, 12, 0, 0); var th := sbt("ui_scroll_thumb", 11, 14, 0, 0)
+	vb.add_theme_stylebox_override("scroll", rail); vb.add_theme_stylebox_override("scroll_focus", rail)
+	for k in ["grabber", "grabber_highlight", "grabber_pressed"]: vb.add_theme_stylebox_override(k, th)
+	for k in ["increment", "increment_highlight", "increment_pressed"]: vb.add_theme_icon_override(k, T("ui_arrow_down"))
+	for k in ["decrement", "decrement_highlight", "decrement_pressed"]: vb.add_theme_icon_override(k, T("ui_arrow_up"))
+	vb.custom_minimum_size.x = 22
+
+# 창 탭 두 개 (사기/팔기, 맡기기/찾기) — 선택 탭은 밝은 그림
+func tabs(v: VBoxContainer, names: Array, sel: int, cb: Callable) -> void:
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 4); v.add_child(h)
+	for i in names.size():
+		var b := TextureButton.new(); b.texture_normal = T("ui_tab_sel" if i == sel else "ui_tab_normal")
+		b.ignore_texture_size = true; b.stretch_mode = TextureButton.STRETCH_SCALE; b.custom_minimum_size = Vector2(110, 30)
+		var l := lab(names[i], 17, GOLD if i == sel else Color(0.7, 0.68, 0.62)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.set_anchors_preset(Control.PRESET_FULL_RECT); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+		var j: int = i
+		b.pressed.connect(func(): main.sfx("click"); cb.call(j))
+		h.add_child(b)
+
 func scroll(v: VBoxContainer, h := 400) -> VBoxContainer:
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(0, h)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	style_scroll(sc)
 	v.add_child(sc)
 	var inner := VBoxContainer.new(); inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.add_theme_constant_override("separation", 8)
@@ -740,31 +773,32 @@ func open_char() -> void:
 # ---------------- NPC ----------------
 func open_npc(n: Dictionary) -> void:
 	if n.quest: _talk(n)
-	elif n.get("kind", "") == "store": open_store(n)
+	elif n.get("kind", "") == "store": open_store(n, 0)
 	elif n.get("kind", "") == "ferry": _ferry(n)
-	else: open_shop(n)
+	else: open_shop(n, 0)
 
 # ---------------- 창고 (맡기기 · 찾기, 한 번에 엽전 5) ----------------
 const STORE_FEE := 5
-func open_store(n: Dictionary) -> void:
+var _store_tab := 0
+func open_store(n: Dictionary, tab := -1) -> void:
+	if tab >= 0: _store_tab = tab
 	var v := open_panel(n.name)
 	panel_kind = "store"
 	if not P.has("store"): P.store = []
-	v.add_child(lab("한 번 맡기거나 찾을 때마다 엽전 %d냥이오.  (엽전 %d)" % [STORE_FEE, P.gold], 18, Color(0.8, 1, 0.75)))
-	v.add_child(lab("— 가방 (맡기기) —", 20, GOLD))
-	var a := scroll(v, 150)
-	if P.bag.is_empty(): a.add_child(lab("맡길 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
+	v.add_child(lab("한 번 맡기거나 찾을 때마다 엽전 %d냥이오.  (엽전 %d)" % [STORE_FEE, P.gold], 17, Color(0.8, 1, 0.75)))
+	tabs(v, ["맡기기", "찾기"], _store_tab, func(j): open_store(n, j))
+	var a := scroll(v, 320)
 	a.add_theme_constant_override("separation", 2)
-	for i in P.bag.size():
-		var it: Dictionary = P.bag[i]
-		shop_row(a, it.id, item_name(it), "무게 %s · 누르면 맡기기" % G.items[it.id].get("wt", 0), str(STORE_FEE), func(): _store_put(n, i))
-	v.add_child(lab("— 창고 (찾기) —", 20, GOLD))
-	var b := scroll(v, 150)
-	if P.store.is_empty(): b.add_child(lab("창고가 비어 있습니다.", 18, Color(0.6, 0.6, 0.6)))
-	b.add_theme_constant_override("separation", 2)
-	for i in P.store.size():
-		var it2: Dictionary = P.store[i]
-		shop_row(b, it2.id, item_name(it2), "누르면 찾기", str(STORE_FEE), func(): _store_take(n, i))
+	if _store_tab == 0:
+		if P.bag.is_empty(): a.add_child(lab("맡길 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
+		for i in P.bag.size():
+			var it: Dictionary = P.bag[i]
+			shop_row(a, it.id, item_name(it), "무게 %s · 누르면 맡기기" % G.items[it.id].get("wt", 0), str(STORE_FEE), func(): _store_put(n, i))
+	else:
+		if P.store.is_empty(): a.add_child(lab("창고가 비어 있습니다.", 18, Color(0.6, 0.6, 0.6)))
+		for i in P.store.size():
+			var it2: Dictionary = P.store[i]
+			shop_row(a, it2.id, item_name(it2), "누르면 찾기", str(STORE_FEE), func(): _store_take(n, i))
 
 func _store_put(n: Dictionary, i: int) -> void:
 	if P.gold < STORE_FEE: msg("엽전이 모자랍니다."); return
@@ -788,18 +822,21 @@ func _ferry(n: Dictionary) -> void:
 	else:
 		t.text = "요즘 바다가 심상치 않아 배를 띄울 수가 없소. 섬에 무슨 일이 있는 게 틀림없는데… 길잡이 복실에게 가 보시오."
 
-func open_shop(n: Dictionary) -> void:
+var _shop_tab := 0
+func open_shop(n: Dictionary, tab := -1) -> void:
+	if tab >= 0: _shop_tab = tab
 	var v := open_panel(n.name)
 	panel_kind = "shop"; _shop_npc = n
 	v.add_child(lab("어서 오시오.  (가진 엽전 %d)" % P.gold, 17, Color(0.85, 0.8, 0.7)))
-	var s := scroll(v, 360)
+	tabs(v, ["사기", "팔기"], _shop_tab, func(j): open_shop(n, j))
+	var s := scroll(v, 330)
 	s.add_theme_constant_override("separation", 2)
-	s.add_child(lab("사기 — 줄을 누르면 삽니다", 16, GOLD, true))
-	for id in n.sells:
-		var it: Dictionary = G.items[id]
-		shop_row(s, id, it.name, item_sub(id), str(it.price), func(): buy(n, id), main.grade_col(id), P.gold < it.price)
-	if P.bag.size():
-		s.add_child(lab("팔기 — 줄을 누르면 팝니다", 16, GOLD, true))
+	if _shop_tab == 0:
+		for id in n.sells:
+			var it: Dictionary = G.items[id]
+			shop_row(s, id, it.name, item_sub(id), str(it.price), func(): buy(n, id), main.grade_col(id), P.gold < it.price)
+	else:
+		if P.bag.is_empty(): s.add_child(lab("팔 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
 		for i in P.bag.size():
 			var eq: Dictionary = P.bag[i]
 			var price := int(G.items[eq.id].price / 4) + 10

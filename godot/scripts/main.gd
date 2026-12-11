@@ -377,6 +377,7 @@ func enter_map(id: String, pos: Vector2) -> void:
 	block = PackedByteArray(map.block)
 	_terrain()
 	_deco()
+	_ground_dec()
 	_npcs()
 	_portals()
 	_setup_astar()
@@ -470,11 +471,20 @@ func _deco() -> void:
 	for d in map.deco:
 		if d[0] == "wall_s": wallset[Vector2i(int(floor(d[1])), int(floor(d[2])))] = true
 	var pgroups := {}
+	_extra_deco()
+	var shop_at := Vector2(-99, -99)
+	for n in map.get("npcs", []):
+		if n.get("id", "") == "shop": shop_at = Vector2(float(n.x), float(n.y))
+	var store_h := Vector2(-999, -999)
+	for d in map.deco:
+		if d[0] == "house" and Vector2(d[1], d[2]).distance_to(shop_at) < Vector2(store_h).distance_to(shop_at): store_h = Vector2(d[1], d[2])
 	for d in map.deco:
 		var k: String = d[0]
 		var x: float = d[1]; var y: float = d[2]
 		var pv = PROP_OF.get(k, "")
 		if pv is Array: pv = pv[hash(str(d[1]) + "," + str(d[2])) % pv.size()]
+		if k == "house":   # 초가 세 모양 섞고, 상인 옆 집은 객주
+			pv = "store_house" if Vector2(d[1], d[2]) == store_h and store_h.distance_to(shop_at) < 10 else ["jeju_house", "choga_b", "choga_c"][hash(str(d[1]) + "h" + str(d[2])) % 3]
 		var pid: String = pv
 		if pid != "" and props.has(pid):
 			var gx2 := x; var gy2 := y
@@ -525,13 +535,106 @@ func _deco() -> void:
 		for part in parts_of[m]:
 			_multimesh(part[0], groups[key], part[1])
 	if walls.size():   # 동굴 벽
-		var bm := BoxMesh.new(); bm.size = Vector3(1.0, 1.1, 1.0)
-		var wm := StandardMaterial3D.new(); wm.albedo_texture = load("res://data/tex/cavewall.png")
-		wm.uv1_triplanar = true; wm.uv1_scale = Vector3(0.6, 0.6, 0.6); wm.roughness = 0.85; wm.albedo_color = Color(0.9, 0.9, 0.95)
+		var bm := BoxMesh.new(); bm.size = Vector3(1.0, 1.4, 1.0)
+		var wsh := Shader.new()
+		wsh.code = """shader_type spatial;
+render_mode unshaded;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+varying vec3 wp; varying vec3 wn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+void fragment() {
+	// 동굴 벽: 옆면은 현무암 바위 그림, 윗면은 어두운 바위 (리니지 던전 벽처럼 위는 검게)
+	vec3 c;
+	if (wn.y > 0.5) { c = texture(tex, wp.xz * 0.35).rgb * 0.28; }
+	else {
+		vec2 uv = abs(wn.x) > 0.5 ? vec2(wp.z, -wp.y) : vec2(wp.x, -wp.y);
+		c = texture(tex, uv * 0.5).rgb * (abs(wn.x) > 0.5 ? 0.8 : 1.0);
+		c *= mix(0.55, 1.0, clamp(wp.y / 1.4, 0.0, 1.0));   // 벽 아래쪽은 조금 어둡게
+	}
+	ALBEDO = c;
+}"""
+		var wm := ShaderMaterial.new(); wm.shader = wsh; wm.set_shader_parameter("tex", load("res://data/tex/cavewall.png"))
 		bm.material = wm
 		var xs: Array = []
-		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.55, 0)))
+		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.7, 0)))
 		_multimesh(bm, xs, Transform3D())
+
+# 받아 둔 GPT 소품을 마을에 더 놓기 (지도 파일은 그대로, 빈 칸 찾아 놓고 막음)
+func _free_land(cx: int, cy: int, r0: int, r1: int, salt: int) -> Vector2i:
+	for r in range(r0, r1 + 1):
+		var c: Array = []
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if max(abs(dx), abs(dy)) != r: continue
+				var x := cx + dx; var y := cy + dy
+				if walkable(x, y) and tiles[y * W + x] != T_WATER and walkable(x + 1, y) and walkable(x, y + 1) and walkable(x - 1, y) and walkable(x, y - 1): c.append(Vector2i(x, y))
+		if c.size(): return c[(salt * 7 + r) % c.size()]
+	return Vector2i(-1, -1)
+
+func _extra_deco() -> void:
+	if map.get("type", "") == "cave": return
+	var add: Array = []
+	for d in map.deco:
+		if d[0] == "firepit":   # 마을 우물
+			var f := _free_land(int(d[1]), int(d[2]), 3, 7, int(d[1]))
+			if f.x >= 0: add.append(["well", f.x + 0.5, f.y + 0.5]); block[f.y * W + f.x] = 1
+		elif d[0] == "boat":   # 배 옆 그물 걸이
+			var f2 := _free_land(int(d[1]), int(d[2]), 2, 6, int(d[2]))
+			if f2.x >= 0: add.append(["netrack", f2.x + 0.5, f2.y + 0.5]); block[f2.y * W + f2.x] = 1
+	map.deco.append_array(add)
+
+# 바닥 장식: 같은 무늬 반복을 깨는 납작한 조각(흙 얼룩·이끼·자갈·낙엽·꽃·물기) + 풀포기·유채꽃
+const GROUND_DEC := {2: ["dec_dirt_patch", "dec_grass_patch", "dec_flowers", "dec_pebbles"], 7: ["dec_moss", "dec_leaves", "dec_grass_patch"],
+	5: ["dec_leaves", "dec_moss"], 3: ["dec_pebbles", "dec_leaves"], 4: ["dec_pebbles"], 1: ["dec_pebbles"],
+	11: ["dec_dirt_patch"], 16: ["dec_wet", "dec_pebbles"], 10: ["dec_wet", "dec_pebbles"]}
+const STAND_DEC := {2: "grass_tuft", 7: "grass_tuft", 12: "flower_canola", 11: "grass_tuft"}
+func _ground_dec() -> void:
+	var flat := {}; var stand := {}
+	var vill = map.get("village", null)
+	for y in range(2, H - 2):
+		for x in range(2, W - 2):
+			var t := int(tiles[y * W + x])
+			var h := (x * 73856093) ^ (y * 19349663)
+			h = posmod(h, 1000)
+			if GROUND_DEC.has(t) and h < 22:
+				var arr: Array = GROUND_DEC[t]
+				var id: String = arr[(x * 3 + y * 5) % arr.size()]
+				if not flat.has(id): flat[id] = []
+				flat[id].append(Vector3(x + 0.5, 0.012 + float(h % 7) * 0.001, y + 0.5))
+			elif STAND_DEC.has(t) and h >= 900 and h < (960 if t == 12 else 925) and walkable(x, y):
+				var sid: String = STAND_DEC[t]
+				if vill and x >= int(vill.x) and y >= int(vill.y) and x < int(vill.x) + int(vill.w) and y < int(vill.y) + int(vill.h): continue
+				if not stand.has(sid): stand[sid] = []
+				stand[sid].append(Vector3(x + 0.5, 0, y + 0.5))
+	var props := _props_meta()
+	for sid in stand:
+		if props.has(sid): _prop_mm(sid, props[sid], stand[sid], false)
+	var dsh := Shader.new()
+	dsh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+void fragment() {
+	vec4 c = texture(tex, UV);
+	if (c.a < 0.55) discard;
+	ALBEDO = c.rgb * 0.95;
+}"""
+	for id in flat:
+		var tx: Texture2D = load("res://assets/props/%s.png" % id)
+		if tx == null: continue
+		var sz := 2.6 if id != "dec_pebbles" else 1.8
+		var pm := PlaneMesh.new(); pm.size = Vector2(sz, sz * float(tx.get_height()) / float(tx.get_width()) * 1.4)
+		var sm := ShaderMaterial.new(); sm.shader = dsh; sm.set_shader_parameter("tex", tx)
+		pm.material = sm
+		var xs: Array = []
+		for p in flat[id]:
+			var b := Basis(Vector3.UP, PI / 4)
+			if int(p.x * 7 + p.z * 3) % 2 == 0: b = b * Basis.from_scale(Vector3(-1, 1, 1))
+			xs.append(Transform3D(b, p))
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = pm
+		mm.instance_count = xs.size()
+		for i in xs.size(): mm.set_instance_transform(i, xs[i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(mi)
 
 # 그림 소품: 카메라를 바라보는 세로 판(그림 아래쪽 = 땅). assets/props/<id>.png + data/props.json
 const PROP_OF := {"house": "jeju_house", "wall_s": "jeju_wall", "harubang": "harubang", "bangsatap": "bangsatap", "lighthouse": "lighthouse",
@@ -539,8 +642,8 @@ const PROP_OF := {"house": "jeju_house", "wall_s": "jeju_wall", "harubang": "har
 	"cave_pillar": "cave_pillar", "cave_stalagmite": "cave_stalagmite", "cave_tidepool": "cave_tidepool", "cave_wreck": "cave_wreck",
 	"cave_bones": "cave_bones", "cave_torch": "cave_torch", "cave_exit": "cave_exit", "cave_stairs_down": "cave_stairs_down",
 	"cave_stairs_up": "cave_stairs_up", "imugi_altar": "imugi_altar",
-	"tree": ["tree_a", "tree_b"], "pine": ["pine_a", "pine_b"], "shrub": ["shrub_a", "shrub_b"], "fern": "fern_a", "rock": ["rock_a", "rock_b"],
-	"barrels": "jars", "crate": "crate", "basket": "basket", "firepit": "firepit", "lantern": "lantern"}
+	"tree": ["tree_a", "tree_b"], "pine": ["pine_a", "pine_b"], "shrub": ["shrub_a", "shrub_b"], "fern": "fern_a", "rock": ["rock_a", "rock_b", "rock_c"],
+	"barrels": ["jars", "mulheobeok"], "crate": ["crate", "logs", "strawstack"], "well": "well", "netrack": "netrack", "basket": "basket", "firepit": "firepit", "lantern": "lantern"}
 var _props = null
 var _prop_mats := {}
 func _props_meta() -> Dictionary:
@@ -583,7 +686,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
-	if id in ["cave_tidepool", "cave_bones", "jeju_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "cave_exit", "cave_stairs_down", "cave_stairs_up", "imugi_altar", "cave_wreck", "cave_stalagmite", "cave_pillar"]: return   # 그림 안에 땅·그늘이 같이 그려진 것은 따로 그림자 없음
+	if id in ["cave_tidepool", "cave_bones", "jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "cave_exit", "cave_stairs_down", "cave_stairs_up", "imugi_altar", "cave_wreck", "cave_stalagmite", "cave_pillar"]: return   # 그림 안에 땅·그늘이 같이 그려진 것은 따로 그림자 없음
 	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞, 캐릭터와 같은 방향)
 	var A = load("res://scripts/actor.gd")
 	var cb := Basis(Vector3(0.7071, 0, -0.7071), Vector3(-0.42, 0, -0.3), Vector3(0, 1, 0))   # 물건 그림자: 납작한 띠가 되지 않게 왼쪽 뒤로 넓게
@@ -599,7 +702,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	world.add_child(cmi)
 
 # 리니지처럼 물건마다 '발밑 한 점'으로 앞뒤를 가림. 그림 밑변에서 이만큼 안쪽(칸)이 그 점 — 집은 담장 앞이 아니라 벽 앞
-const SORT_BACK := {"jeju_house": 1.5, "lighthouse": 0.9, "bongsu": 0.7, "bulteok": 0.5, "sea_cave": 1.0, "imugi_altar": 0.6, "tomb_mound": 0.4}
+const SORT_BACK := {"jeju_house": 1.5, "lighthouse": 0.9, "bongsu": 0.7, "bulteok": 0.5, "choga_b": 1.5, "choga_c": 1.5, "store_house": 1.5, "sea_cave": 1.0, "imugi_altar": 0.6, "tomb_mound": 0.4}
 # 세운 판(밑변 중심이 원점)을 '땅에 붙는 아랫부분'과 '발밑 점 깊이로 세운 윗부분'으로 나누는 꺾임선에 꼭짓점을 둠
 # (꺾임이 삼각형 안에 있으면 깊이가 어긋나 앞사람이 가려짐) — 높이 y의 땅 깊이는 1.5y 줄고, 발밑 점은 0.866·(sb+|x|)
 func _prop_mesh(qw: float, qh: float, sb: float, vsl: float) -> ArrayMesh:
@@ -618,7 +721,7 @@ func _prop_mesh(qw: float, qh: float, sb: float, vsl: float) -> ArrayMesh:
 	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
 
-const SORT_V := ["jeju_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "imugi_altar"]   # 네모난 터: 앞 두 변(V자)으로 가림
+const SORT_V := ["jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "imugi_altar"]   # 네모난 터: 앞 두 변(V자)으로 가림
 const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house", "lighthouse", "bongsu", "sea_cave", "bulteok", "cave_pillar", "cave_exit", "cave_stairs_up", "imugi_altar", "cave_wreck"]
 var _seethru_mats: Array = []
 var _cast_mats := {}
@@ -781,7 +884,7 @@ func _portals() -> void:
 		root.position = Vector3(p.x, 0, p.y)
 		world.add_child(root)
 		var mi := MeshInstance3D.new()
-		if p.get("nomesh", false):
+		if p.get("nomesh", false) or p.kind == "blocked":   # 막힌 길(나루 등)은 검은 반구 대신 이름표만
 			mi.visible = false
 		if p.kind == "cave" or p.kind == "blocked":
 			var sm := SphereMesh.new(); sm.radius = 1.1; sm.height = 1.6; sm.is_hemisphere = true
@@ -950,6 +1053,7 @@ func _mob_attack(m: Mob) -> void:
 	if is_night and m.d.get("undead", false): dmg = int(ceil(dmg * 1.2))
 	P.hp -= dmg; hurt = 0.3
 	sfx("hurt", -3.0); _spark(hero.position + Vector3(0, 0.9, 0), Color(0.7, 0.05, 0.04), 6)
+	fx("hit", hero.position + Vector3(0, 0.9, 0), 0.9, 0.25, 1.2)
 	float_text(hero.position, "-%d" % dmg, Color(1, 0.42, 0.42))
 	if P.hp <= 0 and dying <= 0:
 		dying = 1.8; target = null; dest = Vector2i(-1, -1)
@@ -1063,6 +1167,7 @@ func _player_attack(m: Mob) -> void:
 	if m.node:
 		float_text(m.node.position, ("%d!" % dmg) if crit else str(dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, crit)
 		_spark(m.node.position + Vector3(0, 0.6, 0), Color(0.95, 0.93, 0.8) if undead else Color(0.7, 0.05, 0.04), 14 if crit else 8)
+		fx("fire_burst" if crit else "hit", m.node.position + Vector3(0, 0.7, 0), 1.5 if crit else 1.0, 0.35 if crit else 0.25, 1.25)
 		sfx("crit" if crit else "hit")
 		if crit: shake = 0.3
 		if m.atk <= 0: m.atk = 0.3; _mob_play(m, "hit")
@@ -1103,6 +1208,7 @@ func gain_exp(n: int) -> void:
 		P.mhp += hp; P.mmp += mp; P.hp = min(P.mhp, P.hp + hp); P.mp = min(P.mmp, P.mp + mp)
 		ui.msg("레벨 %d 달성! 최대 체력 +%d" % [P.lv, hp], Color(1, 0.82, 0.4))
 		float_text(hero.position, "LEVEL UP", Color(1, 0.82, 0.4), true)
+		fx("levelup", hero.position + Vector3(0, 1.3, 0), 2.8, 1.3, 1.1); fx("magic_circle", hero.position, 2.4, 1.3, 1.1, true)
 		_flash(Color(1.0, 0.85, 0.4), true)
 		sfx("levelup"); _flash(Color(1, 0.85, 0.4), true)
 		if P.lv % 5 == 0:
@@ -1200,6 +1306,7 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
 		sfx("rare")
 	world.add_child(root)
+	fx("sparkle", root.position + Vector3(0, 0.4, 0), 0.7, 0.5, 1.4)   # 떨어질 때 한 번 반짝
 	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": float(B.drop_life), "inst": inst})
 
 func _take(d: Dictionary) -> void:
@@ -1271,6 +1378,7 @@ func use_item(id: String) -> void:
 			_consume(id)
 			var h := int(it.heal); P.hp = min(P.mhp, P.hp + h)
 			float_text(hero.position, "+%d" % h, Color(0.48, 0.96, 0.6)); sfx("potion")
+			fx("heal", hero.position + Vector3(0, 1.0, 0), 2.0, 0.9, 1.1)
 		"haste":
 			_consume(id); P.haste = float(it.dur)
 			ui.msg("몸이 가벼워지는 것을 느낍니다. (가속)", Color(0.5, 1, 0.5)); sfx("potion")
@@ -1288,14 +1396,17 @@ func teleport() -> void:
 		var x := randi_range(4, W - 5); var y := randi_range(4, H - 5)
 		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)):
 			sfx("teleport"); _spark(hero.position + Vector3(0, 0.8, 0), Color(0.6, 0.7, 1), 18)
+			fx("teleport", hero.position + Vector3(0, 1.0, 0), 2.2, 0.8, 1.1)
 			gx = x; gy = y; stepping = false; path = []; dest = Vector2i(-1, -1); target = null; pick = null
 			_place_hero(Vector2(x + 0.5, y + 0.5)); _follow(); _update_active()
+			fx("teleport", hero.position + Vector3(0, 1.0, 0), 2.2, 0.8, 1.1)
 			ui.msg("순간이동 부적이 타오르며 몸이 사라집니다.", Color(0.7, 0.8, 1)); return
 
 func use_return() -> void:
 	if not P.inv.has("return_tal"): ui.msg("귀환 부적이 없습니다."); return
 	_consume("return_tal"); sfx("teleport")
 	go_home(); ui.msg("귀환 부적을 태워 마을로 돌아왔습니다."); save()
+	fx("teleport", hero.position + Vector3(0, 1.0, 0), 2.2, 0.8, 1.1)
 
 func enchant(slot: String, bless := false) -> void:
 	var eq = P.get(slot)
@@ -1662,6 +1773,34 @@ func _zone_name() -> String:
 		if not z.all and gx >= z.x and gx < z.x + z.w and gy >= z.y and gy < z.y + z.h: return z.name
 	return map.name
 
+# ---------------- 효과 그림 (GPT 한 장 + 코드로 커지기·사라지기) ----------------
+var _fx_tex := {}
+func fx(id: String, at: Vector3, h: float, dur := 0.5, grow := 1.3, flat := false) -> void:
+	if not _fx_tex.has(id): _fx_tex[id] = load("res://assets/fx/%s.png" % id)
+	var tx: Texture2D = _fx_tex[id]
+	if tx == null: return
+	var sp := Sprite3D.new(); sp.texture = tx
+	sp.pixel_size = h / float(tx.get_height())
+	sp.shaded = false; sp.double_sided = true; sp.no_depth_test = not flat
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	if flat:   # 땅에 눕힌 마법진
+		sp.pixel_size = h / float(tx.get_width())
+		sp.rotation = Vector3(-PI / 2, PI / 4, 0)
+		at.y = 0.03
+	else:
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.centered = true
+	sp.render_priority = 5
+	sp.position = at
+	sp.modulate = Color(1, 1, 1, 0.95)
+	world.add_child(sp)
+	var tw := create_tween()
+	sp.scale = Vector3.ONE * 0.6
+	tw.tween_property(sp, "scale", Vector3.ONE * grow, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(sp, "modulate:a", 0.0, dur).set_delay(dur * 0.45)
+	if flat: tw.parallel().tween_property(sp, "rotation:y", PI / 4 + 1.2, dur)
+	tw.tween_callback(sp.queue_free)
+
 # ---------------- 떠오르는 숫자 ----------------
 func float_text(at: Vector3, text: String, col: Color, big := false) -> void:
 	var lb := _label(text, col, 1.8, 104 if big else 72)
@@ -1707,6 +1846,7 @@ func _screenshot() -> void:
 	var spots := [["village2", 101, 197], ["fields", 128, 152], ["gotjawal", 120, 66], ["seobin", 47, 146], ["hill", 64, 88],
 		["biyang", 203, 59], ["tombs", 186, 146], ["jinteo", 180, 196], ["udobong", 206, 216], ["cave", 193, 230]]
 	if "--uionly" in args: spots = []
+	if "--newart" in args: spots = [["v1", 90, 198], ["v2", 80, 204], ["v3", 100, 200], ["boat", 93, 226], ["field", 130, 150], ["canola", 143, 146], ["forest", 120, 66], ["v4", 63, 84], ["cave", 20, 21, "cave1"], ["cave2", 13, 75, "cave1"]]
 	if "--overlap" in args: spots = [["h_front", 88.6, 190.6], ["h_behind", 80.5, 182.5], ["h_side_l", 81.0, 190.5], ["gotjawal", 120, 66], ["gotjawal2", 118, 70], ["village2", 101, 197], ["cave1a", 20, 21, "cave1"], ["bongsu", 225, 59]]
 	if "--cave" in args: spots = [["cave1a", 20, 21, "cave1"], ["cave1b", 13, 75, "cave1"], ["cave2a", 18, 21, "cave2"], ["cave2b", 95, 41, "cave2"]]
 	for sp in spots:
@@ -1715,6 +1855,17 @@ func _screenshot() -> void:
 		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % sp[0]))
 		print("shot: ", sp[0])
 	if "--overlap" in args: get_tree().quit(); return
+	if "--newart" in args:
+		for i in 12: P.bag.append(mk("hwando"))
+		ui.open_store({"name": "창고지기 막동", "kind": "store"}, 0); P.haste = 90.0; ui.update_buff(90.0)
+		fx("levelup", hero.position + Vector3(0, 1.3, 0), 2.8, 3.0, 1.1); fx("magic_circle", hero.position, 2.4, 3.0, 1.1, true)
+		for i in 8: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_ui.png"))
+		ui.close_panel(); ui.open_shop({"name": "상인 순덕", "sells": ["potion_s", "return_tal", "hwando", "tugu", "leather"]}, 1)
+		fx("heal", hero.position + Vector3(0, 1.0, 0), 2.0, 3.0, 1.1)
+		for i in 8: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_shop.png"))
+		get_tree().quit(); return
 	if spots.size() > 2 and spots[0][0] == "village2":   # 밤 마을
 		P.clock = float(B.day_len) * 0.97; enter_map("tamra", Vector2(90.5, 198.5))
 		for i in 10: await get_tree().process_frame
