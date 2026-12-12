@@ -1,0 +1,1914 @@
+{
+ "note": "캐릭터 전체 새로 뽑기 (같은 캐릭터 설명, 밑그림 없이): 걷기·공격 8방향, 맞기·죽기·서기 5방향(반대쪽은 뒤집어 채움)",
+ "chars": [
+  {
+   "name": "px_hero",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. young Joseon dynasty military officer (mugwan): red cheollik robe, black jeollip hat with a peacock feather, leather belt, curved Korean hwando sword in right hand, black boots, stern face",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "steps forward and slashes the curved sword in a quick diagonal strike, then returns to stance",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_tiger",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. changgwi ghost tiger: large Korean tiger with pale ghostly fur and dark stripes, glowing eyes, faint blue mist",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down",
+    "template_id": "lion"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "prowls forward on four legs with heavy powerful steps",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "pounces forward and swipes with a front paw",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "collapses onto its side and lies still on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_boar",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wild boar: dark bristly fur, big curved tusks, heavy body",
+    "n_directions": 8,
+    "image_size": {
+     "width": 96,
+     "height": 96
+    },
+    "view": "low top-down",
+    "template_id": "bear"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "trots forward on four short legs, heavy body swaying",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "charges forward and gores with its tusks",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "collapses onto its side and lies still on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_dokkaebi",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG monster pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Korean dokkaebi goblin: green-grey muscular skin, one short horn, wild black hair, tiger-skin loincloth, holding a spiked wooden club (bangmangi), menacing grin",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "raises the spiked wooden club overhead and smashes it down forward",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_imugi",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. imugi: giant dark blue-green serpent (pre-dragon) with a small horn, coiled body, raised head, glowing eyes",
+    "n_directions": 8,
+    "image_size": {
+     "width": 160,
+     "height": 160
+    },
+    "view": "low top-down",
+    "template_id": "custom"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "slithers forward, the long body undulating side to side with the head raised",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "pulls its head back then strikes forward with open jaws",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "thrashes, then the long body slumps limp onto the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_rat",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. giant field rat: brown fur, long tail, sharp yellow teeth",
+    "n_directions": 8,
+    "image_size": {
+     "width": 64,
+     "height": 64
+    },
+    "view": "low top-down",
+    "template_id": "cat"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "scurries forward on four legs, tail swaying",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "leaps forward and bites",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "collapses onto its side and lies still on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_dog",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wild stray dog: scruffy grey-brown fur, bared teeth, lean body",
+    "n_directions": 8,
+    "image_size": {
+     "width": 96,
+     "height": 96
+    },
+    "view": "low top-down",
+    "template_id": "dog"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "trots forward on four legs at a steady pace",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "lunges forward and bites",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "collapses onto its side and lies still on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_wolf",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. grey wolf: thick grey fur, yellow eyes, snarling",
+    "n_directions": 8,
+    "image_size": {
+     "width": 112,
+     "height": 112
+    },
+    "view": "low top-down",
+    "template_id": "dog"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "trots forward on four legs, head low",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "lunges forward with open jaws and bites",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "collapses onto its side and lies still on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_bandit",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon mountain bandit: ragged brown clothes, black headband, scruffy beard, rusty short sword",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "steps forward and swings the rusty short sword downward",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_bandit_ar",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon mountain bandit with a heavy wooden club, torn vest, bare arms, angry face",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "steps forward and swings the heavy wooden club in a wide horizontal arc",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_bandit_boss",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. bandit chief Maksoe: huge muscular man, tiger fur cloak, scarred face, iron helmet, giant two-handed axe",
+    "n_directions": 8,
+    "image_size": {
+     "width": 144,
+     "height": 144
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "raises the giant two-handed axe overhead and chops down hard in front of him",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_skeleton",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. undead skeleton soldier wearing broken Joseon armor pieces, rusty spear, glowing red eye sockets",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "steps forward and thrusts the rusty spear straight ahead",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "falls apart and collapses into a pile of bones on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_skel_knight",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. skeleton knight in black lamellar Joseon armor and helmet, tattered red cape, rusty greatsword, glowing red eyes",
+    "n_directions": 8,
+    "image_size": {
+     "width": 136,
+     "height": 136
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "steps forward and swings the greatsword in a heavy overhead slash",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "falls apart and collapses into a pile of bones and armor on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_wonggwi",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. wonggwi vengeful female ghost: long black hair covering her face, white burial hanbok, pale bluish skin, floating, long clawed fingers",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "glides forward hovering above the ground, long hair and white robe swaying",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "lunges forward and slashes with long ghostly claws",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "shrieks and fades away, sinking to the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_spider",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. giant cave spider: black hairy body, eight long legs, red eyes",
+    "n_directions": 8,
+    "image_size": {
+     "width": 96,
+     "height": 96
+    },
+    "view": "low top-down",
+    "template_id": "custom"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "scuttles forward, the eight legs moving in a quick alternating rhythm",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "rears up and bites forward with its fangs",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "collapses onto its side and lies still on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_spider_k",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. spider queen: huge dark purple spider with a bulbous striped abdomen, many red eyes, long spiked legs",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down",
+    "template_id": "custom"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "crawls forward slowly, the long spiked legs moving in alternating rhythm",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "rears up and strikes down with its front legs",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "collapses onto its side and lies still on the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_dokkaebibul",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. dokkaebi will-o-wisp: floating blue ghost flame with two faint eyes inside, wispy flame tail",
+    "n_directions": 8,
+    "image_size": {
+     "width": 64,
+     "height": 64
+    },
+    "view": "low top-down",
+    "template_id": "custom"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "floats forward, bobbing gently up and down, the flame tail flickering",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "flares up and lunges forward in a burst of blue fire",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "flickers, shrinks and fades out into a wisp of smoke",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_seokjangseung",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. walking stone totem golem shaped like a Jeju dol-hareubang: black porous basalt body, round brim hat, bulging eyes, broad nose, short stubby stone arms and legs, moss on body",
+    "n_directions": 8,
+    "image_size": {
+     "width": 136,
+     "height": 136
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "hops forward stiffly like a heavy stone statue, small bounces",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "leans forward and slams both stone fists down onto the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "cracks and topples over onto the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_dokkaebi_mudang",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. dokkaebi shaman boss: green-skinned horned goblin wearing a red shaman robe and tall white peaked hat, colorful five-color ribbons, brass ritual bells in one hand, ritual knife in the other",
+    "n_directions": 8,
+    "image_size": {
+     "width": 144,
+     "height": 144
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "shakes the brass ritual bell and slashes forward with the ritual knife",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_gwigeom",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. gwigeom boss: ghost of a Joseon general, scorched black lamellar armor and helmet, torn red war cape, skull face with glowing red eyes, dark blue smoke around the body, huge cracked sword",
+    "n_directions": 8,
+    "image_size": {
+     "width": 160,
+     "height": 160
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "steps forward and swings the huge cracked sword in a wide powerful slash",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, ready stance",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_scarecrow",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. straw scarecrow training dummy on a wooden pole, straw hat, torn cloth jacket, stitched face",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "shakes and wobbles on its pole after being hit",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "snaps at the pole and topples over onto the ground",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_npc_guide",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. friendly Joseon village guide: middle-aged man in a green dopo robe and black gat hat, holding a folded fan",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, slight natural movement",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_npc_shop",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon tavern merchant woman: plump, white jeogori and dark red skirt, headscarf, holding a ladle",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, slight natural movement",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_npc_smith",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon blacksmith: burly bald man with a short beard, rolled-up sleeves, leather apron, holding a smithing hammer",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, slight natural movement",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_npc_store",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon storehouse keeper: man in grey cotton clothes and black vest, white headband, big bundle of keys and a ledger at his waist",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, slight natural movement",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_npc_ferry",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. old Joseon ferryman: sunburnt face, white beard, reed straw hat, rolled-up trousers, straw sandals, long wooden oar over his shoulder",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle, breathing slowly, slight natural movement",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

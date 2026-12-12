@@ -24,12 +24,19 @@ for cid, lst in sorted(infos.items(), key=lambda kv: -max(len(x[1].get('animatio
     if name in packed: continue
     packed.add(name)
     d, info = max(lst, key=lambda x: len(x[1].get('animations', [])))
+    if os.path.exists(f'{d}/submitted.json'):   # 새로 뽑는 중: 맡긴 동작이 다 와야 바꿈 (덜 된 채로 바꾸면 걷기가 사라짐)
+        want = set(json.load(open(f'{d}/submitted.json')))
+        got = {(a.get('display_name') or '').lower() for a in info.get('animations', []) if len(a.get('directions', [])) >= 5}
+        if not want <= got: print(name, '아직 덜 됨', sorted(want - got)); packed.discard(name); continue
     rows = []   # [(동작, [8방향 그림])]
     rot = [Image.open(f'{d}/c_rotation_urls_{k}.png').convert('RGBA') if os.path.exists(f'{d}/c_rotation_urls_{k}.png') else None for k in DIRS]
     if any(r is None for r in rot): print(name, '방향 그림 모자람'); continue
     rows.append(('idle', [rot]))
+    KIND = {'walk': 'walk', 'attack': 'attack', 'hurt': 'hit', 'death': 'death', 'idle': 'idle'}
     for ai, a in enumerate(info.get('animations', [])):
-        kind = 'walk' if 'walk' in (a.get('animation_type') or '') else ('attack' if 'attack' in json.dumps(a).lower() or ai > 0 else 'walk')
+        nm = (a.get('display_name') or '').lower()
+        if nm in KIND: kind = KIND[nm]
+        else: kind = 'walk' if 'walk' in (a.get('animation_type') or '') else ('attack' if 'attack' in json.dumps(a).lower() or ai > 0 else 'walk')
         by = {}
         for di, dd in enumerate(a['directions']):
             fr = sorted(glob.glob(f'{d}/c_animations_{ai}_directions_{di}_frames_*.png'), key=lambda p: int(p.rsplit('_', 1)[1][:-4]))
@@ -39,7 +46,9 @@ for cid, lst in sorted(infos.items(), key=lambda kv: -max(len(x[1].get('animatio
             if k not in by and MIR.get(k) in by: by[k] = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in by[MIR[k]]]
         if not all(k in by for k in DIRS): print(name, kind, '방향 모자람', list(by)); continue
         n = min(len(by[k]) for k in DIRS)
-        rows.append((kind, [[by[k][f] for k in DIRS] for f in range(n)]))
+        fr = [[by[k][f] for k in DIRS] for f in range(n)]
+        if kind == 'idle': rows[0] = ('idle', fr); continue   # 숨쉬기 동작이 있으면 서기 줄을 그것으로
+        rows = [r for r in rows if r[0] != kind] + [(kind, fr)]
     C = max(im.width for _, fr in rows for row in fr for im in row)
     R = sum(len(fr) for _, fr in rows)
     sheet = Image.new('RGBA', (C * 8, C * R)); anims = {}; r = 0

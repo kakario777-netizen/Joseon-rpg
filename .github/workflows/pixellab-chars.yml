@@ -1,0 +1,37 @@
+name: 픽셀랩 캐릭터 새로 뽑기
+on:
+  push:
+    branches: [main]
+    paths: ['pixellab/chars.json']
+  workflow_dispatch:
+concurrency: { group: pixellab, cancel-in-progress: false }
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions: { contents: write, actions: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow numpy -q
+      - name: 캐릭터·동작 뽑기 (끊기면 다음에 이어서)
+        id: gen
+        timeout-minutes: 330
+        continue-on-error: true
+        env: { PIXELLAB_TOKEN: '${{ secrets.PIXELLAB_TOKEN }}' }
+        run: python3 pixellab/gen_chars.py pixellab/chars.json pixellab/out2
+      - name: 게임용 시트로 묶고 올리기
+        if: always()
+        run: |
+          cp pixellab/targets.json pixellab/out2/targets.json
+          python3 tools/pack_pixellab.py pixellab/out2 || true
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add pixellab/out2 godot/assets/sprites godot/data/sprites.json
+          git diff --cached --quiet || { git commit -m "픽셀랩 캐릭터 새로 뽑은 결과"; git pull --rebase -q; git push; echo PUSHED=1 >> $GITHUB_ENV; }
+      - name: 새 그림이 들어갔으면 APK 다시 만들기
+        if: env.PUSHED == '1'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/godot-apk.yml/dispatches -f ref=main
+      - name: 시간 안에 못 끝냈으면 이어서 다시 돌리기
+        if: steps.gen.outcome == 'failure'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/pixellab-chars.yml/dispatches -f ref=main

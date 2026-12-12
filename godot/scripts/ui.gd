@@ -177,12 +177,12 @@ func _build_hud() -> void:
 	hp_lb = lab("", 15); hp_lb.position = Vector2(281, 58); hp_lb.size = Vector2(336, 22); hp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(hp_lb)
 	mp_lb = lab("", 15); mp_lb.position = Vector2(855, 58); mp_lb.size = Vector2(313, 22); mp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(mp_lb)
 	# 왼쪽 수치 칸 4줄 + 낮밤 창
-	var ys := [53, 81, 108, 136]; var icons := ["hud_icon_level", "hud_icon_weight", "ui_coin", "hud_icon_lawful"]
+	var ys := [53, 81, 108, 136]; var icons := ["hud_icon_level", "hud_icon_weight", "hud_icon_food", "hud_icon_lawful"]
 	var labs := []
 	for i in 4:
 		pic(icons[i], Vector2(32, ys[i] + 1), Vector2(18, 18), st, true)
 		var l := lab("", 14, Color(0.95, 0.88, 0.7)); l.position = Vector2(56, ys[i] - 1); l.size = Vector2(156, 22); st.add_child(l); labs.append(l)
-	exp_lb = labs[0]; wt_lb = labs[1]; gold_lb = labs[2]; name_lb = labs[3]
+	exp_lb = labs[0]; wt_lb = labs[1]; gold_lb = labs[2]; name_lb = labs[3]   # 리니지 왼쪽 칸: 레벨·경험치 / 무게·방어 / 포만감 / 성향
 	day_pic = pic("hud_daynight_day", Vector2(30, 166), Vector2(173, 22), st)
 	hp_bar = bar(Color.RED); mp_bar = bar(Color.BLUE); exp_bar = bar(Color.YELLOW)   # 예전 코드 호환용(안 보임)
 	# 채팅창: 알림이 쌓이는 곳 (원작처럼 사라지지 않고 위로 밀려남)
@@ -391,8 +391,12 @@ func _hot_tap(i: int) -> void:
 		main.use_hot(i); refresh()
 
 func update_hud() -> void:
-	name_lb.text = "%s  방어 %d" % [P.name, main.player_ac()]
-	gold_lb.text = "엽전 %d" % P.gold
+	var law := int(P.law)
+	name_lb.text = "성향 %d" % law
+	name_lb.add_theme_color_override("font_color", Color(0.55, 0.75, 1) if law >= 2000 else (Color(0.95, 0.88, 0.7) if law >= 300 else Color(0.8, 0.76, 0.68)))
+	var fd := int(P.get("food", 100.0))
+	gold_lb.text = "포만 %d%%" % fd
+	gold_lb.add_theme_color_override("font_color", Color(1, 0.45, 0.4) if fd <= 0 else (Color(1, 0.8, 0.4) if fd <= 20 else Color(0.95, 0.88, 0.7)))
 	if day_pic: day_pic.texture = T("hud_daynight_night" if main.night_k > 0.5 else "hud_daynight_day")
 	hp_bar2.max_value = P.mhp; hp_bar2.value = max(0, P.hp)
 	mp_bar2.max_value = P.mmp; mp_bar2.value = P.mp
@@ -402,7 +406,7 @@ func update_hud() -> void:
 	var need: int = main.need_exp()
 	exp_bar.max_value = need; exp_bar.value = P.exp; exp_lb.text = "%d.  %.2f%%" % [P.lv, 100.0 * P.exp / need]
 	var wp: float = main.wpct()
-	wt_lb.text = "무게 %d%%" % int(wp * 100)
+	wt_lb.text = "무게 %d%%   방어 %d" % [int(wp * 100), main.player_ac()]
 	wt_lb.add_theme_color_override("font_color", Color(1, 0.45, 0.4) if wp >= 0.82 else (Color(1, 0.8, 0.4) if wp >= 0.5 else Color(0.7, 0.66, 0.58)))
 	var sig := ""
 	for i in 8: sig += "%s:%d," % [P.hot[i], int(P.inv.get(P.hot[i], 0))]
@@ -547,6 +551,7 @@ func item_sub(id: String, eq = null) -> String:
 	match it.type:
 		"weapon": t = "공격 %d~%d%s%s%s · 안전 +%d" % [it.dmg[0], it.dmg[1], " · 두 손" if it.get("two", false) else "", " · 은" if it.get("silver", false) else "", (" · 망자 +%d" % it.undead) if it.has("undead") else "", it.safe]
 		"armor": t = "%s · 방어 %d · 안전 +%d" % [SN[it.slot], it.ac, it.safe]
+		"food": t = "포만감 +%d%%" % it.food
 		"acc":
 			var a := []
 			if it.has("str"): a.append("힘 +%d" % it.str)
@@ -675,7 +680,7 @@ func open_bag() -> void:
 			var it: Dictionary = G.items[id]
 			tv.add_child(lab("%s (%d)" % [it.name, P.inv[id]], 21))
 			var s := lab(item_sub(id), 15, grey); s.clip_text = true; tv.add_child(s)
-			if it.type in ["potion", "haste", "teleport", "return", "uncurse"]:
+			if it.type in ["potion", "haste", "teleport", "return", "uncurse", "food"]:
 				bs.add_child(btn("사용", func(): _use(id), 19, 90, 48))
 				tv.add_child(lab("아래 단축칸을 누르면 그 칸에 올라갑니다.", 14, Color(0.55, 0.75, 0.6)))
 			elif it.type in ["enchant_w", "enchant_a"]: tv.add_child(lab("강화할 착용 물건(E)을 누르세요.", 15, Color(0.55, 0.85, 1)))
@@ -761,13 +766,14 @@ func open_char() -> void:
 		["체력", "%d / %d" % [P.hp, P.mhp]], ["기력", "%d / %d" % [P.mp, P.mmp]],
 		["힘 · 민첩 · 체질", "%d · %d · %d" % [main.pstr(), P.dex, P.con]], ["방어(AC)", str(main.player_ac())],
 		["무게", "%d / %d" % [int(main.weight()), int(main.max_weight())]],
+		["포만감", "%d%%" % int(P.get("food", 100.0))], ["엽전", str(P.gold)],
 		["성향", "%d (%s)" % [law, "선함" if law >= 2000 else ("보통" if law >= 300 else "미약")]],
 		["때", "밤" if main.is_night else "낮"]]
 	for r in rows:
 		var h := HBoxContainer.new(); v.add_child(h)
 		var a := lab(r[0], 19, Color(0.75, 0.7, 0.62)); a.custom_minimum_size = Vector2(170, 0); h.add_child(a)
 		h.add_child(lab(r[1], 19))
-	var note := lab("짐이 50%를 넘으면 회복이 멈추고, 82%를 넘으면 싸울 수 없습니다.\n성향이 낮을수록 쓰러질 때 물건을 떨어뜨리기 쉽습니다.", 14, Color(0.6, 0.58, 0.52))
+	var note := lab("짐이 50%를 넘으면 회복이 멈추고, 82%를 넘으면 싸울 수 없습니다.\n성향이 낮을수록 쓰러질 때 물건을 떨어뜨리기 쉽습니다. 몬스터를 잡을수록 성향이 오릅니다.\n포만감이 0이 되면 자연 회복이 멈춥니다. 주막에서 주먹밥·쑥떡을 사거나 짐승 고기를 드십시오.", 14, Color(0.6, 0.58, 0.52))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.custom_minimum_size = Vector2(380, 0); v.add_child(note)
 
 # ---------------- NPC ----------------

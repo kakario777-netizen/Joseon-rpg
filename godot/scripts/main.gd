@@ -141,8 +141,8 @@ func new_player(name := "", cls := "mugwan", stats := {}) -> Dictionary:
 	var sp: Dictionary = home_pos()
 	var p := {"name": name, "cls": cls, "map": "tamra", "x": sp.x, "y": sp.y, "lv": 1, "exp": 0,
 		"hp": C.hp, "mhp": C.hp, "mp": C.mp, "mmp": C.mp, "str": C.str, "dex": C.dex, "con": C.con, "wis": 9, "int": 8, "cha": 12,
-		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2}, "wpn": mk("wood_sword"), "arm": mk("cloth_armor"), "shield": null, "helm": null, "cloak": null, "glove": null, "boots": null,
-		"ring1": null, "ring2": null, "amulet": null, "haste": 0.0, "law": 0, "clock": 0.0, "mapv": 2, "hot": ["potion_s", "haste", "teleport", "return_tal", "", "", "", ""],
+		"gold": 120, "inv": {"potion_s": 10, "return_tal": 2, "jumeokbap": 5}, "food": 100.0, "wpn": mk("wood_sword"), "arm": mk("cloth_armor"), "shield": null, "helm": null, "cloak": null, "glove": null, "boots": null,
+		"ring1": null, "ring2": null, "amulet": null, "haste": 0.0, "law": 0, "clock": 0.0, "mapv": 2, "hot": ["potion_s", "haste", "teleport", "return_tal", "jumeokbap", "", "", ""],
 		"bag": [], "qdone": [], "qid": "", "qcnt": 0}
 	for k in stats: p[k] = stats[k]
 	if stats.has("con"):
@@ -1181,7 +1181,7 @@ func _kill(m: Mob) -> void:
 	if m.node and (m.node.has_method("play_anim") or (m.anim and m.anim.has_animation("death"))):
 		_mob_play(m, "death")
 		var n := m.node
-		get_tree().create_timer(1.2).timeout.connect(func(): if is_instance_valid(n) and not m.alive: n.visible = false)
+		get_tree().create_timer(2.6).timeout.connect(func(): if is_instance_valid(n) and not m.alive: n.visible = false)   # 리니지처럼 쓰러진 채 잠시 남음
 	elif m.node: m.node.visible = false
 	gain_exp(int(ceil(float(m.d.exp) * float(B.exp))))
 	P.law = min(32767, int(P.law) + int(m.d.lv))
@@ -1379,6 +1379,10 @@ func use_item(id: String) -> void:
 			var h := int(it.heal); P.hp = min(P.mhp, P.hp + h)
 			float_text(hero.position, "+%d" % h, Color(0.48, 0.96, 0.6)); sfx("potion")
 			fx("heal", hero.position + Vector3(0, 1.0, 0), 2.0, 0.9, 1.1)
+		"food":
+			if float(P.get("food", 100.0)) >= 100.0: ui.msg("배가 부릅니다."); return
+			_consume(id); P.food = minf(100.0, float(P.get("food", 100.0)) + float(it.food))
+			ui.msg("%s을(를) 먹었습니다. (포만감 %d%%)" % [it.name, int(P.food)], Color(0.85, 1, 0.75)); sfx("potion")
 		"haste":
 			_consume(id); P.haste = float(it.dur)
 			ui.msg("몸이 가벼워지는 것을 느낍니다. (가속)", Color(0.5, 1, 0.5)); sfx("potion")
@@ -1596,11 +1600,17 @@ func _process(dt: float) -> void:
 		elif hurt > 0: _play("hit")
 		else: _play("idle")
 	hero.rotation.y = -face
+	# 포만감: 45초에 1%씩 줄고(싸우는 중엔 조금 더), 0이면 자연 회복이 멈춘다 (리니지 포만도)
+	var f0 := float(P.get("food", 100.0))
+	P.food = maxf(0.0, f0 - dt / 45.0 * (1.5 if target != null else 1.0))
+	if f0 > 20.0 and P.food <= 20.0: ui.msg("배가 고픕니다. 무언가 먹어야겠습니다.", Color(1, 0.8, 0.4))
+	if f0 > 0.0 and P.food <= 0.0: ui.msg("너무 배가 고파 기운이 회복되지 않습니다.", Color(1, 0.42, 0.42))
+	if int(f0) != int(P.food): ui.update_hud()
 	# 자연 회복
 	regen += dt
 	if regen > (2.0 if in_village(gx, gy) else 6.0):
 		regen = 0.0
-		if wpct() < 0.5:   # 짐이 절반을 넘으면 회복이 멈춘다
+		if wpct() < 0.5 and float(P.food) > 0.0:   # 짐이 절반을 넘거나 굶으면 회복이 멈춘다
 			if not stepping and P.hp < P.mhp: P.hp = min(P.mhp, P.hp + 1 + int(P.lv / 4)); ui.update_hud()
 			if P.mp < P.mmp: P.mp += 1
 	# 몬스터
