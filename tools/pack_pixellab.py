@@ -33,8 +33,9 @@ for cid, lst in sorted(infos.items(), key=lambda kv: -max(len(x[1].get('animatio
     if any(r is None for r in rot): print(name, '방향 그림 모자람'); continue
     rows.append(('idle', [rot]))
     KIND = {'walk': 'walk', 'attack': 'attack', 'hurt': 'hit', 'death': 'death', 'idle': 'idle'}
-    for ai, a in enumerate(info.get('animations', [])):
-        nm = (a.get('display_name') or '').lower()
+    anl = sorted(enumerate(info.get('animations', [])), key=lambda x: (x[1].get('display_name') or '').lower().count('_v'))   # 다시 뽑은 것(_v2)이 나중에 덮음
+    for ai, a in anl:
+        nm = (a.get('display_name') or '').lower().split('_v')[0]
         if nm in KIND: kind = KIND[nm]
         else: kind = 'walk' if 'walk' in (a.get('animation_type') or '') else ('attack' if 'attack' in json.dumps(a).lower() or ai > 0 else 'walk')
         by = {}
