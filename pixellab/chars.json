@@ -708,24 +708,6 @@
        "north"
       ]
      }
-    },
-    {
-     "name": "attack_v2",
-     "body": {
-      "mode": "pixminimax",
-      "action_description": "lunges far forward with the whole body, jaws wide open snapping a bite, then pulls back. The motion must be big and clearly visible in every frame, not only in the last frame: the whole body visibly moves forward and back.",
-      "frame_count": 8,
-      "directions": [
-       "south",
-       "south-west",
-       "west",
-       "north-west",
-       "north",
-       "north-east",
-       "east",
-       "south-east"
-      ]
-     }
     }
    ]
   },
@@ -807,24 +789,6 @@
        "north"
       ]
      }
-    },
-    {
-     "name": "attack_v2",
-     "body": {
-      "mode": "pixminimax",
-      "action_description": "lunges far forward with the whole body, jaws wide open snapping a bite, then pulls back. The motion must be big and clearly visible in every frame, not only in the last frame: the whole body visibly moves forward and back.",
-      "frame_count": 8,
-      "directions": [
-       "south",
-       "south-west",
-       "west",
-       "north-west",
-       "north",
-       "north-east",
-       "east",
-       "south-east"
-      ]
-     }
     }
    ]
   },
@@ -902,24 +866,6 @@
        "west",
        "north-west",
        "north"
-      ]
-     }
-    },
-    {
-     "name": "attack_v2",
-     "body": {
-      "mode": "pixminimax",
-      "action_description": "raises the short sword high in a big wind-up, steps forward and swings it in a wide downward slash, then recovers. The motion must be big and clearly visible in every frame, not only in the last frame: the whole body visibly moves forward and back.",
-      "frame_count": 8,
-      "directions": [
-       "south",
-       "south-west",
-       "west",
-       "north-west",
-       "north",
-       "north-east",
-       "east",
-       "south-east"
       ]
      }
     }
@@ -1333,24 +1279,6 @@
        "north"
       ]
      }
-    },
-    {
-     "name": "attack_v2",
-     "body": {
-      "mode": "pixminimax",
-      "action_description": "flies forward and slashes both clawed hands in a wide sweeping arc, long hair whipping, then floats back. The motion must be big and clearly visible in every frame, not only in the last frame: the whole body visibly moves forward and back.",
-      "frame_count": 8,
-      "directions": [
-       "south",
-       "south-west",
-       "west",
-       "north-west",
-       "north",
-       "north-east",
-       "east",
-       "south-east"
-      ]
-     }
     }
    ]
   },
@@ -1529,24 +1457,6 @@
        "west",
        "north-west",
        "north"
-      ]
-     }
-    },
-    {
-     "name": "attack_v2",
-     "body": {
-      "mode": "pixminimax",
-      "action_description": "rears up high and stabs both spiked front legs forward and down hard, then settles back. The motion must be big and clearly visible in every frame, not only in the last frame: the whole body visibly moves forward and back.",
-      "frame_count": 8,
-      "directions": [
-       "south",
-       "south-west",
-       "west",
-       "north-west",
-       "north",
-       "north-east",
-       "east",
-       "south-east"
       ]
      }
     }
