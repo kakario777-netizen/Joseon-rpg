@@ -975,7 +975,7 @@
   {
    "name": "px_skeleton",
    "create": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. undead skeleton soldier wearing broken Joseon armor pieces, rusty spear, glowing red eye sockets",
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. undead skeleton soldier: bare bleached bones clearly visible, a grinning skull with glowing red eye sockets, visible ribcage and bony arms and legs, only a few broken rusty Joseon armor plates hanging on it, holding a rusty spear",
     "n_directions": 8,
     "image_size": {
      "width": 128,
@@ -1375,7 +1375,7 @@
   {
    "name": "px_dokkaebibul",
    "create": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. dokkaebi will-o-wisp: floating blue ghost flame with two faint eyes inside, wispy flame tail",
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Korean dokkaebibul will-o'-the-wisp: a single floating ball of pale blue ghost fire, about the size of a human head, two small dark hollow eye holes inside the flame, a wispy flame tail trailing behind. It is ONLY a floating flame spirit: no body, no arms, no legs, no clothes, no creature, no person",
     "n_directions": 8,
     "image_size": {
      "width": 64,
@@ -1456,7 +1456,7 @@
   {
    "name": "px_seokjangseung",
    "create": {
-    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. walking stone totem golem shaped like a Jeju dol-hareubang: black porous basalt body, round brim hat, bulging eyes, broad nose, short stubby stone arms and legs, moss on body",
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. living Jeju dol-hareubang stone statue monster: the whole body is carved from black-grey porous volcanic basalt rock with many small holes, a round mushroom-shaped stone brim hat, huge bulging round stone eyes, a big flat nose, both short stubby stone hands resting on its belly, no clothes, no armor, no weapon, rough stone texture with cracks and patches of green moss",
     "n_directions": 8,
     "image_size": {
      "width": 136,
