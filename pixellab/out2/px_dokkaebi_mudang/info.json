@@ -10,7 +10,7 @@
  "directions": 8,
  "created_at": "2026-12-12T17:59:52.534961+00:00",
  "updated_at": "2026-12-12T18:04:44.365415+00:00",
- "animation_count": 31,
+ "animation_count": 39,
  "template_id": "mannequin",
  "view": "low top-down",
  "status": "completed",
@@ -859,25 +859,14 @@
    "animation_group_id": "da9e0579-5892-4fc1-a7cd-3eeedd23c3ce",
    "directions": [
     {
-     "direction": "south",
+     "direction": "south-west",
      "frame_count": 5,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/0.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/1.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/2.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/3.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/4.png?t=1797100615"
-     ]
-    },
-    {
-     "direction": "north",
-     "frame_count": 5,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/0.png?t=1797100617",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/1.png?t=1797100617",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/2.png?t=1797100617",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/3.png?t=1797100617",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/4.png?t=1797100617"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/0.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/1.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/2.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/3.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/4.png?t=1797100615"
      ]
     },
     {
@@ -892,14 +881,25 @@
      ]
     },
     {
-     "direction": "south-west",
+     "direction": "north",
      "frame_count": 5,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/0.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/1.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/2.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/3.png?t=1797100615",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b65a69be-682d-4a08-aa3b-3d3fe153824f/south-west/4.png?t=1797100615"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/0.png?t=1797100617",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/1.png?t=1797100617",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/2.png?t=1797100617",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/3.png?t=1797100617",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/b9aff412-d429-4f0a-99ec-c734ac444388/north/4.png?t=1797100617"
+     ]
+    },
+    {
+     "direction": "south",
+     "frame_count": 5,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/0.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/1.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/2.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/3.png?t=1797100615",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/abf061e8-cd41-4395-8ca1-636f9c4417cc/south/4.png?t=1797100615"
      ]
     },
     {
@@ -921,33 +921,18 @@
    "animation_group_id": "387838bd-958e-4010-82c9-c306a192f1cc",
    "directions": [
     {
-     "direction": "north-east",
+     "direction": "north",
      "frame_count": 9,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/0.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/1.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/2.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/3.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/4.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/5.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/6.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/7.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/8.png?t=1797100592"
-     ]
-    },
-    {
-     "direction": "south-east",
-     "frame_count": 9,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/0.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/1.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/2.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/3.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/4.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/5.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/6.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/7.png?t=1797100593",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/8.png?t=1797100593"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/0.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/1.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/2.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/3.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/4.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/5.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/6.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/7.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/8.png?t=1797100592"
      ]
     },
     {
@@ -966,6 +951,21 @@
      ]
     },
     {
+     "direction": "south-east",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/0.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/1.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/2.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/3.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/4.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/5.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/6.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/7.png?t=1797100593",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/505c27c9-2080-4a1d-90a8-758c05a76a39/south-east/8.png?t=1797100593"
+     ]
+    },
+    {
      "direction": "east",
      "frame_count": 9,
      "frames": [
@@ -978,21 +978,6 @@
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9afcff55-0c91-4a33-a87b-b923df82e386/east/6.png?t=1797100595",
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9afcff55-0c91-4a33-a87b-b923df82e386/east/7.png?t=1797100595",
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9afcff55-0c91-4a33-a87b-b923df82e386/east/8.png?t=1797100595"
-     ]
-    },
-    {
-     "direction": "south-west",
-     "frame_count": 9,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/0.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/1.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/2.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/3.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/4.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/5.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/6.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/7.png?t=1797100599",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/8.png?t=1797100599"
      ]
     },
     {
@@ -1026,18 +1011,33 @@
      ]
     },
     {
-     "direction": "north",
+     "direction": "south-west",
      "frame_count": 9,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/0.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/1.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/2.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/3.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/4.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/5.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/6.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/7.png?t=1797100592",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/fc6b3289-c58c-4154-a0b7-cd63973fc861/north/8.png?t=1797100592"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/0.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/1.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/2.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/3.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/4.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/5.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/6.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/7.png?t=1797100599",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2025d3fb-84c8-4645-a66f-60d250467433/south-west/8.png?t=1797100599"
+     ]
+    },
+    {
+     "direction": "north-east",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/0.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/1.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/2.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/3.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/4.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/5.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/6.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/7.png?t=1797100592",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/30e14502-e18c-4b1c-8e30-bc8f5b7bebaf/north-east/8.png?t=1797100592"
      ]
     }
    ]
@@ -1048,33 +1048,18 @@
    "animation_group_id": "e4b5621c-42ca-4516-be66-3a0313c253ac",
    "directions": [
     {
-     "direction": "north-west",
+     "direction": "south-west",
      "frame_count": 9,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/0.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/1.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/2.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/3.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/4.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/5.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/6.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/7.png?t=1797100638",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/8.png?t=1797100638"
-     ]
-    },
-    {
-     "direction": "west",
-     "frame_count": 9,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/0.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/1.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/2.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/3.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/4.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/5.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/6.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/7.png?t=1797100630",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/8.png?t=1797100630"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/0.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/1.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/2.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/3.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/4.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/5.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/6.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/7.png?t=1797100632",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/8.png?t=1797100632"
      ]
     },
     {
@@ -1093,6 +1078,21 @@
      ]
     },
     {
+     "direction": "west",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/0.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/1.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/2.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/3.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/4.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/5.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/6.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/7.png?t=1797100630",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/a1afcdc8-4813-43bf-bda7-962779f59aca/west/8.png?t=1797100630"
+     ]
+    },
+    {
      "direction": "north",
      "frame_count": 9,
      "frames": [
@@ -1108,18 +1108,18 @@
      ]
     },
     {
-     "direction": "south-west",
+     "direction": "north-west",
      "frame_count": 9,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/0.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/1.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/2.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/3.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/4.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/5.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/6.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/7.png?t=1797100632",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3b3261e2-91bd-40e9-84ea-6c9c1a02088a/south-west/8.png?t=1797100632"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/0.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/1.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/2.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/3.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/4.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/5.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/6.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/7.png?t=1797100638",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bcc14c4-e85d-47ac-9d9c-2719a24e40ea/north-west/8.png?t=1797100638"
      ]
     }
    ]
@@ -1130,25 +1130,14 @@
    "animation_group_id": "3ac68054-f3ff-49c3-be81-8d9905031b65",
    "directions": [
     {
-     "direction": "south-west",
+     "direction": "north-west",
      "frame_count": 5,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/0.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/1.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/2.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/3.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/4.png?t=1797100658"
-     ]
-    },
-    {
-     "direction": "west",
-     "frame_count": 5,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/0.png?t=1797100656",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/1.png?t=1797100656",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/2.png?t=1797100656",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/3.png?t=1797100656",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/4.png?t=1797100656"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/0.png?t=1797100653",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/1.png?t=1797100653",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/2.png?t=1797100653",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/3.png?t=1797100653",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/4.png?t=1797100653"
      ]
     },
     {
@@ -1163,14 +1152,14 @@
      ]
     },
     {
-     "direction": "north-west",
+     "direction": "west",
      "frame_count": 5,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/0.png?t=1797100653",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/1.png?t=1797100653",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/2.png?t=1797100653",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/3.png?t=1797100653",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/e04f7d30-8b3b-41d3-81f4-c95df8866d13/north-west/4.png?t=1797100653"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/0.png?t=1797100656",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/1.png?t=1797100656",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/2.png?t=1797100656",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/3.png?t=1797100656",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7c3118fb-199a-4858-95b8-5d353e0c60ec/west/4.png?t=1797100656"
      ]
     },
     {
@@ -1183,6 +1172,144 @@
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/86d9f686-e552-4cdc-9149-d321e7eee385/south/3.png?t=1797100657",
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/86d9f686-e552-4cdc-9149-d321e7eee385/south/4.png?t=1797100657"
      ]
+    },
+    {
+     "direction": "south-west",
+     "frame_count": 5,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/0.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/1.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/2.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/3.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/9838de0f-22c4-44ba-889a-6500018957c8/south-west/4.png?t=1797100658"
+     ]
+    }
+   ]
+  },
+  {
+   "animation_type": "custom-swings the brass bell high, th",
+   "display_name": "attack_v2",
+   "animation_group_id": "6c9eb7d2-18a5-4e7c-8ff1-e74f903b8723",
+   "directions": [
+    {
+     "direction": "north-east",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/0.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/1.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/2.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/3.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/4.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/5.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/6.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/7.png?t=1797129124",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/832593fe-96e5-4736-8d36-5ebbf894855e/north-east/8.png?t=1797129124"
+     ]
+    },
+    {
+     "direction": "south",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/0.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/1.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/2.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/3.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/4.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/5.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/6.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/7.png?t=1797129127",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2d6159b5-f1cd-46a1-a90d-488c729efc83/south/8.png?t=1797129127"
+     ]
+    },
+    {
+     "direction": "east",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/0.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/1.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/2.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/3.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/4.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/5.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/6.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/7.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/08dbd1ca-830e-42b3-b315-fbf6e8167b3a/east/8.png?t=1797129129"
+     ]
+    },
+    {
+     "direction": "south-west",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/0.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/1.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/2.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/3.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/4.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/5.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/6.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/7.png?t=1797129128",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/27e46e54-4f3f-44bb-a3a2-492b8e614b3a/south-west/8.png?t=1797129128"
+     ]
+    },
+    {
+     "direction": "west",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/0.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/1.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/2.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/3.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/4.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/5.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/6.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/7.png?t=1797129130",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/cf0c2ea5-9e9b-42f8-9530-3d1947fba06a/west/8.png?t=1797129130"
+     ]
+    },
+    {
+     "direction": "north",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/0.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/1.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/2.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/3.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/4.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/5.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/6.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/7.png?t=1797129133",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/8bf39281-cbde-4158-b5bc-805685c535e3/north/8.png?t=1797129133"
+     ]
+    },
+    {
+     "direction": "south-east",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/0.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/1.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/2.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/3.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/4.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/5.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/6.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/7.png?t=1797129129",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/17d1b5e7-3884-41d7-8c80-1890fb2e5ffe/south-east/8.png?t=1797129129"
+     ]
+    },
+    {
+     "direction": "north-west",
+     "frame_count": 9,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/0.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/1.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/2.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/3.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/4.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/5.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/6.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/7.png?t=1797129135",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/af024e8f-04ba-4879-8458-013dbf003f87/north-west/8.png?t=1797129135"
+     ]
     }
    ]
   },
@@ -1191,62 +1318,6 @@
    "display_name": "walk",
    "animation_group_id": "0d54dde0-b60b-4b64-8aba-a85fa86b1244",
    "directions": [
-    {
-     "direction": "south-west",
-     "frame_count": 8,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/0.png?t=1797100703",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/1.png?t=1797100703",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/2.png?t=1797100703",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/3.png?t=1797100703",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/4.png?t=1797100703",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/5.png?t=1797100703",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/6.png?t=1797100703",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/7.png?t=1797100703"
-     ]
-    },
-    {
-     "direction": "east",
-     "frame_count": 8,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/0.png?t=1797100641",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/1.png?t=1797100641",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/2.png?t=1797100641",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/3.png?t=1797100641",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/4.png?t=1797100641",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/5.png?t=1797100641",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/6.png?t=1797100641",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/7.png?t=1797100641"
-     ]
-    },
-    {
-     "direction": "south",
-     "frame_count": 8,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/0.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/1.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/2.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/3.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/4.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/5.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/6.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/7.png?t=1797100658"
-     ]
-    },
-    {
-     "direction": "north-west",
-     "frame_count": 8,
-     "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/0.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/1.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/2.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/3.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/4.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/5.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/6.png?t=1797100658",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/7.png?t=1797100658"
-     ]
-    },
     {
      "direction": "west",
      "frame_count": 8,
@@ -1262,17 +1333,17 @@
      ]
     },
     {
-     "direction": "north",
+     "direction": "east",
      "frame_count": 8,
      "frames": [
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/0.png?t=1797100644",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/1.png?t=1797100644",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/2.png?t=1797100644",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/3.png?t=1797100644",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/4.png?t=1797100644",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/5.png?t=1797100644",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/6.png?t=1797100644",
-      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/7.png?t=1797100644"
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/0.png?t=1797100641",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/1.png?t=1797100641",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/2.png?t=1797100641",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/3.png?t=1797100641",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/4.png?t=1797100641",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/5.png?t=1797100641",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/6.png?t=1797100641",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3c7c06db-9672-4e8a-9738-8c0821e6a218/east/7.png?t=1797100641"
      ]
     },
     {
@@ -1301,6 +1372,62 @@
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2afd60c4-9bec-4081-9a1b-f22273159d39/south-east/5.png?t=1797100663",
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2afd60c4-9bec-4081-9a1b-f22273159d39/south-east/6.png?t=1797100663",
       "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/2afd60c4-9bec-4081-9a1b-f22273159d39/south-east/7.png?t=1797100663"
+     ]
+    },
+    {
+     "direction": "south-west",
+     "frame_count": 8,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/0.png?t=1797100703",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/1.png?t=1797100703",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/2.png?t=1797100703",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/3.png?t=1797100703",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/4.png?t=1797100703",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/5.png?t=1797100703",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/6.png?t=1797100703",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/103b9431-d561-41f1-bc2a-374c208266f2/south-west/7.png?t=1797100703"
+     ]
+    },
+    {
+     "direction": "north-west",
+     "frame_count": 8,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/0.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/1.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/2.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/3.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/4.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/5.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/6.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/74177fec-87c9-4f13-aae9-b5d43f2dc5a6/north-west/7.png?t=1797100658"
+     ]
+    },
+    {
+     "direction": "south",
+     "frame_count": 8,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/0.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/1.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/2.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/3.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/4.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/5.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/6.png?t=1797100658",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/3e86c415-0f73-4cf4-aeac-6795cc19fe68/south/7.png?t=1797100658"
+     ]
+    },
+    {
+     "direction": "north",
+     "frame_count": 8,
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/0.png?t=1797100644",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/1.png?t=1797100644",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/2.png?t=1797100644",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/3.png?t=1797100644",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/4.png?t=1797100644",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/5.png?t=1797100644",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/6.png?t=1797100644",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/7e6f3608-5afa-43ff-87b0-20bc1458a94b/6f81bc97-d1b3-4a46-89c9-6d91cd1a37cd/animations/7f9d47e7-b223-49e6-a7c3-a719106d44c1/north/7.png?t=1797100644"
      ]
     }
    ]
