@@ -1,73 +1,134 @@
 {
- "note": "GPT 원본 → 픽셀랩 변환 시험 3장",
+ "note": "앱 아이콘 후보 5안 × 2장 (픽셀랩 pro-flash 256)",
  "tasks": [
   {
-   "name": "obj_t2_bld_choga_a",
-   "path": "/map-objects",
-   "init_file": "pixellab/gpt_src/bld_choga_a.png",
+   "name": "icon_imugi_11",
+   "path": "/create-image-pro-flash",
    "body": {
-    "description": "classic 1998 Lineage MMORPG pre-rendered 3D game object, realistic muted earthy colors, soft lighting from top-left, isometric view, isolated object on transparent background. Jeju thatched house with black basalt stone walls and rope-tied straw roof, ground base of packed dirt",
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. A coiled dark blue-green Korean imugi serpent-dragon with fine scales and small horns, its long body wrapped in a circle around a glowing pearl (yeouiju) that shines pale gold in the center, fierce eye, mist around it, night sky background",
     "image_size": {
      "width": 256,
-     "height": 160
-    },
-    "view": "low top-down",
-    "outline": "lineless",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 700
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_t2_tree_paeng",
-   "path": "/map-objects",
-   "init_file": "pixellab/gpt_src/tree_paeng.png",
-   "body": {
-    "description": "classic 1998 Lineage MMORPG pre-rendered 3D game object, realistic muted earthy colors, soft lighting from top-left, isometric view, isolated object on transparent background. large old Jeju hackberry tree with thick gnarled trunk and broad leafy canopy",
-    "image_size": {
-     "width": 256,
-     "height": 160
-    },
-    "view": "low top-down",
-    "outline": "lineless",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 700
-   },
-   "fallback": {
-    "image_size": {
-     "width": 128,
-     "height": 128
-    }
-   }
-  },
-  {
-   "name": "obj_t2_prop_jars",
-   "path": "/map-objects",
-   "init_file": "pixellab/gpt_src/prop_jars.png",
-   "body": {
-    "description": "classic 1998 Lineage MMORPG pre-rendered 3D game object, realistic muted earthy colors, soft lighting from top-left, isometric view, isolated object on transparent background. three dark brown Korean onggi earthenware jars",
-    "image_size": {
-     "width": 240,
      "height": 256
     },
-    "view": "low top-down",
-    "outline": "lineless",
-    "shading": "detailed shading",
-    "detail": "high detail",
-    "init_image_strength": 700
-   },
-   "fallback": {
+    "no_background": false,
+    "seed": 11
+   }
+  },
+  {
+   "name": "icon_imugi_29",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. A coiled dark blue-green Korean imugi serpent-dragon with fine scales and small horns, its long body wrapped in a circle around a glowing pearl (yeouiju) that shines pale gold in the center, fierce eye, mist around it, night sky background",
     "image_size": {
-     "width": 128,
-     "height": 128
-    }
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 29
+   }
+  },
+  {
+   "name": "icon_gwimyeon_11",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. A Korean Joseon roof tile demon face (gwimyeonwa): fierce dokkaebi face carved in dark grey fired clay, big glaring eyes, wide grin with sharp fangs, flaring eyebrows and horn-like ridges, glowing red-orange eyes, centered, dark red background",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 11
+   }
+  },
+  {
+   "name": "icon_gwimyeon_29",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. A Korean Joseon roof tile demon face (gwimyeonwa): fierce dokkaebi face carved in dark grey fired clay, big glaring eyes, wide grin with sharp fangs, flaring eyebrows and horn-like ridges, glowing red-orange eyes, centered, dark red background",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 29
+   }
+  },
+  {
+   "name": "icon_hareubang_11",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. A Jeju dol-hareubang stone statue face from the front, black porous volcanic basalt, round mushroom-shaped brim hat, big bulging eyes, broad flat nose, lit by a blood-red sunset sky behind, dark dramatic mood",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 11
+   }
+  },
+  {
+   "name": "icon_hareubang_29",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. A Jeju dol-hareubang stone statue face from the front, black porous volcanic basalt, round mushroom-shaped brim hat, big bulging eyes, broad flat nose, lit by a blood-red sunset sky behind, dark dramatic mood",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 29
+   }
+  },
+  {
+   "name": "icon_bongsu_11",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. An ancient Korean stone beacon tower (bongsudae) on a black basalt sea cliff at night, a bright roaring signal fire at its top casting orange light, dark stormy sea and clouds around",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 11
+   }
+  },
+  {
+   "name": "icon_bongsu_29",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. An ancient Korean stone beacon tower (bongsudae) on a black basalt sea cliff at night, a bright roaring signal fire at its top casting orange light, dark stormy sea and clouds around",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 29
+   }
+  },
+  {
+   "name": "icon_wanderer_11",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. Back view silhouette of a Joseon swordsman wearing a black gat hat and long dark robe standing on a cliff, looking at a huge full moon over Mount Hallasan volcano, moonlit clouds",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 11
+   }
+  },
+  {
+   "name": "icon_wanderer_29",
+   "path": "/create-image-pro-flash",
+   "body": {
+    "description": "Mobile game app icon, square, full-bleed composition filling the whole square, no text, no letters, no border frame. Classic 1990s Korean MMORPG (Lineage) dark fantasy pixel art, rich detailed shading, dramatic rim lighting, deep dark background with subtle glow. Back view silhouette of a Joseon swordsman wearing a black gat hat and long dark robe standing on a cliff, looking at a huge full moon over Mount Hallasan volcano, moonlit clouds",
+    "image_size": {
+     "width": 256,
+     "height": 256
+    },
+    "no_background": false,
+    "seed": 29
    }
   }
  ]
