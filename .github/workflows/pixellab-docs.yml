@@ -13,7 +13,8 @@ jobs:
           import json
           d=json.load(open('pixellab/docs/openapi.json')); S=d.get('components',{}).get('schemas',{})
           out={}
-          for path in ['/map-objects','/create-character-v3','/animate-character','/create-isometric-tile']:
+          json.dump(sorted(d['paths']),open('pixellab/docs/paths.json','w'),indent=1)
+          for path in list(d['paths']):
               for m,op in d['paths'].get(path,{}).items():
                   ref=op.get('requestBody',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','')
                   out[path]=S.get(ref.split('/')[-1],{})
