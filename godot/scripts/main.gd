@@ -152,12 +152,21 @@ func new_player(name := "", cls := "mugwan", stats := {}) -> Dictionary:
 		p.mmp = int(C.mp) + int((int(stats.wis) - 9) / 3); p.mp = p.mmp
 	return p
 
+# 저장 파일(JSON)은 숫자를 전부 소수로 돌려준다 → 정수로 되돌림 (안 하면 이어하기 뒤 레벨업 계산에서 오류)
+func _ints(v):
+	if v is float and v == floorf(v): return int(v)
+	if v is Array: return v.map(func(e): return _ints(e))
+	if v is Dictionary:
+		for k in v: v[k] = _ints(v[k])
+	return v
+
 func _load_game() -> void:
 	P = new_player()
 	if FileAccess.file_exists("user://save.json"):
 		var s = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 		if s is Dictionary:
-			for k in s: P[k] = s[k]
+			for k in s: P[k] = s[k] if k in ['x', 'y', 'food', 'haste', 'clock'] else _ints(s[k])
+			if P.hp <= 0: P.hp = int(ceil(P.mhp * 0.5))
 			if not s.has("mapv") and P.map == "tamra":   # 옛 지도 저장 → 새 우도 마을에서 시작
 				var hp := home_pos(); P.x = hp.x; P.y = hp.y
 			if P.has("ring"):   # 옛 저장: 가락지 한 칸 → 두 칸
@@ -167,11 +176,15 @@ func mk(id: String, idd := true) -> Dictionary:
 	# 장비 한 점: 강화 수치, 확인 여부, 축복(1)·보통(0)·저주(-1)
 	return {"id": id, "en": 0, "idd": idd, "bc": 0}
 
+var fallen := false   # 죽음 창이 떠 있는 동안
 func save() -> void:
 	if P.name == "": return
 	P.x = gx + 0.5; P.y = gy + 0.5
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(P))
+	var o: Dictionary = P
+	if dying > 0 or P.hp <= 0 or fallen:   # 쓰러진 채 꺼도 다시 켜면 마을에서 깨어난다
+		var hp := home_pos(); o = P.duplicate(); o.map = "tamra"; o.x = hp.x; o.y = hp.y; o.hp = int(ceil(P.mhp * 0.5))
+	if f: f.store_string(JSON.stringify(o))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST: save()
@@ -1158,7 +1171,7 @@ func ring_hp(e, sign: int) -> void:
 	P.mhp += h; P.hp = clamp(P.hp + max(h, 0), 1, P.mhp)
 
 func weight() -> float:
-	var w := float(P.gold) / 100.0
+	var w := float(P.gold) / 1000.0   # 엽전 1000닢 = 무게 1 (돈이 모일수록 못 싸우게 되던 것을 줄임)
 	for id in P.inv: w += float(G.items[id].get("wt", 1)) * int(P.inv[id])
 	for e in P.bag: w += float(G.items[e.id].get("wt", 1))
 	for sl in SLOTS:
@@ -1299,11 +1312,11 @@ func _player_die() -> void:
 		if P.map == "tamra": _add_drop(it.id, 1, Vector2i(gx, gy), "", it)
 	P.hp = int(ceil(P.mhp * 0.5))
 	P.deaths = int(P.get("deaths", 0)) + 1
-	paused = true
-	ui.show_death()
+	paused = true; fallen = true
+	ui.show_death(); save()
 
 func revive() -> void:
-	paused = false
+	paused = false; fallen = false
 	ui.msg("마을에서 깨어납니다.", Color(1, 0.42, 0.42))
 	go_home(); save()
 
@@ -1438,7 +1451,7 @@ func _portal_spot(kinds: Array):
 func _take(d: Dictionary) -> void:
 	# 바닥 아이템 줍기 (직접 눌러서 다가가야 한다)
 	var it: Dictionary = G.items[d.id]
-	var add: float = d.n / 100.0 if it.type == "gold" else float(it.get("wt", 1)) * d.n
+	var add: float = d.n / 1000.0 if it.type == "gold" else float(it.get("wt", 1)) * d.n
 	if weight() + add > max_weight():
 		ui.msg("더 이상 들 수 없습니다. (무게 초과)", Color(1, 0.6, 0.4)); return
 	if it.type == "gold":
@@ -1511,7 +1524,7 @@ func use_potion() -> void:
 	ui.msg("회복탕이 없습니다.")
 
 func use_item(id: String) -> void:
-	if not P.inv.has(id): return
+	if not P.inv.has(id) or dying > 0 or P.hp <= 0: return   # 쓰러지는 중에는 못 씀
 	var it: Dictionary = G.items[id]
 	match it.type:
 		"potion":

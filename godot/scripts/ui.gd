@@ -171,9 +171,9 @@ var mp_bar2: TextureProgressBar
 var exp_bar2: TextureProgressBar
 const MAP_IN := Vector2(20, 20)
 const MAP_SZ := 141.0
-# 리니지 원작식 하단 HUD (그림 hud_strip 1478×202, 화면 맨 아래 전체 폭)
+# 하단 HUD: 왼쪽 수치 판·체력 기력 막대, 오른쪽 단축칸 판 (가운데는 비움)
 const HUD_Y := 518.0
-const LOG_LINES := 4   # 채팅 칸에 온전히 들어가는 줄 수
+const LOG_LINES := 6   # 왼쪽 위에 한꺼번에 보이는 알림 줄 수
 var day_pic: TextureRect
 var safe_lb: Label
 func _build_hud() -> void:
@@ -181,36 +181,30 @@ func _build_hud() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud)
-	var st := Control.new(); st.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); st.position = Vector2(1, -202); st.size = Vector2(1478, 202)
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(st)
-	# 체력·기력 막대 (그림 속 홈에 맞춤)
-	strip_pic = pic("hud_strip", Vector2.ZERO, Vector2(1478, 202), st)   # 판 그림은 불투명 → 막대보다 먼저(아래에)
-	hp_bar2 = tbar(Color(0.78, 0.1, 0.08), Vector2(336, 20)); hp_bar2.position = Vector2(281, 59); st.add_child(hp_bar2)
-	mp_bar2 = tbar(Color(0.16, 0.3, 0.85), Vector2(313, 21)); mp_bar2.position = Vector2(855, 58); st.add_child(mp_bar2)
+	# 가운데 아래는 비운다: 왼쪽 수치 판 + 그 위에 포갠 체력·기력 막대, 오른쪽 단축칸 판
+	var st := _corner(Control.PRESET_BOTTOM_LEFT, Vector2(4, -169), Vector2(245, 165), "hud_left")
+	hp_bar2 = _float_bar(Vector2(4, -240), Color(0.78, 0.1, 0.08)); hp_lb = hp_bar2.get_meta("lb")
+	mp_bar2 = _float_bar(Vector2(4, -207), Color(0.16, 0.3, 0.85)); mp_lb = mp_bar2.get_meta("lb")
 	exp_bar2 = tbar(Color(0.95, 0.78, 0.25), Vector2(10, 4)); exp_bar2.visible = false; st.add_child(exp_bar2)
-	hp_lb = lab("", 15); hp_lb.position = Vector2(281, 60); hp_lb.size = Vector2(336, 22); hp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(hp_lb)
-	mp_lb = lab("", 15); mp_lb.position = Vector2(855, 60); mp_lb.size = Vector2(313, 22); mp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(mp_lb)
 	# 왼쪽 수치 칸 4줄 + 낮밤 창
-	var ys := [53, 81, 108, 136]; var icons := ["hud_icon_level", "hud_icon_weight", "hud_icon_food", "hud_icon_lawful"]
+	var ys := [16, 44, 71, 99]; var icons := ["hud_icon_level", "hud_icon_weight", "hud_icon_food", "hud_icon_lawful"]
 	var labs := []
 	for i in 4:
 		pic(icons[i], Vector2(32, ys[i] + 1), Vector2(18, 18), st, true)
 		var l := lab("", 14, Color(0.95, 0.88, 0.7)); l.position = Vector2(56, ys[i] + 2); l.size = Vector2(156, 22); st.add_child(l); labs.append(l)
-	exp_lb = labs[0]; wt_lb = labs[1]; gold_lb = labs[2]; name_lb = labs[3]   # 리니지 왼쪽 칸: 레벨·경험치 / 무게·방어 / 포만감 / 성향
-	day_pic = pic("hud_daynight_day", Vector2(30, 163), Vector2(184, 28), st); st.move_child(day_pic, 0)   # 판 그림의 뚫린 창 뒤에
+	exp_lb = labs[0]; wt_lb = labs[1]; gold_lb = labs[2]; name_lb = labs[3]   # 레벨·경험치 / 무게·방어 / 포만감 / 성향
+	day_pic = pic("hud_daynight_day", Vector2(30, 126), Vector2(184, 28), st); st.move_child(day_pic, 0)   # 판 그림의 뚫린 창 뒤에
 	hp_bar = bar(Color.RED); mp_bar = bar(Color.BLUE); exp_bar = bar(Color.YELLOW)   # 예전 코드 호환용(안 보임)
-	# 채팅창: 알림이 쌓이는 곳 (원작처럼 사라지지 않고 위로 밀려남)
-	log_box = VBoxContainer.new(); log_box.add_theme_constant_override("separation", -2)
-	log_box.alignment = BoxContainer.ALIGNMENT_END
-	log_box.position = Vector2(266, 96); log_box.size = Vector2(880, 88); log_box.clip_contents = true
-	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; st.add_child(log_box)
+	# 알림: 왼쪽 위 할 일 글씨 아래에 떴다가 몇 초 뒤 흐려진다
+	log_box = VBoxContainer.new(); log_box.add_theme_constant_override("separation", 1)
+	log_box.position = Vector2(12, 34); log_box.size = Vector2(560, 10)
+	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(log_box)
 	# 오른쪽 단축 칸 2줄×4
-	hot_grid = Control.new(); hot_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE; hot_grid.position = Vector2(0, 0); hot_grid.size = Vector2(1478, 202)
-	st.add_child(hot_grid)
+	hot_grid = _corner(Control.PRESET_BOTTOM_RIGHT, Vector2(-294, -131), Vector2(290, 127), "hud_right")
 	# 화면 위: 퀘스트(왼쪽 위), 지역 이름(왼쪽 아래), 안전지대 표시(오른쪽 아래)
 	quest_lb = over(lab("", 16, Color(0.93, 0.9, 0.8))); quest_lb.position = Vector2(12, 8); quest_lb.size = Vector2(520, 22); hud.add_child(quest_lb)
-	zone_lb = over(lab("", 16, Color(0.93, 0.92, 0.88))); zone_lb.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); zone_lb.position = Vector2(12, -232); zone_lb.size = Vector2(400, 22); hud.add_child(zone_lb)
-	safe_lb = lab("", 14, Color(0.9, 0.9, 0.9), true); safe_lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); safe_lb.position = Vector2(-392, -232); safe_lb.size = Vector2(200, 22)
+	zone_lb = over(lab("", 16, Color(0.93, 0.92, 0.88))); zone_lb.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); zone_lb.position = Vector2(12, -264); zone_lb.size = Vector2(400, 22); hud.add_child(zone_lb)
+	safe_lb = lab("", 14, Color(0.9, 0.9, 0.9), true); safe_lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); safe_lb.position = Vector2(-392, -156); safe_lb.size = Vector2(200, 22)
 	safe_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(safe_lb)
 	# 작은 지도는 숨김(원작엔 없음) — 지도 버튼으로 큰 지도 창
 	map_box = Control.new(); map_box.visible = false; hud.add_child(map_box)
@@ -226,13 +220,13 @@ func _build_hud() -> void:
 	# 공격: HUD 바로 위 오른쪽
 	var atk := TextureButton.new(); atk.texture_normal = T("btn_attack")
 	atk.ignore_texture_size = true; atk.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); atk.position = Vector2(-166, -356); atk.size = Vector2(150, 150)
+	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); atk.position = Vector2(-166, -288); atk.size = Vector2(150, 150)
 	atk.button_down.connect(func(): atk.modulate = Color(0.7, 0.66, 0.62))
 	atk.button_up.connect(func(): atk.modulate = Color.WHITE)
 	atk.pressed.connect(func(): main.attack_button())
 	hud.add_child(atk)
 	# 줍기: 가까운 바닥 물건이 있을 때만 공격 단추 왼쪽에
-	pick_btn = round_btn("", "줍기", func(): main.pick_near()); pick_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); pick_btn.position = Vector2(-250, -338); pick_btn.visible = false
+	pick_btn = round_btn("", "줍기", func(): main.pick_near()); pick_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); pick_btn.position = Vector2(-250, -266); pick_btn.visible = false
 	hud.add_child(pick_btn)
 	pick_ic = pic("", Vector2(12, 12), Vector2(40, 40), pick_btn.get_child(0), true)
 	# 공격 중인 상대 체력 막대
@@ -250,43 +244,18 @@ func _build_hud() -> void:
 		pg.polygon = pts; guide_tip.add_child(pg)
 	guide_lb = over(lab("", 16, Color(0.93, 0.86, 0.66))); guide_lb.size = Vector2(200, 22); guide_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; guide_ar.add_child(guide_lb)
 	hud.visible = false
-	_fit_strip(); get_viewport().size_changed.connect(_fit_strip)
 
-var strip_pic: TextureRect
-var _strip_e := -1
-# 화면이 판 그림(1478)보다 넓으면 체력 막대·기력 막대 구간을 같은 그림으로 이어 붙여 넓힌다 (늘려서 일그러뜨리지 않음)
-func _fit_strip() -> void:
-	var e := clampi(int(get_viewport().get_visible_rect().size.x) - 1480, 0, 500)
-	if e == _strip_e: return
-	_strip_e = e
-	var e1 := e / 2; var e2 := e - e1
-	if e == 0: strip_pic.texture = T("hud_strip")
-	else:
-		var im: Image = T("hud_strip").get_image()
-		if im.is_compressed(): im.decompress()
-		im.convert(Image.FORMAT_RGBA8)
-		var a := _seam(im, 305 + e1, 595, e1); var b := _seam(im, 880 + e2, 1140, e2)
-		var o := Image.create(1478 + e, 202, false, Image.FORMAT_RGBA8)
-		o.blit_rect(im, Rect2i(0, 0, a, 202), Vector2i(0, 0))
-		o.blit_rect(im, Rect2i(a - e1, 0, b - a + e1, 202), Vector2i(a, 0))
-		o.blit_rect(im, Rect2i(b - e2, 0, 1478 - b + e2, 202), Vector2i(b + e1, 0))
-		strip_pic.texture = ImageTexture.create_from_image(o)
-	strip_pic.size = Vector2(1478 + e, 202)
-	hp_bar2.size.x = 336 + e1; hp_lb.size.x = 336 + e1
-	mp_bar2.position.x = 855 + e1; mp_bar2.size.x = 313 + e2; mp_lb.position.x = 855 + e1; mp_lb.size.x = 313 + e2
-	log_box.size.x = 880 + e; hot_grid.position.x = e
+# 화면 모서리에 붙는 판 (판 위를 눌러도 땅으로 새지 않는다)
+func _corner(anchor: int, pos: Vector2, sz: Vector2, img: String) -> Control:
+	var c := Control.new(); c.set_anchors_preset(anchor); c.position = pos; c.size = sz; c.mouse_filter = Control.MOUSE_FILTER_STOP
+	hud.add_child(c); pic(img, Vector2.ZERO, sz, c); return c
 
-# 이음새가 가장 안 보이는 자리 찾기
-func _seam(im: Image, lo: int, hi: int, e: int) -> int:
-	var best := mini(lo, hi); var bd := 1e9
-	for x in range(mini(lo, hi), hi):
-		var s := 0.0
-		for y in range(36, 202, 2):
-			for k in 2:
-				var p := im.get_pixel(x + k, y); var q := im.get_pixel(x + k - e, y)
-				s += absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)
-		if s < bd: bd = s; best = x
-	return best
+# 따로 떠 있는 체력·기력 막대
+func _float_bar(pos: Vector2, col: Color) -> TextureProgressBar:
+	var c := _corner(Control.PRESET_BOTTOM_LEFT, pos, Vector2(245, 32), "hud_bar")
+	var b := tbar(col, Vector2(183, 21)); b.position = Vector2(31, 5); c.add_child(b)
+	var l := lab("", 15); l.position = Vector2(31, 7); l.size = Vector2(183, 22); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l)
+	b.set_meta("lb", l); return b
 
 var pick_btn: Control
 var pick_ic: TextureRect
@@ -313,13 +282,16 @@ func follow_world() -> void:
 		var vs := get_viewport().get_visible_rect().size
 		var c: Vector2 = main.cam.unproject_position(main.hero.position + Vector3(0, 0.8, 0))
 		var w: Vector2 = main.cam.unproject_position(Vector3(q.p.x, 0.8, q.p.y))
-		var lo := Vector2(110, 76); var hi := Vector2(vs.x - 200, vs.y - 262)
+		var lo := Vector2(110, 76); var hi := Vector2(vs.x - 200, vs.y - 60)
 		if w.x > lo.x and w.y > lo.y and w.x < hi.x and w.y < hi.y: guide_ar.visible = false
 		else:
 			var dv := (w - c).normalized(); var k := 1e9
 			if absf(dv.x) > 0.001: k = minf(k, ((hi.x if dv.x > 0 else lo.x) - c.x) / dv.x)
 			if absf(dv.y) > 0.001: k = minf(k, ((hi.y if dv.y > 0 else lo.y) - c.y) / dv.y)
-			guide_ar.position = c + dv * k; guide_tip.rotation = dv.angle()
+			var gp := c + dv * k   # 모서리 판·알림과 겹치지 않게
+			if gp.x < 330: gp.y = clampf(gp.y, 190, vs.y - 300)
+			elif gp.x > vs.x - 400: gp.y = minf(gp.y, vs.y - 170)
+			guide_ar.position = gp; guide_tip.rotation = dv.angle()
 			var steps: int = main.cheb(int(q.p.x), int(q.p.y), main.gx, main.gy)
 			guide_lb.text = "%s  %d칸" % [q.name, steps]
 			guide_lb.position = Vector2(-100, 18 if dv.y < 0.3 else -42)
@@ -571,7 +543,7 @@ func update_hud() -> void:
 		for ch in hot_grid.get_children():
 			if ch is Button: ch.queue_free()
 		for i in 8:
-			var c := _hot_cell(i); c.position = Vector2(1214 + 64.0 * (i % 4), 91 + 50.0 * int(i / 4)); c.size = Vector2(50, 39); c.custom_minimum_size = Vector2(50, 39); hot_grid.add_child(c)
+			var c := _hot_cell(i); c.position = Vector2(26 + 64.0 * (i % 4), 16 + 50.0 * int(i / 4)); c.size = Vector2(50, 39); c.custom_minimum_size = Vector2(50, 39); hot_grid.add_child(c)
 
 var _wt_lv := -1
 # 체력이 30% 아래면 체력 막대가 깜빡인다
@@ -592,7 +564,7 @@ var buff_lb: Label
 var buff_box: Control
 func update_buff(t: float) -> void:   # 리니지처럼 왼쪽 위에 버프 아이콘(회청 틀) + 남은 시간
 	if buff_lb == null:
-		buff_box = Control.new(); buff_box.position = Vector2(12, 36); buff_box.size = Vector2(48, 48)
+		buff_box = Control.new(); buff_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); buff_box.position = Vector2(258, -238); buff_box.size = Vector2(48, 48)
 		buff_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(buff_box)
 		pic("haste", Vector2(6, 6), Vector2(36, 36), buff_box, true)
 		if icon_tex("haste"): buff_box.get_child(0).texture = icon_tex("haste")
@@ -624,11 +596,11 @@ func josa(t: String) -> String:
 	return t
 
 func msg(t: String, col := Color(0.92, 0.9, 0.85)) -> void:
-	# 투명 알림: 왼쪽 아래에 쌓였다가 몇 초 뒤 사라진다
+	# 투명 알림: 왼쪽 위 할 일 아래에 쌓였다가 몇 초 뒤 사라진다
 	t = josa(t)
-	var l := lab(t, 15, col)
-	l.clip_text = true; l.custom_minimum_size = Vector2(880, 17); l.size_flags_horizontal = Control.SIZE_FILL
+	var l := over(lab(t, 16, col)); l.custom_minimum_size = Vector2(560, 20)
 	log_box.add_child(l)
+	var tw := l.create_tween(); tw.tween_interval(7.0); tw.tween_property(l, "modulate:a", 0.0, 1.2); tw.tween_callback(l.queue_free)
 	while log_box.get_child_count() > LOG_LINES: log_box.get_child(0).free()
 
 # ---------------- 창 (화면 오른쪽에 붙어 열린다) ----------------
@@ -820,6 +792,7 @@ func _slot(id: String, count: int, en: int, picked: bool, cb: Callable, size := 
 	if count > 1:
 		var c := lab(str(count), 15); c.position = Vector2(size - 42, size - 22); c.size = Vector2(38, 20)
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(c)
+		if bare: c.position = Vector2(8, 23)   # 단축칸: 그림을 가리지 않게 오른쪽 아래 끝으로
 	if unk:
 		var q := lab("?", 17, Color(1, 0.85, 0.4)); q.position = Vector2(size - 16, 0); b.add_child(q)
 	elif en != 0:
