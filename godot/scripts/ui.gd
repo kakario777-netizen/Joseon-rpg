@@ -160,6 +160,7 @@ const MAP_IN := Vector2(20, 20)
 const MAP_SZ := 141.0
 # 리니지 원작식 하단 HUD (그림 hud_strip 1478×202, 화면 맨 아래 전체 폭)
 const HUD_Y := 518.0
+const LOG_LINES := 4   # 채팅 칸에 온전히 들어가는 줄 수
 var day_pic: TextureRect
 var safe_lb: Label
 func _build_hud() -> void:
@@ -170,10 +171,10 @@ func _build_hud() -> void:
 	var st := Control.new(); st.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); st.position = Vector2(1, -202); st.size = Vector2(1478, 202)
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(st)
 	# 체력·기력 막대 (그림 속 홈에 맞춤)
+	pic("hud_strip", Vector2.ZERO, Vector2(1478, 202), st)   # 판 그림은 불투명 → 막대보다 먼저(아래에)
 	hp_bar2 = tbar(Color(0.78, 0.1, 0.08), Vector2(336, 20)); hp_bar2.position = Vector2(281, 59); st.add_child(hp_bar2)
 	mp_bar2 = tbar(Color(0.16, 0.3, 0.85), Vector2(313, 21)); mp_bar2.position = Vector2(855, 58); st.add_child(mp_bar2)
 	exp_bar2 = tbar(Color(0.95, 0.78, 0.25), Vector2(10, 4)); exp_bar2.visible = false; st.add_child(exp_bar2)
-	pic("hud_strip", Vector2.ZERO, Vector2(1478, 202), st)
 	hp_lb = lab("", 15); hp_lb.position = Vector2(281, 58); hp_lb.size = Vector2(336, 22); hp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(hp_lb)
 	mp_lb = lab("", 15); mp_lb.position = Vector2(855, 58); mp_lb.size = Vector2(313, 22); mp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(mp_lb)
 	# 왼쪽 수치 칸 4줄 + 낮밤 창
@@ -408,6 +409,13 @@ func update_hud() -> void:
 	var wp: float = main.wpct()
 	wt_lb.text = "무게 %d%%   방어 %d" % [int(wp * 100), main.player_ac()]
 	wt_lb.add_theme_color_override("font_color", Color(1, 0.45, 0.4) if wp >= 0.82 else (Color(1, 0.8, 0.4) if wp >= 0.5 else Color(0.7, 0.66, 0.58)))
+	# 짐이 회복·전투 한계를 넘나들 때 한 번씩 알림
+	var wl := 2 if wp >= 0.82 else (1 if wp >= 0.5 else 0)
+	if _wt_lv >= 0 and hud.visible and wl != _wt_lv:
+		if wl == 2: msg("짐이 너무 무거워 싸울 수 없습니다.", Color(1, 0.45, 0.4))
+		elif wl == 1 and _wt_lv == 0: msg("짐이 무거워 체력이 저절로 회복되지 않습니다.", Color(1, 0.8, 0.4))
+		elif wl == 0: msg("짐이 가벼워져 체력이 다시 회복됩니다.", Color(0.8, 1, 0.93))
+	if hud.visible: _wt_lv = wl
 	var sig := ""
 	for i in 8: sig += "%s:%d," % [P.hot[i], int(P.inv.get(P.hot[i], 0))]
 	if sig != hot_sig:
@@ -416,6 +424,13 @@ func update_hud() -> void:
 			if ch is Button: ch.queue_free()
 		for i in 8:
 			var c := _hot_cell(i); c.position = Vector2(1214 + 64.0 * (i % 4), 91 + 50.0 * int(i / 4)); c.size = Vector2(50, 39); c.custom_minimum_size = Vector2(50, 39); hot_grid.add_child(c)
+
+var _wt_lv := -1
+# 체력이 30% 아래면 체력 막대가 깜빡인다
+func _process(_dt: float) -> void:
+	if not hud.visible: return
+	var low: bool = P.hp > 0 and float(P.hp) / float(P.mhp) < 0.3
+	hp_bar2.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.9, 1.5, 1.4), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)) if low else Color.WHITE
 
 func update_quest() -> void:
 	var q = main.quest_now()
@@ -452,7 +467,9 @@ func josa(t: String) -> String:
 	for k in JOSA:
 		var i := t.find(k)
 		while i > 0:
-			var c := t.unicode_at(i - 1)
+			var j := i - 1
+			if t[j] == ")" and t.rfind(" (", j) > 0: j = t.rfind(" (", j) - 1   # "회복탕 (10)" → 괄호 앞 글자로 조사를 고름
+			var c := t.unicode_at(j)
 			var last := (c - 0xAC00) % 28 if c >= 0xAC00 and c <= 0xD7A3 else (0 if not (c >= 48 and c <= 57) else 1)
 			t = t.substr(0, i) + (JOSA[k][0] if last != 0 else JOSA[k][1]) + t.substr(i + k.length())
 			i = t.find(k)
@@ -465,7 +482,7 @@ func msg(t: String, col := Color(0.92, 0.9, 0.85)) -> void:
 	l.add_theme_constant_override("outline_size", 3)
 	l.clip_text = true; l.custom_minimum_size = Vector2(880, 17)
 	log_box.add_child(l)
-	while log_box.get_child_count() > 5: log_box.get_child(0).free()
+	while log_box.get_child_count() > LOG_LINES: log_box.get_child(0).free()
 
 # ---------------- 창 (화면 오른쪽에 붙어 열린다) ----------------
 func close_panel() -> void:
@@ -685,6 +702,7 @@ func open_bag() -> void:
 				tv.add_child(lab("아래 단축칸을 누르면 그 칸에 올라갑니다.", 14, Color(0.55, 0.75, 0.6)))
 			elif it.type in ["enchant_w", "enchant_a"]: tv.add_child(lab("강화할 착용 물건(E)을 누르세요.", 15, Color(0.55, 0.85, 1)))
 			elif it.type == "identify": tv.add_child(lab("확인할 물건(?)을 누르세요.", 15, Color(0.55, 0.85, 1)))
+			bs.add_child(btn("버리기", func(): ask_count("%s 버리기" % it.name, int(P.inv.get(id, 0)), 0, func(n): main.drop_inv(id, n); update_hud(); open_bag()), 19, 90, 48))
 		"bag":
 			var i: int = sel.v
 			if i >= P.bag.size(): sel = {}; open_bag(); return
@@ -692,6 +710,7 @@ func open_bag() -> void:
 			tv.add_child(lab(item_name(eq), 21))
 			var s := lab(item_sub(eq.id, eq), 15, grey); s.clip_text = true; tv.add_child(s)
 			bs.add_child(btn("착용", func(): equip(i), 19, 90, 48))
+			bs.add_child(btn("버리기", func(): sel = {}; main.drop_bag(i); update_hud(); open_bag(), 19, 90, 48))
 			if not eq.get("idd", true) and P.inv.has("identify"): bs.add_child(btn("확인", func(): main.identify(i); open_bag(), 19, 90, 48))
 		"eq":
 			var slot: String = sel.v
@@ -831,6 +850,7 @@ func _ferry(n: Dictionary) -> void:
 var _shop_tab := 0
 func open_shop(n: Dictionary, tab := -1) -> void:
 	if tab >= 0: _shop_tab = tab
+	var keep := _scroll_pos() if panel_kind == "shop" and tab < 0 else 0
 	var v := open_panel(n.name)
 	panel_kind = "shop"; _shop_npc = n
 	v.add_child(lab("어서 오시오.  (가진 엽전 %d)" % P.gold, 17, Color(0.85, 0.8, 0.7)))
@@ -842,11 +862,16 @@ func open_shop(n: Dictionary, tab := -1) -> void:
 			var it: Dictionary = G.items[id]
 			shop_row(s, id, it.name, item_sub(id), str(it.price), func(): buy(n, id), main.grade_col(id), P.gold < it.price)
 	else:
-		if P.bag.is_empty(): s.add_child(lab("팔 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
+		if P.bag.is_empty() and P.inv.is_empty(): s.add_child(lab("팔 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
 		for i in P.bag.size():
 			var eq: Dictionary = P.bag[i]
 			var price := int(G.items[eq.id].price / 4) + 10
 			shop_row(s, eq.id, item_name(eq), item_sub(eq.id, eq), str(price), func(): sell(n, i, price))
+		for id in P.inv:
+			var p1 := maxi(1, int(G.items[id].price / 4))
+			var have := int(P.inv[id])
+			shop_row(s, id, "%s (%d)" % [G.items[id].name, have], item_sub(id), str(p1), func(): ask_count("%s 팔기" % G.items[id].name, have, p1, func(c): sell_inv(n, id, c, p1)))
+	_scroll_to(panel, keep)
 
 func buy(n: Dictionary, id: String) -> void:
 	var it: Dictionary = G.items[id]
@@ -862,6 +887,70 @@ func sell(n: Dictionary, i: int, price: int) -> void:
 	msg("%s 판매 (+%d)" % [item_name(P.bag[i]), price], Color(1, 0.82, 0.4))
 	P.bag.remove_at(i); P.gold += price
 	update_hud(); open_shop(n)
+
+# 사고팔 때 목록이 맨 위로 튀지 않게: 열려 있던 목록 위치 기억·되돌리기
+func _scroll_pos() -> int:
+	var a := panel.find_children("*", "ScrollContainer", true, false) if panel else []
+	return a[0].scroll_vertical if a.size() > 0 else 0
+
+func _scroll_to(p: Control, y: int) -> void:
+	if y <= 0: return
+	await get_tree().process_frame
+	if not is_instance_valid(p) or p.is_queued_for_deletion(): return
+	var a := p.find_children("*", "ScrollContainer", true, false)
+	if a.size() > 0: a[0].scroll_vertical = y
+
+func sell_inv(n: Dictionary, id: String, c: int, price: int) -> void:
+	c = mini(c, int(P.inv.get(id, 0)))
+	if c <= 0: return
+	P.inv[id] = int(P.inv[id]) - c
+	if int(P.inv[id]) <= 0: P.inv.erase(id)
+	P.gold += c * price; main.sfx("coin")
+	msg("%s (%d) 판매 (+%d)" % [G.items[id].name, c, c * price], Color(1, 0.82, 0.4))
+	update_hud(); open_shop(n); main.save()
+
+# 몇 개인지 고르는 작은 창 (1개뿐이면 바로 처리)
+var count_win: Control
+func ask_count(title: String, mx: int, price: int, cb: Callable) -> void:
+	if mx <= 1: cb.call(mx); return
+	if count_win: count_win.queue_free()
+	var m := _modal(0.45); count_win = m
+	var v := window(m, title, Vector2(-230, -170), 460)
+	var st := {"n": 1}
+	var l := lab("", 28, GOLD); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	var show := func(): l.text = "%d / %d개%s" % [st.n, mx, ("   엽전 %d" % (st.n * price)) if price > 0 else ""]
+	show.call()
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); h.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h)
+	for e in [["-10", -10], ["-1", -1], ["+1", 1], ["+10", 10], ["전부", mx]]:
+		h.add_child(btn(e[0], func(): st.n = clampi(st.n + e[1], 1, mx); main.sfx("click", -6.0); show.call(), 19, 72, 52))
+	var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", 10); h2.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h2)
+	h2.add_child(btn("확인", func(): close_count(); cb.call(st.n), 22, 180, 60))
+	h2.add_child(btn("취소", close_count, 22, 180, 60))
+
+func close_count() -> void:
+	if count_win: count_win.queue_free(); count_win = null
+
+# 폰 뒤로 가기: 맨 위 창부터 하나씩 닫고, 닫을 창이 없으면 끝낼지 묻는다
+var quit_win: Control
+var _quit_paused := false
+func go_back() -> void:
+	if quit_win: _close_quit(); return
+	if count_win: close_count(); return
+	if menu_node: close_menu(); return
+	if map_win: open_map(); return
+	if panel: close_panel(); return
+	if title_node and c_name: title_node.queue_free(); title_node = null; c_name = null; show_title(); return
+	_quit_paused = main.paused; main.paused = true
+	var m := _modal(0.55); quit_win = m
+	var v := window(m, "알림", Vector2(-240, -140), 480)
+	var l := lab("게임을 끝내시겠습니까?", 24); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); h.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h)
+	h.add_child(btn("끝내기", func(): main.save(); get_tree().quit(), 22, 190, 62))
+	h.add_child(btn("계속하기", _close_quit, 22, 190, 62))
+
+func _close_quit() -> void:
+	if quit_win: quit_win.queue_free(); quit_win = null
+	main.paused = _quit_paused
 
 func _talk(n: Dictionary) -> void:
 	var q = main.quest_now()

@@ -203,7 +203,7 @@ put('bangsatap', 112.5, 182.5); put('bangsatap', 64.5, 186.5)        # 마을 �
 NPCS = [
     dict(id='guide', name='길잡이 복실', x=91.5, y=195.5, quest=True, sells=[]),
     dict(id='shop', name='주막 상인 순덕', x=87.5, y=192.5, quest=False,
-         sells=['potion_s', 'potion_m', 'potion_l', 'haste', 'identify', 'uncurse', 'teleport', 'return_tal', 'ench_wpn', 'ench_arm']),
+         sells=['potion_s', 'jumeokbap', 'tteok', 'potion_m', 'potion_l', 'haste', 'identify', 'uncurse', 'teleport', 'return_tal', 'ench_wpn', 'ench_arm']),
     dict(id='smith', name='대장장이 돌쇠', x=95.5, y=192.5, quest=False,
          sells=['bisu', 'hwando', 'cheoltoe', 'woldo', 'wood_shield', 'jeonrip', 'tugu', 'leather', 'swaeja', 'iron_armor', 'dopo', 'leather_glove', 'jipsin', 'leather_boots']),
 ]
@@ -375,12 +375,14 @@ for key, pt in (('cave', CAVE), ('biyang', (225, 63)), ('top', (HC[0] - 2, HC[1]
     print('reach', key, bool(seen[int(pt[1]), int(pt[0])]))
 print('막힌 주머니 칸', lost)
 
+# 몬스터 구역은 땅 모양(Z)과 따로: 초보 들판과 진터·무덤 사이를 띄운다
+MOB_Z = dict(fields=(100, 122, 168, 186), tombs=(178, 118, 208, 168), jinteo=(168, 180, 194, 200))
 def zone(name, key, mobs, avoid=None):
-    x0, y0, x1, y1 = Z[key]
+    x0, y0, x1, y1 = MOB_Z.get(key, Z[key])
     return dict(name=name, x=x0, y=y0, w=x1 - x0, h=y1 - y0, mobs=mobs, all=False, avoid=avoid)
 zones = [
     zone('수련 마당', 'train', [['scarecrow', 12]]),
-    zone('밭담 들판', 'fields', [['rat', 40], ['boar', 22]], dict(x=112, y=188, w=18, h=18)),
+    zone('밭담 들판', 'fields', [['rat', 40], ['boar', 22]], [dict(x=112, y=188, w=18, h=18), dict(x=156, y=166, w=16, h=22)]),   # 진터 가까운 동남쪽 구석은 비움
     zone('서빈백사', 'seobin', [['dog', 22]]),
     zone('하우목동 포구', 'haumok', [['wolf', 14]]),
     zone('서북 현무암 언덕', 'hill', [['bandit', 26], ['bandit_ar', 14], ['bandit_boss', 1]]),

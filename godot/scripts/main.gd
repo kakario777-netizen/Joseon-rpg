@@ -5,6 +5,7 @@ extends Node3D
 const STEP_TIME := 0.42            # 한 칸 걷는 시간
 const ATK_CD := 1.0                # 내 공격 간격
 const MOB_CD := 1.6                # 몬스터 공격 간격
+const LEASH := 4                   # 몬스터가 자기 구역 밖으로 쫓아가는 칸 수
 const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave", "barley", "canola", "whitesand", "blacksand", "basalt", "cavefloor"]
 const CAM_WIDTH := 10.0   # 가로 화면: 세로로 보이는 땅 크기
 const ACTIVE_R := 16               # 몬스터 3D 모델을 띄우는 거리(칸)
@@ -173,6 +174,7 @@ func save() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST: save()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and ui: ui.go_back()   # 폰 뒤로 가기: 열린 창부터 닫는다
 
 # ---------------- 소리 ----------------
 func _audio() -> void:
@@ -951,10 +953,22 @@ func _rand_in_zone(z: Dictionary) -> Vector2i:
 	for i in 80:
 		var x := int(z.x + randf() * z.w); var y := int(z.y + randf() * z.h)
 		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)):
-			var av = z.get("avoid")
-			if av != null and x >= av.x and x < av.x + av.w and y >= av.y and y < av.y + av.h: continue
+			if _avoided(z, x, y): continue
 			return Vector2i(x, y)
 	return Vector2i(int(z.x + z.w / 2), int(z.y + z.h / 2))
+
+# 구역 안에서 몬스터를 두지 않는 네모 (하나 또는 여럿)
+func _avoided(z: Dictionary, x: int, y: int) -> bool:
+	var av = z.get("avoid")
+	if av == null: return false
+	for a in (av if av is Array else [av]):
+		if x >= a.x and x < a.x + a.w and y >= a.y and y < a.y + a.h: return true
+	return false
+
+# 자기 구역에서 몇 칸 벗어났는지 (안이면 0)
+func _zone_out(m: Mob) -> int:
+	var z: Dictionary = m.zone
+	return maxi(maxi(int(z.x) - m.gx, m.gx - int(z.x + z.w) + 1), maxi(maxi(int(z.y) - m.gy, m.gy - int(z.y + z.h) + 1), 0))
 
 func _spawn_mobs() -> void:
 	for z in map.zones:
@@ -1014,8 +1028,10 @@ func _mob_think(m: Mob) -> void:
 	if m.stepping or m.d.get("passive", false) or dying > 0: return
 	var d := cheb(m.gx, m.gy, gx, gy)
 	var spd: float = 0.8 / max(0.3, float(m.d.speed))
-	if m.d.get("aggr", false) and d <= 4 and not in_village(gx, gy): m.aggro = true
+	var out := _zone_out(m)
+	if m.d.get("aggr", false) and d <= 4 and out == 0 and not in_village(gx, gy): m.aggro = true
 	if m.aggro and (d > 12 or in_village(gx, gy)): m.aggro = false
+	if m.aggro and out >= LEASH and d > int(m.d.get("range", 1)): m.aggro = false   # 자기 구역을 벗어나면 쫓기를 그만두고 돌아간다
 	if m.aggro:
 		var reach := int(m.d.get("range", 1))
 		if d <= reach:
@@ -1027,6 +1043,15 @@ func _mob_think(m: Mob) -> void:
 			var s := cheb(m.gx + dv.x, m.gy + dv.y, gx, gy) + Vector2(m.gx + dv.x - gx, m.gy + dv.y - gy).length() * 0.01
 			if s < bs: bs = s; best = dv
 		if bs < d + 0.5: _mob_step(m, best, spd)
+	elif out > 0:   # 제 구역으로 돌아가는 길
+		var z: Dictionary = m.zone
+		var home := Vector2(clampf(m.gx, z.x + 2, z.x + z.w - 3), clampf(m.gy, z.y + 2, z.y + z.h - 3))
+		var bd := 1e9; var go := Vector2i()
+		for dv in DIRS:
+			if not can_step(m.gx, m.gy, dv.x, dv.y, m): continue
+			var s := home.distance_to(Vector2(m.gx + dv.x, m.gy + dv.y)) + randf() * 0.8
+			if s < bd: bd = s; go = dv
+		if bd < 1e9: _mob_step(m, go, spd)
 	else:
 		m.wander -= 1.0
 		if m.wander <= 0:
@@ -1034,7 +1059,7 @@ func _mob_think(m: Mob) -> void:
 			var dv: Vector2i = DIRS[randi() % 8]
 			var z: Dictionary = m.zone
 			var nx := m.gx + dv.x; var ny := m.gy + dv.y
-			if nx >= z.x and ny >= z.y and nx < z.x + z.w and ny < z.y + z.h and not in_village(nx, ny) and can_step(m.gx, m.gy, dv.x, dv.y, m):
+			if nx >= z.x and ny >= z.y and nx < z.x + z.w and ny < z.y + z.h and not in_village(nx, ny) and not _avoided(z, nx, ny) and can_step(m.gx, m.gy, dv.x, dv.y, m):
 				_mob_step(m, dv, spd * 1.6)
 
 func _mob_step(m: Mob, dv: Vector2i, dur: float) -> void:
@@ -1324,6 +1349,22 @@ func _take(d: Dictionary) -> void:
 		ui.msg("%s%s을(를) 얻었습니다." % [it.name, (" (%d)" % d.n) if d.n > 1 else ""], Color(1, 0.95, 0.6)); sfx("pickup")
 	d.node.queue_free(); drops.erase(d)
 	ui.update_hud(); ui.refresh()
+
+# 소지품에서 발밑에 내려놓기 (다시 주울 수 있음)
+func drop_inv(id: String, n: int) -> void:
+	n = mini(n, int(P.inv.get(id, 0)))
+	if n <= 0: return
+	P.inv[id] = int(P.inv[id]) - n
+	if int(P.inv[id]) <= 0: P.inv.erase(id)
+	_add_drop(id, n, Vector2i(gx, gy)); sfx("pickup")
+	ui.msg("%s%s을(를) 내려놓았습니다." % [G.items[id].name, (" (%d)" % n) if n > 1 else ""])
+	save()
+
+func drop_bag(i: int) -> void:
+	var e: Dictionary = P.bag[i]; P.bag.remove_at(i)
+	_add_drop(e.id, 1, Vector2i(gx, gy), "", e); sfx("pickup")
+	ui.msg("%s을(를) 내려놓았습니다." % item_label(e))
+	save()
 
 # ---------------- 효과 ----------------
 func _spark(pos: Vector3, col: Color, n := 8) -> void:
