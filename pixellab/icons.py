@@ -1,7 +1,7 @@
 # 목록 원본: 여기에 한 줄 추가하고 python3 pixellab/icons.py 를 돌리면 icons.json이 만들어진다
 import json
 STYLE = ("Single inventory item icon for a dark 1990s Korean MMORPG in the look of classic Lineage: detailed pixel art with pre-rendered 3D-like shading, "
- "muted earthy realistic colors, thin dark outline, light from the upper left, one object only, centered, large, filling about 85% of the frame, "
+ "muted, slightly desaturated earthy realistic colors, thin dark outline, light from the upper left, one object only, centered, drawn as large as possible so it spans the full frame height or width with only a 3 pixel margin, "
  "clear silhouette readable at small size. Transparent background, no ground shadow, no glow around it, no frame, no text, no letters, not cute, not cartoon. The item: ")
 I = dict(
  # 무기: 손잡이 왼쪽 아래, 끝은 오른쪽 위
