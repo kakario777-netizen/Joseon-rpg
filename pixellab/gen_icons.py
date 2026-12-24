@@ -36,7 +36,7 @@ def one(k):
         save((j or {}).get("last_response", j), t, "job")
         fs = [f for f in sorted(os.listdir(t)) if "original" not in f]
         if not fs: print("그림 없음", k, (j or {}).get("status")); return
-        im = Image.open(f"{t}/{fs[0]}").convert("RGBA"); im.save(f"{OUT}/{k}.png"); print(k, im.size, im.getbbox(), "예상", r.get("estimated_generations"))
+        im = Image.open(f"{t}/{fs[0]}").convert("RGBA"); im.save(f"{OUT}/{k}.png"); im.resize((S * 3, S * 3), Image.NEAREST).save(f"godot/assets/icons/{k}.png"); print(k, im.size, im.getbbox(), "예상", r.get("estimated_generations"))
 if ref and len(ids) > 1: one(ids[0]); ids = ids[1:]   # 첫 장으로 요청 형식을 확정
 with ThreadPoolExecutor(5) as ex: list(ex.map(one, ids))
 b1 = bal(); print("남은 횟수(후):", b1, "사용:", round((b0 or 0) - (b1 or 0), 1))
