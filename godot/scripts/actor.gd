@@ -14,6 +14,9 @@ var dir_i := 0
 var ch := 0.0
 var anims := {}            # 동작 프레임 그림이 있으면: 이름 → [시작 줄, 장수]
 var row := 0
+var atk_t: Array = []      # 공격 장마다 보여 줄 시간(초)
+var atk_speed := 1.0       # 가속탕이면 빨라진다
+var push := Vector3.ZERO   # 때리거나 맞을 때 몸이 밀리는 거리 (저절로 돌아옴)
 var shadow: MeshInstance3D
 var cast: Sprite3D
 const CAST_B := Basis(Vector3(0.7071, 0, -0.7071), Vector3(-0.24, 0, 0.07), Vector3(0, 1, 0))   # 리니지처럼 짧게, 발밑에서 왼쪽으로 살짝
@@ -33,7 +36,7 @@ func setup(name: String, meta: Dictionary) -> void:
 	ch = float(meta.h)
 	cxs = meta.cx
 	foot = float(meta.get("foot", meta.h))
-	anims = meta.get("anims", {})
+	anims = meta.get("anims", {}); atk_t = meta.get("atk_t", [])
 	if meta.has("target"):   # 실제 키(칸)에 맞춤
 		spr.pixel_size = float(meta.target) / float(meta.solid_h)
 	elif meta.has("unit_px"):
@@ -113,14 +116,22 @@ func _frames() -> void:
 	var r: Array = anims[a]
 	var n := int(r[1])
 	var f := int(t * FPS.get(anim, 8.0))
+	var done: float = n / FPS.attack + 0.1
+	if a == "attack" and atk_t.size() == n:   # 장마다 다른 박자: 들고 → 멈칫 → 한순간에 내려침 → 버팀
+		var u := t * atk_speed; f = 0; done = 0.0
+		for i in n:
+			if u >= done: f = i
+			done += float(atk_t[i])
+		done /= atk_speed
 	if a == "attack" or a == "death": f = min(f, n - 1)
 	else: f = f % n
-	if a == "attack" and t > n / FPS.attack + 0.1: anim = "idle"; t = 0.0
+	if a == "attack" and t > done: anim = "idle"; t = 0.0
 	if anim == "hit" and t > 0.3: anim = "idle"
 	var nr := int(r[0]) + f
 	if nr != row: row = nr; _region()
 	spr.modulate = Color(1, 0.45, 0.45) if anim == "hit" and t < 0.18 else Color.WHITE
-	spr.position = Vector3.ZERO
+	push = push.lerp(Vector3.ZERO, clampf(get_process_delta_time() * 14.0, 0.0, 1.0))
+	spr.position = global_transform.basis.inverse() * push
 
 static var _sm: ShaderMaterial = null
 static func _shadow_mat() -> ShaderMaterial:

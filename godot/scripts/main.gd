@@ -51,6 +51,8 @@ var target = null
 var talk_to = null
 var cd := 0.0
 var atk_anim := 0.0
+const HIT_AT := 0.29              # 공격 시작부터 칼이 닿기까지
+var hit_t := -1.0; var hit_m = null; var swung := false
 var hurt := 0.0
 var dying := 0.0
 var regen := 0.0
@@ -1231,12 +1233,20 @@ func need_exp() -> int:
 	return int(t[P.lv]) if P.lv < t.size() else 999999999
 
 func _player_attack(m: Mob) -> void:
-	cd = ATK_CD * (0.78 if P.haste > 0 else 1.0); atk_anim = 0.6; face = atan2(m.gy - gy, m.gx - gx)
+	# 칼을 들고 → 멈칫 → 내려치는 순간(HIT_AT)에 소리·데미지·피격이 한꺼번에 터진다
+	var sp := 1.0 / 0.78 if P.haste > 0 else 1.0
+	cd = ATK_CD / sp; atk_anim = 0.78 / sp; face = atan2(m.gy - gy, m.gx - gx)
+	if "atk_speed" in hero: hero.atk_speed = sp
 	_play("attack", true)
-	sfx("swing", -5.0)
+	hit_m = m; hit_t = HIT_AT / sp; swung = false
+
+func _player_strike(m: Mob) -> void:
+	if not m.alive or not mobs.has(m) or cheb(m.gx, m.gy, gx, gy) > 2: return
+	var dv := Vector3(m.gx - gx, 0, m.gy - gy).normalized()
+	if "push" in hero: hero.push = dv * 0.2
 	var chance: float = clamp(0.4 + P.lv * 0.02 + (P.dex - 10) * 0.02 + m.d.ac * 0.035 - m.d.lv * 0.025 + int(P.wpn.en) * 0.02, 0.15, 0.95)
 	if randf() > chance:
-		float_text(m.node.position if m.node else hero.position, "MISS", Color(0.8, 0.8, 0.8)); sfx("miss", -4.0); return
+		float_text((m.node.position if m.node else hero.position) + Vector3(0, 0.45, 0), "MISS", Color(0.8, 0.8, 0.8)); sfx("miss", -4.0); return
 	var w: Dictionary = G.items[P.wpn.id]
 	var dmg := randi_range(int(w.dmg[0]), int(w.dmg[1])) + int(P.wpn.en) + ebless(P.wpn) + int((pstr() - 12) / 2)
 	var undead: bool = m.d.get("undead", false)
@@ -1248,11 +1258,12 @@ func _player_attack(m: Mob) -> void:
 	m.hp -= dmg
 	if not m.d.get("passive", false): m.aggro = true
 	if m.node:
-		float_text(m.node.position, ("%d!" % dmg) if crit else str(dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, crit)
+		float_text(m.node.position + Vector3(0, 0.45, 0), ("%d!" % dmg) if crit else str(dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, crit)
 		_spark(m.node.position + Vector3(0, 0.6, 0), Color(0.95, 0.93, 0.8) if undead else Color(0.7, 0.05, 0.04), 14 if crit else 8)
-		fx("fire_burst" if crit else "hit", m.node.position + Vector3(0, 0.7, 0), 1.5 if crit else 1.0, 0.35 if crit else 0.25, 1.25)
+		fx("fire_burst" if crit else "hit", m.node.position + Vector3(0, 0.7, 0), 1.3 if crit else 0.7, 0.35 if crit else 0.2, 1.25)
 		sfx("crit" if crit else "hit")
-		if crit: shake = 0.3
+		shake = maxf(shake, 0.3 if crit else 0.1)
+		if "push" in m.node: m.node.push = dv * (0.42 if crit else 0.26)
 		if m.atk <= 0: m.atk = 0.3; _mob_play(m, "hit")
 	if m.hp <= 0: _kill(m)
 
@@ -1736,10 +1747,16 @@ func _process(dt: float) -> void:
 		(tap_mark.material_override as StandardMaterial3D).albedo_color.a = clamp(tap_t / 0.6, 0, 1)
 		if tap_t <= 0: tap_mark.visible = false
 	if dying > 0:
-		dying -= dt
+		hit_t = -1.0; dying -= dt
 		_play("death")
 		if dying <= 0: _player_die()
 		return
+	if hit_t >= 0.0:
+		hit_t -= dt
+		if not swung and hit_t <= 0.07: swung = true; sfx("swing", -3.0, 0.05)
+		if hit_t < 0.0:
+			var hm = hit_m; hit_m = null; hit_t = -1.0
+			if hm: _player_strike(hm)
 	# 주인공 이동
 	if stepping:
 		step_t += dt
