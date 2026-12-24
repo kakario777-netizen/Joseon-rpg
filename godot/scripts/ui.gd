@@ -675,12 +675,19 @@ func style_scroll(sc: ScrollContainer) -> void:
 
 # 창 탭 두 개 (사기/팔기, 맡기기/찾기) — 선택 탭은 밝은 그림
 func tabs(v: VBoxContainer, names: Array, sel: int, cb: Callable) -> void:
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 4); v.add_child(h)
+	var w := Control.new(); w.custom_minimum_size = Vector2(0, 32); v.add_child(w)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 4); w.add_child(h)
+	# 탭 밑 금줄: 고른 탭 아래만 끊겨 목록과 이어져 보인다
+	var x0 := sel * 114.0
+	for e in [[0.0, x0 + 1.0], [x0 + 109.0, 442.0]]:
+		if e[1] - e[0] < 2.0: continue
+		var ln := ColorRect.new(); ln.color = Color(0.56, 0.45, 0.25); ln.position = Vector2(e[0], 30); ln.size = Vector2(e[1] - e[0], 2); ln.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.add_child(ln)
 	for i in names.size():
 		var b := TextureButton.new(); b.texture_normal = T("ui_tab_sel" if i == sel else "ui_tab_normal")
+		if i != sel: b.modulate = Color(0.82, 0.82, 0.82)
 		b.ignore_texture_size = true; b.stretch_mode = TextureButton.STRETCH_SCALE; b.custom_minimum_size = Vector2(110, 30)
 		var l := lab(names[i], 17, GOLD if i == sel else Color(0.7, 0.68, 0.62)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.set_anchors_preset(Control.PRESET_FULL_RECT); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.set_anchors_preset(Control.PRESET_FULL_RECT); l.offset_top = 6; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 		var j: int = i
 		b.pressed.connect(func(): main.sfx("click"); cb.call(j))
