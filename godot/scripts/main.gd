@@ -1011,7 +1011,7 @@ func can_step(fx: int, fy: int, dx: int, dy: int, self_mob = null) -> bool:
 func _rand_in_zone(z: Dictionary) -> Vector2i:
 	for i in 80:
 		var x := int(z.x + randf() * z.w); var y := int(z.y + randf() * z.h)
-		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)):
+		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)) and not (x == gx and y == gy):
 			if _avoided(z, x, y): continue
 			return Vector2i(x, y)
 	return Vector2i(int(z.x + z.w / 2), int(z.y + z.h / 2))
@@ -1180,7 +1180,7 @@ func weight() -> float:
 	return w
 
 func max_weight() -> float:
-	return 150.0 + (pstr() + int(P.con)) * 5.0
+	return 150.0 + (pstr() + int(P.con)) * 5.0 + (int(P.lv) - 1) * 8.0   # 레벨마다 조금씩 더 들 수 있다
 
 func wpct() -> float:
 	return weight() / max_weight()
@@ -1895,6 +1895,14 @@ func _think() -> void:
 		return
 	_step_toward(dest, false)
 
+func _path_around(g: Vector2i) -> Array:
+	var shut: Array = []
+	for c in occ:
+		if c != g and cheb(c.x, c.y, gx, gy) <= 12 and not astar.is_point_solid(c): astar.set_point_solid(c, true); shut.append(c)
+	var p: Array = astar.get_id_path(Vector2i(gx, gy), g) if not astar.is_point_solid(g) else []
+	for c in shut: astar.set_point_solid(c, false)
+	return p
+
 func _step_toward(goal: Vector2i, near: bool) -> void:
 	var g := goal
 	if near:   # 대상 옆 칸으로
@@ -1916,11 +1924,11 @@ func _step_toward(goal: Vector2i, near: bool) -> void:
 	var nx := Vector2i(path[1])
 	var dv := nx - Vector2i(gx, gy)
 	if not can_step(gx, gy, dv.x, dv.y):
-		path = []   # 몬스터가 막으면 다시 찾기
-		for alt in DIRS:
-			if absi(alt.x - dv.x) + absi(alt.y - dv.y) <= 1 and can_step(gx, gy, alt.x, alt.y):
-				dv = alt; break
-		if not can_step(gx, gy, dv.x, dv.y): return
+		path = _path_around(g)   # 몬스터가 막으면 그 칸들을 피해 돌아가는 길을 찾는다 (옆으로 비켰다 되돌아오기를 되풀이하지 않게)
+		if path.size() < 2: path = []; return
+		dv = Vector2i(path[1]) - Vector2i(gx, gy)
+		if not can_step(gx, gy, dv.x, dv.y): path = []; return
+		path.remove_at(0)
 	else:
 		path.remove_at(0)
 	step_from = Vector2i(gx, gy)
