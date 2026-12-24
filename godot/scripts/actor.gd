@@ -8,6 +8,7 @@ var anim := "idle"
 var t := 0.0
 var cxs: Array = []
 var foot := 0.0
+var tall := 1.75            # 화면에 보이는 키(칸) — 이름을 머리 위에 띄울 때
 var cw := 0.0
 var dir_i := 0
 var ch := 0.0
@@ -40,6 +41,7 @@ func setup(name: String, meta: Dictionary) -> void:
 	else:
 		spr.pixel_size = PX * SCALE.get(name, 1.0)
 	add_child(spr)
+	tall = float(meta.target) if meta.has("target") else foot * spr.pixel_size
 	var tgt := float(meta.get("target", 2.0))   # 발밑 그림자 (땅에 서 있는 느낌)
 	var sh := MeshInstance3D.new(); var pm := PlaneMesh.new()
 	pm.size = Vector2(clamp(tgt * 0.38, 0.4, 2.0), clamp(tgt * 0.2, 0.22, 1.1)); pm.material = _shadow_mat()

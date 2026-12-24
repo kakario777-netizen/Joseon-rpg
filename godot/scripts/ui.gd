@@ -218,7 +218,64 @@ func _build_hud() -> void:
 	atk.button_up.connect(func(): atk.modulate = Color.WHITE)
 	atk.pressed.connect(func(): main.attack_button())
 	hud.add_child(atk)
+	# 줍기: 가까운 바닥 물건이 있을 때만 공격 단추 왼쪽에
+	pick_btn = round_btn("", "줍기", func(): main.pick_near()); pick_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); pick_btn.position = Vector2(-250, -338); pick_btn.visible = false
+	hud.add_child(pick_btn)
+	pick_ic = pic("", Vector2(12, 12), Vector2(40, 40), pick_btn.get_child(0), true)
+	# 공격 중인 상대 체력 막대
+	mob_bar = Panel.new(); mob_bar.size = Vector2(68, 9); mob_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mbg := StyleBoxFlat.new(); mbg.bg_color = Color(0.05, 0.04, 0.03, 0.9); mbg.border_color = Color(0.55, 0.43, 0.22); mbg.set_border_width_all(1)
+	mob_bar.add_theme_stylebox_override("panel", mbg); hud.add_child(mob_bar); hud.move_child(mob_bar, 0)
+	mob_fill = pic("bar_fill", Vector2(2, 2), Vector2(64, 5), mob_bar); mob_fill.modulate = Color(0.85, 0.14, 0.1)
+	# 할 일 방향 화살표 (화면 가장자리)
+	guide_ar = Control.new(); guide_ar.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(guide_ar); hud.move_child(guide_ar, 0)
+	guide_tip = Node2D.new(); guide_ar.add_child(guide_tip)
+	for e in [[Color(0.07, 0.05, 0.03), 1.0], [Color(0.55, 0.4, 0.17), 0.8], [Color(0.95, 0.78, 0.42), 0.55]]:
+		var pg := Polygon2D.new(); pg.color = e[0]; pg.antialiased = true
+		var pts := PackedVector2Array()
+		for pt in [Vector2(20, 0), Vector2(-12, 15), Vector2(-5, 0), Vector2(-12, -15)]: pts.append(pt * e[1])
+		pg.polygon = pts; guide_tip.add_child(pg)
+	guide_lb = lab("", 15, Color(1, 0.9, 0.62), true); guide_lb.size = Vector2(200, 22); guide_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; guide_ar.add_child(guide_lb)
 	hud.visible = false
+
+var pick_btn: Control
+var pick_ic: TextureRect
+var mob_bar: Panel
+var mob_fill: TextureRect
+var guide_ar: Control
+var guide_tip: Node2D
+var guide_lb: Label
+var _panel_npc = null
+# 땅 위 위치를 따라다니는 화면 요소 (매 프레임)
+func follow_world() -> void:
+	var t = main.target
+	mob_bar.visible = t != null and t.node != null and t.alive
+	if mob_bar.visible:
+		var hp3: Vector3 = t.node.position + Vector3(0, (t.label.position.y if t.label else 2.0) - 0.24, 0)
+		mob_bar.position = (main.cam.unproject_position(hp3) - Vector2(34, 4)).round()
+		mob_fill.size.x = 64.0 * clampf(float(t.hp) / float(t.d.hp), 0.0, 1.0)
+	var d = main.near_drop() if panel == null else null
+	pick_btn.visible = d != null
+	if d != null: pick_ic.texture = icon_tex(d.id)
+	var q = main.quest_spot()
+	guide_ar.visible = q != null and not q["in"] and panel == null and t == null   # 싸우는 중엔 숨김
+	if guide_ar.visible:
+		var vs := get_viewport().get_visible_rect().size
+		var c: Vector2 = main.cam.unproject_position(main.hero.position + Vector3(0, 0.8, 0))
+		var w: Vector2 = main.cam.unproject_position(Vector3(q.p.x, 0.8, q.p.y))
+		var lo := Vector2(110, 76); var hi := Vector2(vs.x - 200, vs.y - 262)
+		if w.x > lo.x and w.y > lo.y and w.x < hi.x and w.y < hi.y: guide_ar.visible = false
+		else:
+			var dv := (w - c).normalized(); var k := 1e9
+			if absf(dv.x) > 0.001: k = minf(k, ((hi.x if dv.x > 0 else lo.x) - c.x) / dv.x)
+			if absf(dv.y) > 0.001: k = minf(k, ((hi.y if dv.y > 0 else lo.y) - c.y) / dv.y)
+			guide_ar.position = c + dv * k; guide_tip.rotation = dv.angle()
+			var steps: int = main.cheb(int(q.p.x), int(q.p.y), main.gx, main.gy)
+			guide_lb.text = "%s  %d칸" % [q.name, steps]
+			guide_lb.position = Vector2(-100, 18 if dv.y < 0.3 else -42)
+	# 상인에게서 멀어지면 창을 닫는다
+	if panel != null and _panel_npc != null and panel_kind in ["shop", "store", "talk"] and _panel_npc.has("gx"):
+		if main.cheb(_panel_npc.gx, _panel_npc.gy, main.gx, main.gy) > 4: close_count(); close_panel()
 
 # 큰 지도 창 (양피지)
 var map_win: Control
@@ -228,13 +285,54 @@ func open_map() -> void:
 	var m := _modal(0.4); map_win = m
 	var w := Control.new(); w.set_anchors_preset(Control.PRESET_CENTER); w.position = Vector2(-560, -300); w.size = Vector2(1120, 600); m.add_child(w)
 	pic("ui_map_parchment", Vector2.ZERO, Vector2(1120, 600), w)
-	var sz := 520.0
+	m.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and map_win == m: open_map())   # 창 밖을 누르면 닫힘
+	w.mouse_filter = Control.MOUSE_FILTER_STOP
+	var sz := 540.0; var k: float = sz / main.W; var o := Vector2(540, 30)
 	var t := TextureRect.new(); t.texture = map_tex.texture; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_SCALE
-	t.position = Vector2(560 - sz / 2, 40); t.size = Vector2(sz, sz); t.modulate = Color(0.9, 0.82, 0.68); w.add_child(t)
-	var d := ColorRect.new(); d.color = Color(0.85, 0.1, 0.08); d.size = Vector2(10, 10)
-	d.position = t.position + Vector2(sz * main.gx / main.W - 5, sz * main.gy / main.H - 5); w.add_child(d)
+	t.position = o; t.size = Vector2(sz, sz); t.modulate = Color(0.9, 0.82, 0.68); t.material = _map_fade(); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.add_child(t)
+	var ink := Color(0.2, 0.12, 0.05)
+	var names := []
+	for e in main.map.get("labels", []) if main.map.get("labels") != null else []: names.append([e[0], float(e[1]), float(e[2])])
+	for e in main.map.portals: names.append([e.name, float(e.x), float(e.y)])
+	var q = main.quest_spot()
+	if q != null:   # 할 일 자리: 붉은 과녁
+		var tx: Vector2 = o + (Vector2(main.gx, main.gy) if q["in"] else q.p) * k
+		for e in [[15.0, Color(0.72, 0.1, 0.06)], [10.0, Color(0.93, 0.86, 0.68)], [6.0, Color(0.72, 0.1, 0.06)]]:
+			if not q["in"]: _disc(w, tx, e[0], e[1])
+	var me: Vector2 = o + Vector2(main.gx + 0.5, main.gy + 0.5) * k
+	_disc(w, me, 9.0, Color(1, 0.96, 0.85)); _disc(w, me, 6.5, Color(0.1, 0.25, 0.6))
+	for e in names: _ink(w, e[0], 17, ink, o + Vector2(e[1], e[2]) * k - Vector2(80, 12), 160, true)
+	# 왼쪽: 섬 이름 · 지금 있는 곳 · 할 일
+	_ink(w, str(main.map.name), 34, ink, Vector2(84, 60), 420, false)
+	_ink(w, "지금 있는 곳", 17, Color(0.42, 0.28, 0.14), Vector2(84, 130), 300, false)
+	_disc(w, Vector2(94, 172), 9.0, Color(1, 0.96, 0.85)); _disc(w, Vector2(94, 172), 6.5, Color(0.1, 0.25, 0.6))
+	_ink(w, _zone.replace(" (안전지대)", ""), 24, ink, Vector2(114, 154), 400, false)
+	if q != null:
+		_ink(w, "갈 곳", 17, Color(0.42, 0.28, 0.14), Vector2(84, 216), 300, false)
+		_disc(w, Vector2(94, 258), 9.0, Color(0.72, 0.1, 0.06)); _disc(w, Vector2(94, 258), 4.0, Color(0.93, 0.86, 0.68))
+		_ink(w, q.name, 24, ink, Vector2(114, 240), 400, false)
+	if quest_lb.text != "":
+		_ink(w, "할 일", 17, Color(0.42, 0.28, 0.14), Vector2(84, 302), 300, false)
+		var ql := _ink(w, quest_lb.text.replace("[", "").replace("]", ""), 20, ink, Vector2(84, 328), 430, false)
+		ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var c := _close_btn(func(): open_map()); c.position = Vector2(1120 - 110, 6); w.add_child(c)
-	var nm := lab(_zone, 18, Color(0.25, 0.17, 0.08), true); nm.position = Vector2(40, 26); w.add_child(nm)
+
+func _ink(p: Control, t: String, size: int, col: Color, pos: Vector2, w: float, mid: bool) -> Label:
+	var l := lab(t, size, col, true); l.position = pos; l.size = Vector2(w, size + 8)
+	l.add_theme_color_override("font_outline_color", Color(0.95, 0.88, 0.7, 0.85)); l.add_theme_constant_override("outline_size", 5 if mid else 0)
+	if mid: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l); return l
+
+func _disc(p: Control, c: Vector2, r: float, col: Color) -> void:
+	var g := Polygon2D.new(); g.color = col; g.antialiased = true; g.position = c
+	var pts := PackedVector2Array()
+	for i in 24: pts.append(Vector2.from_angle(TAU * i / 24.0) * r)
+	g.polygon = pts; p.add_child(g)
+
+func _map_fade() -> ShaderMaterial:   # 지도 네모 가장자리를 한지에 번지게
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nvoid fragment(){ vec2 e = min(UV, 1.0 - UV); COLOR = texture(TEXTURE, UV) * COLOR; COLOR.a *= smoothstep(0.0, 0.07, e.x) * smoothstep(0.0, 0.07, e.y); }"
+	var m := ShaderMaterial.new(); m.shader = sh; return m
 
 func _close_btn(cb: Callable) -> TextureButton:
 	var c := TextureButton.new(); c.texture_normal = T("ui_close"); c.ignore_texture_size = true
@@ -250,7 +348,7 @@ func round_btn(icon: String, label: String, cb: Callable) -> Control:
 	b.button_up.connect(func(): b.modulate = Color.WHITE)
 	b.pressed.connect(cb)
 	v.add_child(b)
-	pic(icon, Vector2(12, 12), Vector2(40, 40), b, true)
+	if icon != "": pic(icon, Vector2(12, 12), Vector2(40, 40), b, true)
 	var l := lab(label, 14, GOLD, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
 	return v
 
@@ -503,11 +601,11 @@ func refresh() -> void:
 func open_panel(title: String, _wide := 420) -> VBoxContainer:
 	if map_win: map_win.queue_free(); map_win = null
 	if panel: panel.queue_free(); panel = null
-	var w := float(_wide if _wide > 420 else 480)
+	var w := 512.0   # 모든 창 같은 너비, 오른쪽 둥근 단추·공격 단추를 가리지 않는 자리
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", win_style())
 	pc.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pc.position = Vector2(-(w + 100), 8); pc.custom_minimum_size = Vector2(w, 500); pc.size = Vector2(w, 500)
+	pc.position = Vector2(-(w + 176), 6); pc.custom_minimum_size = Vector2(w, 500); pc.size = Vector2(w, 500)
 	root.add_child(pc)
 	panel = pc
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); pc.add_child(v)
@@ -558,6 +656,19 @@ func row(parent: Control, text: String, sub: String, buttons: Array, col := Colo
 		var b := lab(sub, 15, Color(0.75, 0.7, 0.62)); b.clip_text = true; tv.add_child(b)
 	for b in buttons: h.add_child(b)
 
+# 지금 착용한 것과 비교: ["공격 +2", 색] (비교할 수 없으면 빈 배열)
+func compare(id: String, eq = null) -> Array:
+	var it: Dictionary = G.items[id]
+	if not (it.type in ["weapon", "armor"]) or (eq != null and not eq.get("idd", true)): return []
+	var val := func(x) -> float:
+		if x == null: return 0.0
+		var d: Dictionary = G.items[x.id]
+		return ((d.dmg[0] + d.dmg[1]) / 2.0 if it.type == "weapon" else float(d.ac)) + int(x.en) + main.ebless(x)
+	var df: float = val.call(eq if eq != null else {"id": id, "en": 0, "bc": 0}) - val.call(P.get(main.slot_for(id)))
+	var nm := "공격" if it.type == "weapon" else "방어"
+	if absf(df) < 0.01: return [nm + " 같음", Color(0.7, 0.68, 0.62)]
+	return ["%s %s%s" % [nm, "+" if df > 0 else "-", str(snappedf(absf(df), 0.5)).trim_suffix(".0")], Color(0.5, 0.95, 0.5) if df > 0 else Color(1, 0.5, 0.42)]
+
 func item_name(eq) -> String:
 	return main.item_label(eq)
 
@@ -588,14 +699,15 @@ func item_sub(id: String, eq = null) -> String:
 # ---------------- 소지품 ----------------
 const SN := {"wpn": "무기", "shield": "방패", "helm": "투구", "arm": "갑옷", "cloak": "망토", "glove": "장갑", "boots": "신발", "ring": "가락지", "ring1": "가락지", "ring2": "가락지", "amulet": "노리개"}
 const CELL := 64
+const BAG_C := 62
 var sel := {}            # 고른 칸: {"k": "gold"/"inv"/"bag"/"eq", "v": id·번호·자리}
 var _icons := {}
 
 # 원작 상점식 한 줄: 왼쪽 칸에 그림, 이름·설명, 오른쪽에 엽전 값. 줄을 누르면 바로 거래
-func shop_row(parent: Control, id: String, text: String, sub: String, price: String, cb: Callable, col := Color(0.95, 0.92, 0.85), off := false) -> void:
+func shop_row(parent: Control, id: String, text: String, sub: String, price: String, cb: Callable, col := Color(0.95, 0.92, 0.85), off := false, cmp := []) -> void:
 	var b := Button.new(); b.custom_minimum_size = Vector2(420, 66); b.flat = true
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	b.pressed.connect(cb); b.disabled = off; parent.add_child(b)
+	b.pressed.connect(cb); parent.add_child(b)   # 못 사는 물건도 누르면 이유를 알려 준다
 	var bg := pic("ui_row", Vector2.ZERO, Vector2(420, 66), b)
 	b.button_down.connect(func(): bg.texture = T("ui_row_sel"))
 	b.button_up.connect(func(): bg.texture = T("ui_row"))
@@ -605,8 +717,11 @@ func shop_row(parent: Control, id: String, text: String, sub: String, price: Str
 	if sub != "":
 		var s2 := lab(sub, 13, Color(0.7, 0.66, 0.58)); s2.position = Vector2(72, 34); s2.size = Vector2(250, 20); s2.clip_text = true; b.add_child(s2)
 	if price != "":
-		pic("ui_coin", Vector2(332, 22), Vector2(20, 20), b, true)
-		var pl := lab(price, 17, Color(1, 0.86, 0.5)); pl.position = Vector2(356, 20); pl.size = Vector2(58, 24); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(pl)
+		var py := 20 if cmp.is_empty() else 9
+		pic("ui_coin", Vector2(332, py + 2), Vector2(20, 20), b, true)
+		if not cmp.is_empty():
+			var cl := lab(cmp[0], 14, cmp[1]); cl.position = Vector2(314, 34); cl.size = Vector2(100, 20); cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(cl)
+		var pl := lab(price, 17, Color(1, 0.86, 0.5) if not off else Color(1, 0.5, 0.42)); pl.position = Vector2(356, py); pl.size = Vector2(58, 24); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(pl)
 
 func icon_tex(id: String):
 	if not _icons.has(id):
@@ -662,30 +777,33 @@ func _eq_cell(e, picked: bool, cb: Callable, hint := "", sz := CELL) -> Control:
 const DOLL := [["helm", 478, 127], ["cloak", 138, 371], ["amulet", 478, 371], ["glove", 822, 371], ["wpn", 138, 589], ["arm", 478, 589], ["shield", 822, 589], ["ring1", 138, 849], ["ring2", 822, 849], ["boots", 478, 1238]]
 func open_bag() -> void:
 	# 리니지 원작식: 인형 없이 칸만 (4줄), 착용 중인 물건은 칸 안에 보라색 E
-	var v := open_panel("소지품", 420)
+	var keep := _scroll_pos() if panel_kind == "bag" else 0
+	var v := open_panel("소지품")
+	v.add_theme_constant_override("separation", 4)
 	panel_kind = "bag"
-	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(0, 290); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(0, BAG_C * 4 + 6); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
-	var grid := GridContainer.new(); grid.columns = 5
+	var grid := GridContainer.new(); grid.columns = 6; grid.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	style_scroll(sc)
 	grid.add_theme_constant_override("h_separation", 2); grid.add_theme_constant_override("v_separation", 2); sc.add_child(grid)
-	grid.add_child(_slot("yeopjeon", int(P.gold), 0, sel.get("k") == "gold", func(): _pick("gold", ""), 70))
+	grid.add_child(_slot("yeopjeon", int(P.gold), 0, sel.get("k") == "gold", func(): _pick("gold", ""), BAG_C))
 	for e in DOLL:
 		var slot: String = e[0]
 		if P.get(slot) == null: continue
-		var c := _eq_cell(P.get(slot), sel.get("k") == "eq" and sel.get("v") == slot, func(): _pick("eq", slot), "", 70)
-		var em := lab("E", 15, Color(0.75, 0.45, 1.0), true); em.position = Vector2(5, 46); em.add_theme_constant_override("outline_size", 4); c.add_child(em)
+		var c := _eq_cell(P.get(slot), sel.get("k") == "eq" and sel.get("v") == slot, func(): _pick("eq", slot), "", BAG_C)
+		var em := lab("E", 15, Color(0.75, 0.45, 1.0), true); em.position = Vector2(4, BAG_C - 23); em.add_theme_constant_override("outline_size", 4); c.add_child(em)
 		grid.add_child(c)
 	for id in P.inv:
-		grid.add_child(_slot(id, int(P.inv[id]), 0, sel.get("k") == "inv" and sel.get("v") == id, func(): _pick("inv", id), 70))
+		grid.add_child(_slot(id, int(P.inv[id]), 0, sel.get("k") == "inv" and sel.get("v") == id, func(): _pick("inv", id), BAG_C))
 	for i in P.bag.size():
-		grid.add_child(_eq_cell(P.bag[i], sel.get("k") == "bag" and sel.get("v") == i, func(): _pick("bag", i), "", 70))
-	for i in max(0, 20 - grid.get_child_count()):
-		grid.add_child(_slot("", 0, 0, false, func(): pass, 70))
+		grid.add_child(_eq_cell(P.bag[i], sel.get("k") == "bag" and sel.get("v") == i, func(): _pick("bag", i), "", BAG_C))
+	for i in max(0, 24 - grid.get_child_count()):
+		grid.add_child(_slot("", 0, 0, false, func(): pass, BAG_C))
 	var w: float = main.weight(); var mw: float = main.max_weight()
 	var wl := lab("무게 %d%%" % int(w / mw * 100), 14, Color(1, 0.45, 0.4) if w / mw >= 0.82 else (Color(1, 0.8, 0.4) if w / mw >= 0.5 else Color(0.7, 0.66, 0.58)))
-	wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; v.add_child(wl)
+	wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; wl.set_anchors_preset(Control.PRESET_TOP_RIGHT); wl.position = Vector2(-90, 2); wl.size = Vector2(90, 20)
 	# 설명 + 버튼
-	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 2); v.add_child(tv)
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 0); v.add_child(tv); var wh := Control.new(); wh.mouse_filter = Control.MOUSE_FILTER_IGNORE; tv.add_child(wh); wh.add_child(wl)
 	var bs := HBoxContainer.new(); bs.add_theme_constant_override("separation", 6); v.add_child(bs)
 	var grey := Color(0.75, 0.7, 0.62)
 	match sel.get("k", ""):
@@ -696,10 +814,9 @@ func open_bag() -> void:
 			if not P.inv.has(id): sel = {}; open_bag(); return
 			var it: Dictionary = G.items[id]
 			tv.add_child(lab("%s (%d)" % [it.name, P.inv[id]], 21))
-			var s := lab(item_sub(id), 15, grey); s.clip_text = true; tv.add_child(s)
+			var s := lab(item_sub(id) + ("  ·  단축칸을 누르면 등록" if it.type in ["potion", "haste", "teleport", "return", "uncurse", "food"] else ""), 15, grey); s.clip_text = true; tv.add_child(s)
 			if it.type in ["potion", "haste", "teleport", "return", "uncurse", "food"]:
 				bs.add_child(btn("사용", func(): _use(id), 19, 90, 48))
-				tv.add_child(lab("아래 단축칸을 누르면 그 칸에 올라갑니다.", 14, Color(0.55, 0.75, 0.6)))
 			elif it.type in ["enchant_w", "enchant_a"]: tv.add_child(lab("강화할 착용 물건(E)을 누르세요.", 15, Color(0.55, 0.85, 1)))
 			elif it.type == "identify": tv.add_child(lab("확인할 물건(?)을 누르세요.", 15, Color(0.55, 0.85, 1)))
 			bs.add_child(btn("버리기", func(): ask_count("%s 버리기" % it.name, int(P.inv.get(id, 0)), 0, func(n): main.drop_inv(id, n); update_hud(); open_bag()), 19, 90, 48))
@@ -709,6 +826,8 @@ func open_bag() -> void:
 			var eq: Dictionary = P.bag[i]
 			tv.add_child(lab(item_name(eq), 21))
 			var s := lab(item_sub(eq.id, eq), 15, grey); s.clip_text = true; tv.add_child(s)
+			var cp := compare(eq.id, eq)
+			if cp.size() > 0: tv.add_child(lab("지금 착용한 것보다 " + cp[0], 14, cp[1]))
 			bs.add_child(btn("착용", func(): equip(i), 19, 90, 48))
 			bs.add_child(btn("버리기", func(): sel = {}; main.drop_bag(i); update_hud(); open_bag(), 19, 90, 48))
 			if not eq.get("idd", true) and P.inv.has("identify"): bs.add_child(btn("확인", func(): main.identify(i); open_bag(), 19, 90, 48))
@@ -722,6 +841,7 @@ func open_bag() -> void:
 				if slot != "wpn": bs.add_child(btn("벗기", func(): unequip(slot), 19, 90, 48))
 		_:
 			tv.add_child(lab("물건을 누르면 설명이 나옵니다.", 16, Color(0.6, 0.58, 0.52)))
+	_scroll_to(panel, keep)
 
 func _pick(k: String, v) -> void:
 	# 부적을 고른 채 대상을 누르면 그 대상에 쓴다 (리니지식)
@@ -781,22 +901,22 @@ func open_char() -> void:
 	var v := open_panel("정보")
 	panel_kind = "char"
 	var law := int(P.law)
-	var rows := [["이름", "%s (무관)" % P.name], ["레벨", str(P.lv)], ["경험치", "%d / %d" % [P.exp, main.need_exp()]],
-		["체력", "%d / %d" % [P.hp, P.mhp]], ["기력", "%d / %d" % [P.mp, P.mmp]],
-		["힘 · 민첩 · 체질", "%d · %d · %d" % [main.pstr(), P.dex, P.con]], ["방어(AC)", str(main.player_ac())],
-		["무게", "%d / %d" % [int(main.weight()), int(main.max_weight())]],
-		["포만감", "%d%%" % int(P.get("food", 100.0))], ["엽전", str(P.gold)],
-		["성향", "%d (%s)" % [law, "선함" if law >= 2000 else ("보통" if law >= 300 else "미약")]],
-		["때", "밤" if main.is_night else "낮"]]
+	var rows := [["이름", "%s (무관)" % P.name], ["레벨", str(P.lv)], ["체력", "%d / %d" % [P.hp, P.mhp]], ["기력", "%d / %d" % [P.mp, P.mmp]],
+		["경험치", "%d / %d" % [P.exp, main.need_exp()]], ["엽전", str(P.gold)],
+		["힘", str(main.pstr())], ["민첩", str(P.dex)], ["체질", str(P.con)], ["방어", str(main.player_ac())],
+		["무게", "%d / %d" % [int(main.weight()), int(main.max_weight())]], ["포만감", "%d%%" % int(P.get("food", 100.0))],
+		["성향", "%d (%s)" % [law, "선함" if law >= 2000 else ("보통" if law >= 300 else "미약")]], ["때", "밤" if main.is_night else "낮"]]
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 4); v.add_child(g)
 	for r in rows:
-		var h := HBoxContainer.new(); v.add_child(h)
-		var a := lab(r[0], 19, Color(0.75, 0.7, 0.62)); a.custom_minimum_size = Vector2(170, 0); h.add_child(a)
-		h.add_child(lab(r[1], 19))
-	var note := lab("짐이 50%를 넘으면 회복이 멈추고, 82%를 넘으면 싸울 수 없습니다.\n성향이 낮을수록 쓰러질 때 물건을 떨어뜨리기 쉽습니다. 몬스터를 잡을수록 성향이 오릅니다.\n포만감이 0이 되면 자연 회복이 멈춥니다. 주막에서 주먹밥·쑥떡을 사거나 짐승 고기를 드십시오.", 14, Color(0.6, 0.58, 0.52))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.custom_minimum_size = Vector2(380, 0); v.add_child(note)
+		var h := HBoxContainer.new(); h.custom_minimum_size = Vector2(216, 0); g.add_child(h)
+		var a := lab(r[0], 18, Color(0.75, 0.7, 0.62)); a.custom_minimum_size = Vector2(68, 0); h.add_child(a)
+		h.add_child(lab(r[1], 18))
+	var note := lab("방어는 숫자가 낮을수록 잘 막습니다.\n짐이 50%를 넘으면 회복이 멈추고, 82%를 넘으면 싸울 수 없습니다.\n성향이 낮으면 쓰러질 때 물건을 잃기 쉽습니다. 몬스터를 잡으면 오릅니다.\n포만감이 0이면 회복이 멈춥니다. 주막에서 주먹밥·쑥떡을 사 드십시오.", 14, Color(0.68, 0.65, 0.58))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.custom_minimum_size = Vector2(430, 0); v.add_child(note)
 
 # ---------------- NPC ----------------
 func open_npc(n: Dictionary) -> void:
+	_panel_npc = n
 	if n.quest: _talk(n)
 	elif n.get("kind", "") == "store": open_store(n, 0)
 	elif n.get("kind", "") == "ferry": _ferry(n)
@@ -812,7 +932,7 @@ func open_store(n: Dictionary, tab := -1) -> void:
 	if not P.has("store"): P.store = []
 	v.add_child(lab("한 번 맡기거나 찾을 때마다 엽전 %d냥이오.  (엽전 %d)" % [STORE_FEE, P.gold], 17, Color(0.8, 1, 0.75)))
 	tabs(v, ["맡기기", "찾기"], _store_tab, func(j): open_store(n, j))
-	var a := scroll(v, 320)
+	var a := scroll(v, 300)
 	a.add_theme_constant_override("separation", 2)
 	if _store_tab == 0:
 		if P.bag.is_empty(): a.add_child(lab("맡길 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
@@ -855,18 +975,18 @@ func open_shop(n: Dictionary, tab := -1) -> void:
 	panel_kind = "shop"; _shop_npc = n
 	v.add_child(lab("어서 오시오.  (가진 엽전 %d)" % P.gold, 17, Color(0.85, 0.8, 0.7)))
 	tabs(v, ["사기", "팔기"], _shop_tab, func(j): open_shop(n, j))
-	var s := scroll(v, 330)
+	var s := scroll(v, 300)
 	s.add_theme_constant_override("separation", 2)
 	if _shop_tab == 0:
 		for id in n.sells:
 			var it: Dictionary = G.items[id]
-			shop_row(s, id, it.name, item_sub(id), str(it.price), func(): buy(n, id), main.grade_col(id), P.gold < it.price)
+			shop_row(s, id, it.name, item_sub(id), str(it.price), func(): buy(n, id), main.grade_col(id), P.gold < it.price, compare(id))
 	else:
 		if P.bag.is_empty() and P.inv.is_empty(): s.add_child(lab("팔 물건이 없습니다.", 18, Color(0.6, 0.6, 0.6)))
 		for i in P.bag.size():
 			var eq: Dictionary = P.bag[i]
 			var price := int(G.items[eq.id].price / 4) + 10
-			shop_row(s, eq.id, item_name(eq), item_sub(eq.id, eq), str(price), func(): sell(n, i, price))
+			shop_row(s, eq.id, item_name(eq), item_sub(eq.id, eq), str(price), func(): sell(n, i, price), Color(0.95, 0.92, 0.85), false, compare(eq.id, eq))
 		for id in P.inv:
 			var p1 := maxi(1, int(G.items[id].price / 4))
 			var have := int(P.inv[id])
@@ -875,12 +995,19 @@ func open_shop(n: Dictionary, tab := -1) -> void:
 
 func buy(n: Dictionary, id: String) -> void:
 	var it: Dictionary = G.items[id]
-	if P.gold < it.price: return
-	if main.weight() + float(it.get("wt", 1)) > main.max_weight(): msg("더 이상 들 수 없습니다. (무게 초과)", Color(1, 0.6, 0.4)); return
-	P.gold -= it.price
+	if P.gold < it.price: msg("엽전이 모자랍니다. (%d 필요)" % it.price, Color(1, 0.6, 0.4)); main.sfx("click", -6.0); return
+	var room := int((main.max_weight() - main.weight()) / maxf(0.1, float(it.get("wt", 1))))
+	if room < 1: msg("더 이상 들 수 없습니다. (무게 초과)", Color(1, 0.6, 0.4)); return
+	if it.has("slot"): buy_n(n, id, 1)
+	else: ask_count("%s 사기" % it.name, mini(99, mini(room, int(P.gold / it.price))), int(it.price), func(c): buy_n(n, id, c))
+
+func buy_n(n: Dictionary, id: String, c: int) -> void:
+	var it: Dictionary = G.items[id]
+	if c < 1 or P.gold < it.price * c: return
+	P.gold -= it.price * c
 	if it.has("slot"): P.bag.append(main.mk(id))
-	else: P.inv[id] = int(P.inv.get(id, 0)) + 1
-	msg("%s 구입" % it.name, Color(0.8, 1, 0.93)); main.sfx("coin")
+	else: P.inv[id] = int(P.inv.get(id, 0)) + c
+	msg("%s%s 구입 (엽전 -%d)" % [it.name, " (%d)" % c if c > 1 else "", it.price * c], Color(0.8, 1, 0.93)); main.sfx("coin")
 	update_hud(); open_shop(n)
 
 func sell(n: Dictionary, i: int, price: int) -> void:
@@ -1073,6 +1200,8 @@ func _begin() -> void:
 var c_cls := "mugwan"
 var c_stats := {}
 var c_left := 0
+var c_left_lb: Label
+const USED_STATS := ["str", "dex", "con"]
 var c_name: LineEdit
 func show_create() -> void:
 	if title_node: title_node.queue_free()
@@ -1113,10 +1242,11 @@ func _draw_create() -> void:
 	for k in G.stat_names:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); sg.add_child(h)
 		var l := lab("%s  %d" % [G.stat_names[k], c_stats[k]], 22, Color(0.95, 0.9, 0.8), true); l.custom_minimum_size = Vector2(130, 0); h.add_child(l)
+		if not (k in USED_STATS): l.modulate = Color(0.62, 0.6, 0.56); continue   # 아직 쓰임새가 없는 능력치는 고정
 		var base: int = G.class_info[c_cls].base[k]
 		var m := btn("－", func(): c_stats[k] -= 1; c_left += 1; _draw_create(), 22, 50, 48); m.disabled = c_stats[k] <= base; h.add_child(m)
 		var pl := btn("＋", func(): c_stats[k] += 1; c_left -= 1; _draw_create(), 22, 50, 48); pl.disabled = c_left <= 0 or c_stats[k] >= 18; h.add_child(pl)
-	v.add_child(lab("남은 능력치  %d" % c_left, 20, Color(0.7, 1, 0.92), true))
+	c_left_lb = lab("남은 능력치  %d" % c_left, 20, Color(0.7, 1, 0.92), true); v.add_child(c_left_lb)
 	c_name = LineEdit.new()
 	c_name.placeholder_text = "이름 (2~8자)"
 	c_name.text = old_name
@@ -1135,8 +1265,9 @@ func _draw_create() -> void:
 func _create_done() -> void:
 	var nm := c_name.text.strip_edges()
 	if nm.length() < 2: c_name.placeholder_text = "이름을 2자 이상 적어 주세요"; return
+	if c_left > 0:
+		c_left_lb.text = "남은 능력치  %d  — 모두 나눠 주세요" % c_left; c_left_lb.add_theme_color_override("font_color", Color(1, 0.55, 0.42)); main.sfx("click"); return
 	main.P = main.new_player(nm, c_cls, c_stats)
-	if c_left > 0: main.P.str += 0
 	var hp: Dictionary = main.home_pos(); main.enter_map("tamra", Vector2(hp.x, hp.y))
 	main.save()
 	c_name = null

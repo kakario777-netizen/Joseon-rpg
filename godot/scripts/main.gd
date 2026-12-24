@@ -857,6 +857,7 @@ func _label(text: String, col: Color, h: float, size := 64) -> Label3D:
 	lb.text = text
 	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lb.no_depth_test = true
+	lb.render_priority = 20; lb.outline_render_priority = 19   # 글자가 캐릭터·빛 뒤로 숨지 않게
 	lb.font_size = size
 	lb.outline_size = 10
 	lb.modulate = col
@@ -864,6 +865,10 @@ func _label(text: String, col: Color, h: float, size := 64) -> Label3D:
 	lb.pixel_size = 0.005
 	lb.font = _serif
 	return lb
+
+# 머리 위 이름 높이 (비스듬히 내려다보는 카메라라 높이를 조금 더 준다)
+func _head_h(n: Node3D) -> float:
+	return (float(n.tall) if "tall" in n else 1.75) / 0.866 + 0.2
 
 func _npcs() -> void:
 	for n in map.npcs:
@@ -874,8 +879,9 @@ func _npcs() -> void:
 		node.rotation.y = -PI / 4
 		var ap: AnimationPlayer = node.find_child("AnimationPlayer", true, false)
 		if ap and ap.has_animation("idle"): ap.play("idle")
-		node.add_child(_label(n.name, Color(0.6, 1, 0.95), 2.0))
-		var mark := _label("!", Color(1, 0.82, 0.4), 2.45, 110)
+		var hh := _head_h(node)
+		node.add_child(_label(n.name, Color(0.6, 1, 0.95), hh))
+		var mark := _label("!", Color(1, 0.82, 0.4), hh + 0.5, 110)
 		mark.visible = false
 		node.add_child(mark)
 		npcs.append({"id": n.id, "name": n.name, "gx": int(floor(n.x)), "gy": int(floor(n.y)), "quest": n.quest, "sells": n.sells, "node": node, "mark": mark, "kind": n.get("kind", "")})
@@ -1001,8 +1007,7 @@ func _mob_node(m: Mob) -> void:
 		for a in ["walk", "idle"]:
 			if m.anim.has_animation(a): m.anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 		if m.anim.has_animation("idle"): m.anim.play("idle")
-	var h := 2.0 if m.d.size >= 0.9 else 1.0
-	if m.d.get("boss", false): h = 3.0
+	var h := _head_h(n) + 0.12
 	m.label = _label(m.d.name, Color(1, 0.82, 0.4) if m.d.get("boss", false) else Color.WHITE, h, 52)
 	m.label.visible = m.d.get("boss", false)
 	n.add_child(m.label)
@@ -1325,14 +1330,71 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 		root.add_child(mi)
 	var txt: String = ("엽전 (%d)" % n) if it.type == "gold" else (it.name + (" (%d)" % n if n > 1 else ""))
 	var lb := _label(txt, GRADE_COL[grade], 0.45, 50)
-	lb.outline_size = 8
+	lb.outline_size = 14
 	root.add_child(lb)
 	if grade >= 2:   # 귀한 물건: 알림·소리만 (리니지엔 빛기둥 없음)
 		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
 		sfx("rare")
 	world.add_child(root)
 	fx("sparkle", root.position + Vector3(0, 0.4, 0), 0.7, 0.5, 1.4)   # 떨어질 때 한 번 반짝
-	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": float(B.drop_life), "inst": inst})
+	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": float(B.drop_life), "inst": inst, "lb": lb, "w": _serif.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x * 0.005 + 0.1})
+	_drop_labels()
+
+# 바닥 물건 이름이 서로 겹치면 위로 한 줄씩 쌓는다 (화면 기준 좌표로 비교)
+func _drop_labels() -> void:
+	var rt := cam.global_basis.x; var up := cam.global_basis.y
+	var ds := drops.duplicate()
+	ds.sort_custom(func(a, b): return a.node.position.dot(up) < b.node.position.dot(up))
+	var placed := []
+	for d in ds:
+		var u: float = d.node.position.dot(rt); var v: float = d.node.position.dot(up); var h := 0.62
+		for k in 12:
+			var hit := false
+			for q in placed:
+				if absf(q[0] - u) < (q[2] + d.w) * 0.5 and absf(q[1] - (v + h * up.y)) < 0.29: hit = true; break
+			if not hit: break
+			h += 0.08
+		placed.append([u, v + h * up.y, d.w]); d.lb.position.y = h
+
+func pick_near() -> void:
+	var d = near_drop()
+	if d != null: pick = d; target = null; talk_to = null; dest = Vector2i(-1, -1)
+
+func near_drop(r := 4):
+	var best = null; var bd := r + 1
+	for d in drops:
+		var c := cheb(d.gx, d.gy, gx, gy)
+		if c < bd: bd = c; best = d
+	return best
+
+# 이름 색: 나보다 많이 센 상대는 주황·빨강
+func danger_col(m: Mob) -> Color:
+	var df := int(m.d.lv) - int(P.lv)
+	return Color(1, 0.35, 0.3) if df >= 6 else (Color(1, 0.7, 0.35) if df >= 3 else Color.WHITE)
+
+# 지금 할 일이 있는 자리: {"p": 칸, "name": 이름, "in": 이미 와 있음} — 없으면 null
+func quest_spot():
+	var q = quest_now()
+	if q == null: return null
+	if P.qid != q.id or quest_ready(q):
+		for n in npcs:
+			if n.quest: return {"p": Vector2(n.gx + 0.5, n.gy + 0.5), "name": n.name, "in": cheb(n.gx, n.gy, gx, gy) <= 3}
+		return _portal_spot(["up"])
+	if not q.goal.has("kind"): return null
+	var best = null; var bd := 1e9
+	for z in map.zones:
+		for pr in z.mobs:
+			if pr[0] != q.goal.kind: continue
+			if z.all or _zone_name() == z.name: return {"p": Vector2(gx, gy), "name": z.name, "in": true}
+			var c := Vector2(clampf(gx, z.x + z.w * 0.3, z.x + z.w * 0.7), clampf(gy, z.y + z.h * 0.3, z.y + z.h * 0.7))
+			var dd := c.distance_to(Vector2(gx, gy))
+			if dd < bd: bd = dd; best = {"p": c, "name": z.name, "in": false}
+	return best if best != null else _portal_spot(["cave", "down"])
+
+func _portal_spot(kinds: Array):
+	for p in portals:
+		if p.data.kind in kinds: return {"p": Vector2(p.gx + 0.5, p.gy + 0.5), "name": p.data.name, "in": cheb(p.gx, p.gy, gx, gy) <= 3}
+	return null
 
 func _take(d: Dictionary) -> void:
 	# 바닥 아이템 줍기 (직접 눌러서 다가가야 한다)
@@ -1347,7 +1409,7 @@ func _take(d: Dictionary) -> void:
 	else:
 		P.inv[d.id] = int(P.inv.get(d.id, 0)) + d.n
 		ui.msg("%s%s을(를) 얻었습니다." % [it.name, (" (%d)" % d.n) if d.n > 1 else ""], Color(1, 0.95, 0.6)); sfx("pickup")
-	d.node.queue_free(); drops.erase(d)
+	d.node.queue_free(); drops.erase(d); _drop_labels()
 	ui.update_hud(); ui.refresh()
 
 # 소지품에서 발밑에 내려놓기 (다시 주울 수 있음)
@@ -1553,8 +1615,10 @@ func _tap(sp: Vector2) -> void:
 	_ground_touch = false
 	# NPC · 몬스터를 눌렀는지 (화면에서 가까운 것)
 	var best = null; var bd := 70.0
-	for n in npcs:
-		var s := cam.unproject_position(n.node.position + Vector3(0, 0.9, 0))
+	for n in npcs:   # NPC는 몸 크기만큼만 (둘레 땅을 눌러 지나갈 수 있게)
+		var ft := cam.unproject_position(n.node.position); var hd := cam.unproject_position(n.node.position + Vector3(0, 1.8, 0))
+		if absf(sp.x - ft.x) > 30.0 or sp.y > ft.y + 6.0 or sp.y < hd.y - 8.0: continue
+		var s := (ft + hd) * 0.5
 		if s.distance_to(sp) < bd: bd = s.distance_to(sp); best = n
 	for m in mobs:
 		if not m.alive or m.node == null: continue
@@ -1688,15 +1752,18 @@ func _process(dt: float) -> void:
 			_place_mob(m, Vector2(m.gx + 0.5, m.gy + 0.5))
 		if m.node and m.atk <= 0: _mob_play(m, "walk" if m.stepping else "idle")
 		if think and m.node: _mob_think(m)
-		if m.label: m.label.visible = m.d.get("boss", false) or m == target
+		if m.label:
+			m.label.visible = m.d.get("boss", false) or m == target
+			if m == target: m.label.modulate = danger_col(m)
 	# 대상 표시
 	ring.visible = target != null and target.node != null
 	if ring.visible: ring.position = target.node.position + Vector3(0, 0.04, 0)
 	for dr in drops:
 		dr.t -= dt
 	for i in range(drops.size() - 1, -1, -1):
-		if drops[i].t <= 0: drops[i].node.queue_free(); drops.remove_at(i)
+		if drops[i].t <= 0: drops[i].node.queue_free(); drops.remove_at(i); _drop_labels()
 	_update_npc_marks()
+	ui.follow_world()
 	ui.update_zone(_zone_name())
 	save_t += dt
 	if save_t > 10.0: save_t = 0.0; save()
@@ -1859,7 +1926,8 @@ func float_text(at: Vector3, text: String, col: Color, big := false) -> void:
 	add_child(lb)
 	var tw := create_tween()
 	tw.tween_property(lb, "position:y", lb.position.y + 0.8, 0.9)
-	tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.9)
+	tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.45).set_delay(0.45)
+	tw.parallel().tween_property(lb, "outline_modulate:a", 0.0, 0.45).set_delay(0.45)   # 테두리만 검게 남지 않게 같이 흐려짐
 	tw.tween_callback(lb.queue_free)
 
 func start_game() -> void:

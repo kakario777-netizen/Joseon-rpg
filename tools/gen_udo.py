@@ -403,7 +403,7 @@ m = dict(id='tamra', name='우도', w=W, h=H, type='field', tiles=[int(v) for v 
          village=dict(x=vx0, y=vy0, w=vx1 - vx0, h=vy1 - vy0, name='천진 마을'), spawn=dict(x=SPAWN[0], y=SPAWN[1]),
          zones=zones, npcs=NPCS,
          labels=[['천진 마을', 90, 198], ['밭담 들판', 136, 150], ['곶자왈', 132, 70], ['비양도', 224, 58], ['산담 무덤', 190, 142],
-                 ['옛 진터', 180, 189], ['우도봉', 211, 220], ['서빈백사', 46, 142], ['하우목동', 78, 38], ['돌칸이', 216, 140]])
+                 ['옛 진터', 180, 189], ['우도봉', 211, 220], ['서빈백사', 46, 142], ['하우목동', 78, 38], ['돌칸이', 216, 116]])
 for n in NPCS:
     BLK[int(n['y']), int(n['x'])] = 0
 json.dump(m, open(f'{ROOT}/godot/data/map_tamra.json', 'w'), ensure_ascii=False, separators=(',', ':'))
