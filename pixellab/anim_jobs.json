@@ -24,5 +24,65 @@
     "north"
    ]
   }
+ },
+ "hero_chop_skel2": {
+  "char": "px_hero",
+  "body": {
+   "mode": "skeleton-v3",
+   "description": "young Joseon dynasty military officer in red robe and black wide-brimmed hat, gripping one long thin curved steel sword (hwando) with both hands. The long bright steel blade is always fully visible in every frame, held in the hands, as long as his arm and torso",
+   "action_description": "holding a long sword in both hands, raises it high above the head with the blade pointing up, then steps forward and chops straight down with full force, blade ends pointing forward and low, bent knees, then returns to standing guard with the sword in hand",
+   "frame_count": 12,
+   "directions": [
+    "south-east",
+    "west",
+    "north"
+   ]
+  }
+ },
+ "hero_chop_pmm": {
+  "char": "px_hero",
+  "body": {
+   "mode": "pixminimax",
+   "action_description": "steps forward and chops a sword straight down from high above the head with both hands, then returns to stance",
+   "direction_prompts": {
+    "south": "The swordsman is facing the viewer and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him toward the viewer (down) with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "south-west": "The swordsman is facing down-left, seen from the front left and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the lower left with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "west": "The swordsman is facing left, side profile and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the left with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "north-west": "The swordsman is facing up-left away from the viewer, back visible, face hidden and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the upper left with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "north": "The swordsman is facing away from the viewer, only his back visible, face never visible and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him up and away from the viewer with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "north-east": "The swordsman is facing up-right away from the viewer, back visible, face hidden and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the upper right with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "east": "The swordsman is facing right, side profile and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the right with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "south-east": "The swordsman is facing down-right, seen from the front right and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the lower right with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks."
+   },
+   "frame_count": 12,
+   "directions": [
+    "south-east",
+    "west",
+    "north"
+   ]
+  }
+ },
+ "hero_chop_v3b": {
+  "char": "px_hero",
+  "body": {
+   "mode": "v3",
+   "action_description": "steps forward and chops a sword straight down from high above the head with both hands, then returns to stance",
+   "direction_prompts": {
+    "south": "The swordsman is facing the viewer and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him toward the viewer (down) with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "south-west": "The swordsman is facing down-left, seen from the front left and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the lower left with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "west": "The swordsman is facing left, side profile and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the left with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "north-west": "The swordsman is facing up-left away from the viewer, back visible, face hidden and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the upper left with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "north": "The swordsman is facing away from the viewer, only his back visible, face never visible and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him up and away from the viewer with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "north-east": "The swordsman is facing up-right away from the viewer, back visible, face hidden and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the upper right with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "east": "The swordsman is facing right, side profile and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the right with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks.",
+    "south-east": "The swordsman is facing down-right, seen from the front right and keeps exactly this facing the whole time, he never turns around. He raises the long thin curved sword high above his head with both hands, blade pointing up, then steps forward and chops it straight down in front of him to the lower right with full force, deep lunge, blade ends low, then returns to standing. Thin steel blade of constant size, no slash effect, no white trail, no sparks."
+   },
+   "frame_count": 10,
+   "directions": [
+    "south-east",
+    "west",
+    "north"
+   ]
+  }
  }
 }
