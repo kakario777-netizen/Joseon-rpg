@@ -36,7 +36,8 @@ void fragment() {
 	if (b != a) c = mix(c, tex(b, p), 0.5);
 	float lit = 1.0 + (texture(noise_tex, p * 0.018).b - 0.5) * 0.3;
 	// 물가 젖은 흙
-	if (a != 0 && (ttype(p + vec2(0.6, 0.0)) == 0 || ttype(p + vec2(0.0, 0.6)) == 0 || ttype(p - vec2(0.6, 0.0)) == 0 || ttype(p - vec2(0.0, 0.6)) == 0)) lit *= 0.82;
+	vec2 pw = p + n1 * 1.6;   // 칸 모양 톱니가 안 보이게 땅과 같은 굽이로 번지게
+	if (a != 0 && (ttype(pw + vec2(0.6, 0.0)) == 0 || ttype(pw + vec2(0.0, 0.6)) == 0 || ttype(pw - vec2(0.6, 0.0)) == 0 || ttype(pw - vec2(0.0, 0.6)) == 0)) lit *= 0.82;
 	if (a == 0) {
 		float w = sin(TIME * 1.3 + p.x * 0.9 + p.y * 1.3) * 0.5 + 0.5;
 		c *= 0.85 + 0.2 * w;

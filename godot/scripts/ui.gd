@@ -10,6 +10,8 @@ var G: Dictionary:
 const GOLD := Color(0.95, 0.8, 0.45)
 const INK := Color(0.07, 0.055, 0.045, 0.92)
 var serif: Font
+var pix9: Font
+var pix11: Font
 var root: Control
 var hud: Control
 var name_lb: Label
@@ -30,6 +32,7 @@ var _zone := ""
 
 func _ready() -> void:
 	serif = load("res://assets/fonts/serif.otf")
+	pix9 = load("res://assets/fonts/Galmuri9.ttf"); pix11 = load("res://assets/fonts/Galmuri11.ttf")
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -53,7 +56,7 @@ func sbt(n: String, ml: int, mt: int, cl: int, ct: int, mod := Color.WHITE) -> S
 	s.modulate_color = mod
 	return s
 
-func win_style() -> StyleBox: return sbt("frame_window", 28, 28, 34, 30)
+func win_style() -> StyleBox: return sbt("frame_window", 28, 28, 42, 30)
 
 func pic(n: String, pos: Vector2, sz: Vector2, parent: Control, keep := false) -> TextureRect:
 	var t := TextureRect.new(); t.texture = T(n)
@@ -70,8 +73,8 @@ func header(title: String) -> Control:
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.set_anchors_preset(Control.PRESET_CENTER_TOP); t.position = Vector2(-160, -6); t.size = Vector2(320, 86)
 	c.add_child(t)
-	var l := lab(title, 24, GOLD, true); l.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	l.position = Vector2(-150, 4); l.size = Vector2(300, 34); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var l := lab(title, 22, GOLD, true); l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.position = Vector2(-150, 19); l.size = Vector2(300, 34); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	c.add_child(l)
 	return c
 
@@ -94,12 +97,22 @@ func box(bg := INK, border := Color(0.62, 0.48, 0.25), r := 10, bw := 2) -> Styl
 func lab(t: String, size := 26, col := Color(0.95, 0.92, 0.85), use_serif := false) -> Label:
 	var l := Label.new()
 	l.text = t
-	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	l.add_theme_constant_override("outline_size", 6)
-	if use_serif: l.add_theme_font_override("font", serif)
+	if use_serif:   # 제목·장식만 바탕체
+		l.add_theme_font_size_override("font_size", size)
+		l.add_theme_font_override("font", serif); l.add_theme_constant_override("outline_size", 4)
+	else:   # 나머지는 원작처럼 비트맵풍 글씨 + 1점 그림자 (점이 뭉개지지 않게 크기 고정)
+		l.add_theme_font_override("font", pix9 if size <= 15 else pix11)
+		l.add_theme_font_size_override("font_size", 13 if size <= 15 else (16 if size < 24 else 24))
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+		l.add_theme_constant_override("shadow_offset_x", 1); l.add_theme_constant_override("shadow_offset_y", 1)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+# 땅 위에 바로 뜨는 글씨: 옅은 테두리로 읽히게
+func over(l: Label) -> Label:
+	l.add_theme_constant_override("outline_size", 3); l.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.03, 0.75))
 	return l
 
 func btn(t: String, cb: Callable, size := 26, w := 0, h := 64) -> Button:
@@ -171,20 +184,20 @@ func _build_hud() -> void:
 	var st := Control.new(); st.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); st.position = Vector2(1, -202); st.size = Vector2(1478, 202)
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(st)
 	# 체력·기력 막대 (그림 속 홈에 맞춤)
-	pic("hud_strip", Vector2.ZERO, Vector2(1478, 202), st)   # 판 그림은 불투명 → 막대보다 먼저(아래에)
+	strip_pic = pic("hud_strip", Vector2.ZERO, Vector2(1478, 202), st)   # 판 그림은 불투명 → 막대보다 먼저(아래에)
 	hp_bar2 = tbar(Color(0.78, 0.1, 0.08), Vector2(336, 20)); hp_bar2.position = Vector2(281, 59); st.add_child(hp_bar2)
 	mp_bar2 = tbar(Color(0.16, 0.3, 0.85), Vector2(313, 21)); mp_bar2.position = Vector2(855, 58); st.add_child(mp_bar2)
 	exp_bar2 = tbar(Color(0.95, 0.78, 0.25), Vector2(10, 4)); exp_bar2.visible = false; st.add_child(exp_bar2)
-	hp_lb = lab("", 15); hp_lb.position = Vector2(281, 58); hp_lb.size = Vector2(336, 22); hp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(hp_lb)
-	mp_lb = lab("", 15); mp_lb.position = Vector2(855, 58); mp_lb.size = Vector2(313, 22); mp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(mp_lb)
+	hp_lb = lab("", 15); hp_lb.position = Vector2(281, 60); hp_lb.size = Vector2(336, 22); hp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(hp_lb)
+	mp_lb = lab("", 15); mp_lb.position = Vector2(855, 60); mp_lb.size = Vector2(313, 22); mp_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; st.add_child(mp_lb)
 	# 왼쪽 수치 칸 4줄 + 낮밤 창
 	var ys := [53, 81, 108, 136]; var icons := ["hud_icon_level", "hud_icon_weight", "hud_icon_food", "hud_icon_lawful"]
 	var labs := []
 	for i in 4:
 		pic(icons[i], Vector2(32, ys[i] + 1), Vector2(18, 18), st, true)
-		var l := lab("", 14, Color(0.95, 0.88, 0.7)); l.position = Vector2(56, ys[i] - 1); l.size = Vector2(156, 22); st.add_child(l); labs.append(l)
+		var l := lab("", 14, Color(0.95, 0.88, 0.7)); l.position = Vector2(56, ys[i] + 2); l.size = Vector2(156, 22); st.add_child(l); labs.append(l)
 	exp_lb = labs[0]; wt_lb = labs[1]; gold_lb = labs[2]; name_lb = labs[3]   # 리니지 왼쪽 칸: 레벨·경험치 / 무게·방어 / 포만감 / 성향
-	day_pic = pic("hud_daynight_day", Vector2(30, 166), Vector2(173, 22), st)
+	day_pic = pic("hud_daynight_day", Vector2(30, 163), Vector2(184, 28), st); st.move_child(day_pic, 0)   # 판 그림의 뚫린 창 뒤에
 	hp_bar = bar(Color.RED); mp_bar = bar(Color.BLUE); exp_bar = bar(Color.YELLOW)   # 예전 코드 호환용(안 보임)
 	# 채팅창: 알림이 쌓이는 곳 (원작처럼 사라지지 않고 위로 밀려남)
 	log_box = VBoxContainer.new(); log_box.add_theme_constant_override("separation", -2)
@@ -195,9 +208,9 @@ func _build_hud() -> void:
 	hot_grid = Control.new(); hot_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE; hot_grid.position = Vector2(0, 0); hot_grid.size = Vector2(1478, 202)
 	st.add_child(hot_grid)
 	# 화면 위: 퀘스트(왼쪽 위), 지역 이름(왼쪽 아래), 안전지대 표시(오른쪽 아래)
-	quest_lb = lab("", 16, Color(0.7, 1, 0.92)); quest_lb.position = Vector2(12, 8); quest_lb.size = Vector2(520, 22); hud.add_child(quest_lb)
-	zone_lb = lab("", 16, Color(0.95, 0.92, 0.85)); zone_lb.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); zone_lb.position = Vector2(12, -232); zone_lb.size = Vector2(400, 22); hud.add_child(zone_lb)
-	safe_lb = lab("", 15, Color(0.9, 0.9, 0.9), true); safe_lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); safe_lb.position = Vector2(-392, -232); safe_lb.size = Vector2(200, 22)
+	quest_lb = over(lab("", 16, Color(0.93, 0.9, 0.8))); quest_lb.position = Vector2(12, 8); quest_lb.size = Vector2(520, 22); hud.add_child(quest_lb)
+	zone_lb = over(lab("", 16, Color(0.93, 0.92, 0.88))); zone_lb.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); zone_lb.position = Vector2(12, -232); zone_lb.size = Vector2(400, 22); hud.add_child(zone_lb)
+	safe_lb = lab("", 14, Color(0.9, 0.9, 0.9), true); safe_lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); safe_lb.position = Vector2(-392, -232); safe_lb.size = Vector2(200, 22)
 	safe_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(safe_lb)
 	# 작은 지도는 숨김(원작엔 없음) — 지도 버튼으로 큰 지도 창
 	map_box = Control.new(); map_box.visible = false; hud.add_child(map_box)
@@ -235,8 +248,45 @@ func _build_hud() -> void:
 		var pts := PackedVector2Array()
 		for pt in [Vector2(20, 0), Vector2(-12, 15), Vector2(-5, 0), Vector2(-12, -15)]: pts.append(pt * e[1])
 		pg.polygon = pts; guide_tip.add_child(pg)
-	guide_lb = lab("", 15, Color(1, 0.9, 0.62), true); guide_lb.size = Vector2(200, 22); guide_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; guide_ar.add_child(guide_lb)
+	guide_lb = over(lab("", 16, Color(0.93, 0.86, 0.66))); guide_lb.size = Vector2(200, 22); guide_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; guide_ar.add_child(guide_lb)
 	hud.visible = false
+	_fit_strip(); get_viewport().size_changed.connect(_fit_strip)
+
+var strip_pic: TextureRect
+var _strip_e := -1
+# 화면이 판 그림(1478)보다 넓으면 체력 막대·기력 막대 구간을 같은 그림으로 이어 붙여 넓힌다 (늘려서 일그러뜨리지 않음)
+func _fit_strip() -> void:
+	var e := clampi(int(get_viewport().get_visible_rect().size.x) - 1480, 0, 500)
+	if e == _strip_e: return
+	_strip_e = e
+	var e1 := e / 2; var e2 := e - e1
+	if e == 0: strip_pic.texture = T("hud_strip")
+	else:
+		var im: Image = T("hud_strip").get_image()
+		if im.is_compressed(): im.decompress()
+		im.convert(Image.FORMAT_RGBA8)
+		var a := _seam(im, 305 + e1, 595, e1); var b := _seam(im, 880 + e2, 1140, e2)
+		var o := Image.create(1478 + e, 202, false, Image.FORMAT_RGBA8)
+		o.blit_rect(im, Rect2i(0, 0, a, 202), Vector2i(0, 0))
+		o.blit_rect(im, Rect2i(a - e1, 0, b - a + e1, 202), Vector2i(a, 0))
+		o.blit_rect(im, Rect2i(b - e2, 0, 1478 - b + e2, 202), Vector2i(b + e1, 0))
+		strip_pic.texture = ImageTexture.create_from_image(o)
+	strip_pic.size = Vector2(1478 + e, 202)
+	hp_bar2.size.x = 336 + e1; hp_lb.size.x = 336 + e1
+	mp_bar2.position.x = 855 + e1; mp_bar2.size.x = 313 + e2; mp_lb.position.x = 855 + e1; mp_lb.size.x = 313 + e2
+	log_box.size.x = 880 + e; hot_grid.position.x = e
+
+# 이음새가 가장 안 보이는 자리 찾기
+func _seam(im: Image, lo: int, hi: int, e: int) -> int:
+	var best := mini(lo, hi); var bd := 1e9
+	for x in range(mini(lo, hi), hi):
+		var s := 0.0
+		for y in range(36, 202, 2):
+			for k in 2:
+				var p := im.get_pixel(x + k, y); var q := im.get_pixel(x + k - e, y)
+				s += absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)
+		if s < bd: bd = s; best = x
+	return best
 
 var pick_btn: Control
 var pick_ic: TextureRect
@@ -349,7 +399,7 @@ func round_btn(icon: String, label: String, cb: Callable) -> Control:
 	b.pressed.connect(cb)
 	v.add_child(b)
 	if icon != "": pic(icon, Vector2(12, 12), Vector2(40, 40), b, true)
-	var l := lab(label, 14, GOLD, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	var l := over(lab(label, 14, Color(0.9, 0.82, 0.6))); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
 	return v
 
 # 상태창 초상: 무관 전신 그림의 얼굴 부분을 동그랗게
@@ -577,8 +627,7 @@ func msg(t: String, col := Color(0.92, 0.9, 0.85)) -> void:
 	# 투명 알림: 왼쪽 아래에 쌓였다가 몇 초 뒤 사라진다
 	t = josa(t)
 	var l := lab(t, 15, col)
-	l.add_theme_constant_override("outline_size", 3)
-	l.clip_text = true; l.custom_minimum_size = Vector2(880, 17)
+	l.clip_text = true; l.custom_minimum_size = Vector2(880, 17); l.size_flags_horizontal = Control.SIZE_FILL
 	log_box.add_child(l)
 	while log_box.get_child_count() > LOG_LINES: log_box.get_child(0).free()
 
@@ -601,7 +650,7 @@ func refresh() -> void:
 func open_panel(title: String, _wide := 420) -> VBoxContainer:
 	if map_win: map_win.queue_free(); map_win = null
 	if panel: panel.queue_free(); panel = null
-	var w := 512.0   # 모든 창 같은 너비, 오른쪽 둥근 단추·공격 단추를 가리지 않는 자리
+	var w := 528.0   # 모든 창 같은 너비, 오른쪽 둥근 단추·공격 단추를 가리지 않는 자리
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", win_style())
 	pc.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -610,7 +659,7 @@ func open_panel(title: String, _wide := 420) -> VBoxContainer:
 	panel = pc
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); pc.add_child(v)
 	var hd := header(title); v.add_child(hd)
-	var x := _close_btn(close_panel); x.set_anchors_preset(Control.PRESET_TOP_RIGHT); x.position = Vector2(-92, -6); hd.add_child(x)
+	var x := _close_btn(close_panel); x.set_anchors_preset(Control.PRESET_TOP_RIGHT); x.position = Vector2(-56, -28); hd.add_child(x)
 	return v
 
 # 리니지 창 스크롤바: 가는 놋쇠 레일 + 손잡이 + 위아래 화살표
@@ -713,7 +762,7 @@ func shop_row(parent: Control, id: String, text: String, sub: String, price: Str
 	b.button_up.connect(func(): bg.texture = T("ui_row"))
 	var t = icon_tex(id)
 	if t: pic("", Vector2(8, 8), Vector2(50, 50), b, true).texture = t
-	var a := lab(text, 18, col if not off else Color(0.5, 0.48, 0.44)); a.position = Vector2(72, 6); a.size = Vector2(250, 24); a.clip_text = true; b.add_child(a)
+	var a := lab(text, 18, col if not off else Color(0.5, 0.48, 0.44)); a.position = Vector2(72, 11); a.size = Vector2(250, 24); a.clip_text = true; b.add_child(a)
 	if sub != "":
 		var s2 := lab(sub, 13, Color(0.7, 0.66, 0.58)); s2.position = Vector2(72, 34); s2.size = Vector2(250, 20); s2.clip_text = true; b.add_child(s2)
 	if price != "":
@@ -721,7 +770,7 @@ func shop_row(parent: Control, id: String, text: String, sub: String, price: Str
 		pic("ui_coin", Vector2(332, py + 2), Vector2(20, 20), b, true)
 		if not cmp.is_empty():
 			var cl := lab(cmp[0], 14, cmp[1]); cl.position = Vector2(314, 34); cl.size = Vector2(100, 20); cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(cl)
-		var pl := lab(price, 17, Color(1, 0.86, 0.5) if not off else Color(1, 0.5, 0.42)); pl.position = Vector2(356, py); pl.size = Vector2(58, 24); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(pl)
+		var pl := lab(price, 17, Color(1, 0.86, 0.5) if not off else Color(1, 0.5, 0.42)); pl.position = Vector2(350, py + 3); pl.size = Vector2(58, 24); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_child(pl)
 
 func icon_tex(id: String):
 	if not _icons.has(id):
@@ -930,7 +979,7 @@ func open_store(n: Dictionary, tab := -1) -> void:
 	var v := open_panel(n.name)
 	panel_kind = "store"
 	if not P.has("store"): P.store = []
-	v.add_child(lab("한 번 맡기거나 찾을 때마다 엽전 %d냥이오.  (엽전 %d)" % [STORE_FEE, P.gold], 17, Color(0.8, 1, 0.75)))
+	v.add_child(lab("한 번 맡기거나 찾을 때마다 엽전 %d닢이오.  (엽전 %d)" % [STORE_FEE, P.gold], 17, Color(0.8, 1, 0.75)))
 	tabs(v, ["맡기기", "찾기"], _store_tab, func(j): open_store(n, j))
 	var a := scroll(v, 300)
 	a.add_theme_constant_override("separation", 2)

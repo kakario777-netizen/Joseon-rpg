@@ -406,5 +406,20 @@ m = dict(id='tamra', name='우도', w=W, h=H, type='field', tiles=[int(v) for v 
                  ['옛 진터', 180, 189], ['우도봉', 211, 220], ['서빈백사', 46, 142], ['하우목동', 78, 38], ['돌칸이', 216, 116]])
 for n in NPCS:
     BLK[int(n['y']), int(n['x'])] = 0
+def thin_forest(deco, block, W, z):   # 곶자왈: 겹겹이 가려 주인공이 안 보이지 않게 나무 35%·풀 40% 솎기
+    out = []; cut = []
+    for e in deco:
+        x, y = int(e[1]), int(e[2])
+        if z['x'] <= x < z['x'] + z['w'] and z['y'] <= y < z['y'] + z['h']:
+            h = (x * 73856093 ^ y * 19349663) // 7 % 100
+            if (e[0] in ('tree', 'pine') and h < 35) or (e[0] in ('shrub', 'fern') and h < 40):
+                cut.append((x, y)); continue
+        out.append(e)
+    left = {(int(e[1]), int(e[2])) for e in out}
+    for x, y in cut:
+        if (x, y) not in left: block[y * W + x] = 0
+    return out
+m['block'] = [int(v) for v in BLK.flatten()]
+m['deco'] = thin_forest(m['deco'], m['block'], W, [z for z in zones if z['name'] == '곶자왈 숲'][0])
 json.dump(m, open(f'{ROOT}/godot/data/map_tamra.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('deco', len(deco), 'land', int(land.sum()))

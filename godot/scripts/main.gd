@@ -70,7 +70,8 @@ var tap_t := 0.0
 var ring: MeshInstance3D
 var _models := {}
 var _ph_mats := {}
-var _serif: Font = preload("res://assets/fonts/serif.otf")
+var _pix: Font = preload("res://assets/fonts/Galmuri11.ttf")   # 원작의 굴림 비트맵 글씨 느낌
+const LB_PX := 0.00463   # 48pt 글자가 폰(1080)에서 점 하나 = 화면 2점이 되는 크기
 var sfx_pool: Array = []
 var sfx_cache := {}
 var bgm: AudioStreamPlayer
@@ -498,7 +499,11 @@ func _deco() -> void:
 				var hz := wallset.has(c + Vector2i(0, 1)) or wallset.has(c - Vector2i(0, 1))
 				flips = [true] if hz and not hx else ([false, true] if hz and hx else [false])
 			for f in flips:
-				var key3 := "%s|%s|%d|%d" % [pid, f, int(x) / 16, int(y) / 16]
+				var half := 0
+				if k == "wall_s" and flips.size() == 2:   # 모서리: 이웃이 있는 쪽 반만 그려 삐져나오지 않게
+					var c2 := Vector2i(int(floor(x)), int(floor(y))); var ax := Vector2i(0, 1) if f else Vector2i(1, 0)
+					half = int(wallset.has(c2 + ax)) - int(wallset.has(c2 - ax))
+				var key3 := "%s|%s|%d|%d|%d" % [pid, f, int(x) / 16, int(y) / 16, half]
 				if not pgroups.has(key3): pgroups[key3] = []
 				pgroups[key3].append(Vector3(gx2, 0, gy2))
 			continue
@@ -522,7 +527,7 @@ func _deco() -> void:
 		groups[key].append(Transform3D(Basis(Vector3.UP, rot), Vector3(x, 0, y)))
 	for key in pgroups:
 		var sp: PackedStringArray = key.split("|")
-		_prop_mm(sp[0], props[sp[0]], pgroups[key], sp[1] == "true")
+		_prop_mm(sp[0], props[sp[0]], pgroups[key], sp[1] == "true", int(sp[4]))
 	var parts_of := {}
 	for key in groups:
 		var m: String = key.split("|")[0]
@@ -542,12 +547,19 @@ func _deco() -> void:
 		wsh.code = """shader_type spatial;
 render_mode unshaded;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 hero_pos = vec3(-999.0);
 varying vec3 wp; varying vec3 wn;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+void vertex() {
+	// 주인공 앞(화면 아래쪽)을 막는 벽만 낮춰서 몸이 보이게
+	vec3 o = MODEL_MATRIX[3].xyz - hero_pos;
+	float f = dot(o.xz, vec2(0.7071)); float s = abs(dot(o.xz, vec2(0.7071, -0.7071)));
+	float k = max(smoothstep(1.4, 2.1, s), max(smoothstep(2.9, 3.6, f), 1.0 - smoothstep(0.0, 0.5, f)));
+	VERTEX.y = -0.7 + (VERTEX.y + 0.7) * mix(0.16, 1.0, k);
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
 void fragment() {
 	// 동굴 벽: 옆면은 현무암 바위 그림, 윗면은 어두운 바위 (리니지 던전 벽처럼 위는 검게)
 	vec3 c;
-	if (wn.y > 0.5) { c = texture(tex, wp.xz * 0.35).rgb * 0.28; }
+	if (wn.y > 0.5) { c = texture(tex, wp.xz * 0.35).rgb * 0.42; }
 	else {
 		vec2 uv = abs(wn.x) > 0.5 ? vec2(wp.z, -wp.y) : vec2(wp.x, -wp.y);
 		c = texture(tex, uv * 0.5).rgb * (abs(wn.x) > 0.5 ? 0.8 : 1.0);
@@ -556,7 +568,7 @@ void fragment() {
 	ALBEDO = c;
 }"""
 		var wm := ShaderMaterial.new(); wm.shader = wsh; wm.set_shader_parameter("tex", load("res://data/tex/cavewall.png"))
-		bm.material = wm
+		bm.material = wm; _seethru_mats.append(wm)
 		var xs: Array = []
 		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.7, 0)))
 		_multimesh(bm, xs, Transform3D())
@@ -588,8 +600,8 @@ func _extra_deco() -> void:
 # 바닥 장식: 같은 무늬 반복을 깨는 납작한 조각(흙 얼룩·이끼·자갈·낙엽·꽃·물기) + 풀포기·유채꽃
 const GROUND_DEC := {2: ["dec_dirt_patch", "dec_grass_patch", "dec_flowers", "dec_pebbles"], 7: ["dec_moss", "dec_leaves", "dec_grass_patch"],
 	5: ["dec_leaves", "dec_moss"], 3: ["dec_pebbles", "dec_leaves"], 4: ["dec_pebbles"], 1: ["dec_pebbles"],
-	11: ["dec_dirt_patch"], 16: ["dec_wet", "dec_pebbles"], 10: ["dec_wet", "dec_pebbles"]}
-const STAND_DEC := {2: "grass_tuft", 7: "grass_tuft", 12: "flower_canola", 11: "grass_tuft"}
+	16: ["dec_pebbles"], 17: ["dec_pebbles"]}   # 12 보리 · 13 유채 · 16 현무암 · 17 동굴 바닥
+const STAND_DEC := {2: "grass_tuft", 7: "grass_tuft", 13: "flower_canola"}
 func _ground_dec() -> void:
 	var flat := {}; var stand := {}
 	var vill = map.get("village", null)
@@ -598,12 +610,12 @@ func _ground_dec() -> void:
 			var t := int(tiles[y * W + x])
 			var h := (x * 73856093) ^ (y * 19349663)
 			h = posmod(h, 1000)
-			if GROUND_DEC.has(t) and h < 22:
+			if GROUND_DEC.has(t) and h < 22 and not (t == 17 and block[y * W + x]):
 				var arr: Array = GROUND_DEC[t]
 				var id: String = arr[(x * 3 + y * 5) % arr.size()]
 				if not flat.has(id): flat[id] = []
 				flat[id].append(Vector3(x + 0.5, 0.012 + float(h % 7) * 0.001, y + 0.5))
-			elif STAND_DEC.has(t) and h >= 900 and h < (960 if t == 12 else 925) and walkable(x, y):
+			elif STAND_DEC.has(t) and h >= 900 and h < (960 if t == 13 else 925) and walkable(x, y):
 				var sid: String = STAND_DEC[t]
 				if vill and x >= int(vill.x) and y >= int(vill.y) and x < int(vill.x) + int(vill.w) and y < int(vill.y) + int(vill.h): continue
 				if not stand.has(sid): stand[sid] = []
@@ -656,17 +668,18 @@ func _props_meta() -> Dictionary:
 			for k in all:
 				if ResourceLoader.exists("res://assets/props/%s.png" % k): _props[k] = all[k]
 	return _props
-func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
+func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> void:
 	var ps: float = float(m.n) * 1.4142 / float(m.w)
 	var qw: float = float(m.w) * ps; var qh: float = float(m.h) * ps / 0.866
 	var sb: float = float(SORT_BACK.get(id, 0.0)); var vsl: float = 1.0 if id in SORT_V else 0.0
-	var q := _prop_mesh(qw, qh, sb, vsl)
+	var q := _prop_mesh(qw, qh, sb, vsl, half)
 	if not _prop_mats.has(id) and not (id in ["cave_tidepool", "cave_bones"]):   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
 		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
 		sm.set_shader_parameter("qsize", Vector2(qw, qh))
 		sm.set_shader_parameter("sort_back", sb)
 		sm.set_shader_parameter("vslope", vsl)
+		sm.set_shader_parameter("thin", 1.0 if id.begins_with("tree") or id.begins_with("pine") else 0.0)   # 나무는 여러 겹이라 더 많이 비침
 		_prop_mats[id] = sm; _seethru_mats.append(sm)
 	if not _prop_mats.has(id):
 		var mt := StandardMaterial3D.new()
@@ -689,6 +702,8 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
 	if id in ["cave_tidepool", "cave_bones", "jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "cave_exit", "cave_stairs_down", "cave_stairs_up", "imugi_altar", "cave_wreck", "cave_stalagmite", "cave_pillar"]: return   # 그림 안에 땅·그늘이 같이 그려진 것은 따로 그림자 없음
+	if id == "jeju_wall": _wall_shadow(pts, flip, half); return
+	if id == "netrack": return   # 성긴 그물이 넓은 천처럼 까맣게 깔리지 않게
 	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞, 캐릭터와 같은 방향)
 	var A = load("res://scripts/actor.gd")
 	var cb := Basis(Vector3(0.7071, 0, -0.7071), Vector3(-0.42, 0, -0.3), Vector3(0, 1, 0))   # 물건 그림자: 납작한 띠가 되지 않게 왼쪽 뒤로 넓게
@@ -707,8 +722,10 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool) -> void:
 const SORT_BACK := {"jeju_house": 1.5, "lighthouse": 0.9, "bongsu": 0.7, "bulteok": 0.5, "choga_b": 1.5, "choga_c": 1.5, "store_house": 1.5, "sea_cave": 1.0, "imugi_altar": 0.6, "tomb_mound": 0.4}
 # 세운 판(밑변 중심이 원점)을 '땅에 붙는 아랫부분'과 '발밑 점 깊이로 세운 윗부분'으로 나누는 꺾임선에 꼭짓점을 둠
 # (꺾임이 삼각형 안에 있으면 깊이가 어긋나 앞사람이 가려짐) — 높이 y의 땅 깊이는 1.5y 줄고, 발밑 점은 0.866·(sb+|x|)
-func _prop_mesh(qw: float, qh: float, sb: float, vsl: float) -> ArrayMesh:
+func _prop_mesh(qw: float, qh: float, sb: float, vsl: float, half := 0) -> ArrayMesh:
 	var xs := [-qw / 2.0, 0.0, qw / 2.0]
+	if half > 0: xs = [0.0, qw / 4.0, qw / 2.0]
+	elif half < 0: xs = [-qw / 2.0, -qw / 4.0, 0.0]
 	var vs := PackedVector3Array(); var uvs := PackedVector2Array(); var idx := PackedInt32Array()
 	for x in xs:
 		var yk: float = clampf(0.5774 * (sb + vsl * absf(x)) + 0.03, 0.0, qh)
@@ -722,6 +739,24 @@ func _prop_mesh(qw: float, qh: float, sb: float, vsl: float) -> ArrayMesh:
 	arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = idx
 	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
+
+# 돌담 그림자: 담을 따라 끊기지 않고 이어지는 띠 (칸마다 이어 붙는 사변형)
+var _wall_sh_mat: ShaderMaterial = null
+func _wall_shadow(pts: Array, flip: bool, half: int) -> void:
+	if _wall_sh_mat == null:
+		var im := Image.create(2, 2, false, Image.FORMAT_RGBA8); im.fill(Color.WHITE)
+		_wall_sh_mat = load("res://scripts/actor.gd")._cast_mat(ImageTexture.create_from_image(im))
+	var ax := Vector3(0, 0, 1) if flip else Vector3(1, 0, 0)
+	var a := -0.5 if half <= 0 else 0.0; var b := 0.5 if half >= 0 else 0.0
+	var sv := Vector3(-0.6, 0, -0.43)
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in pts:
+		var y := Vector3(0, 0.025, 0)
+		var c: Array = [p + ax * a + y, p + ax * b + y, p + ax * b + sv + y, p + ax * a + sv + y]
+		for i in [0, 1, 2, 0, 2, 3]: st.set_uv(Vector2(0.5, 0.5)); st.add_vertex(c[i])
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = _wall_sh_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 95.0
+	world.add_child(mi)
 
 const SORT_V := ["jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "imugi_altar"]   # 네모난 터: 앞 두 변(V자)으로 가림
 const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house", "lighthouse", "bongsu", "sea_cave", "bulteok", "cave_pillar", "cave_exit", "cave_stairs_up", "imugi_altar", "cave_wreck"]
@@ -739,6 +774,7 @@ uniform vec3 hero_pos = vec3(-999.0);
 uniform vec2 qsize = vec2(1.0);
 uniform float sort_back = 0.1;
 uniform float vslope = 0.0;
+uniform float thin = 0.0;
 varying flat vec4 rect;
 varying flat float behind;
 varying flat vec2 hero_uv;
@@ -769,7 +805,8 @@ void fragment() {
 	if (c.a < 0.5) discard;
 	bool inside = hero_uv.x > rect.x && hero_uv.x < rect.z && hero_uv.y > rect.y && hero_uv.y < rect.w;
 	if (inside && behind > 0.5) {
-		if ((int(FRAGCOORD.x) + int(FRAGCOORD.y)) % 2 == 0) discard;
+		ivec2 fp = ivec2(FRAGCOORD.xy);
+		if (thin > 0.5 ? (fp.x % 2 + fp.y % 2 > 0) : ((fp.x + fp.y) % 2 == 0)) discard;
 	}
 	ALBEDO = c.rgb;
 }"""
@@ -858,12 +895,12 @@ func _label(text: String, col: Color, h: float, size := 64) -> Label3D:
 	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lb.no_depth_test = true
 	lb.render_priority = 20; lb.outline_render_priority = 19   # 글자가 캐릭터·빛 뒤로 숨지 않게
-	lb.font_size = size
-	lb.outline_size = 10
+	lb.font_size = 48
+	lb.outline_size = 12; lb.outline_modulate = Color(0.04, 0.03, 0.03, 0.8)
 	lb.modulate = col
 	lb.position = Vector3(0, h, 0)
-	lb.pixel_size = 0.005
-	lb.font = _serif
+	lb.pixel_size = LB_PX * (2.0 if size >= 100 else (1.5 if size >= 70 else 1.0))
+	lb.font = _pix
 	return lb
 
 # 머리 위 이름 높이 (비스듬히 내려다보는 카메라라 높이를 조금 더 준다)
@@ -880,8 +917,11 @@ func _npcs() -> void:
 		var ap: AnimationPlayer = node.find_child("AnimationPlayer", true, false)
 		if ap and ap.has_animation("idle"): ap.play("idle")
 		var hh := _head_h(node)
-		node.add_child(_label(n.name, Color(0.6, 1, 0.95), hh))
-		var mark := _label("!", Color(1, 0.82, 0.4), hh + 0.5, 110)
+		# 원작처럼 흰 이름 + 하늘색 [직함] 두 줄
+		var np: PackedStringArray = str(n.name).rsplit(" ", true, 1)
+		if np.size() == 2: node.add_child(_label("[%s]" % np[0], Color(0.42, 0.85, 1.0), hh - 0.02))
+		node.add_child(_label(np[np.size() - 1], Color(0.93, 0.92, 0.88), hh + (0.26 if np.size() == 2 else 0.0)))
+		var mark := _label("!", Color(1, 0.82, 0.4), hh + 0.72, 110)
 		mark.visible = false
 		node.add_child(mark)
 		npcs.append({"id": n.id, "name": n.name, "gx": int(floor(n.x)), "gy": int(floor(n.y)), "quest": n.quest, "sells": n.sells, "node": node, "mark": mark, "kind": n.get("kind", "")})
@@ -908,7 +948,7 @@ func _portals() -> void:
 			mi.material_override = m
 			mi.position.y = 0.05
 		root.add_child(mi)
-		root.add_child(_label(p.name, Color(0.95, 0.88, 0.65), 1.8))
+		root.add_child(_label(p.name, Color(0.9, 0.85, 0.68), 1.8))
 		portals.append({"gx": int(floor(p.x)), "gy": int(floor(p.y)), "data": p})
 
 # ---------------- 칸 · 길찾기 ----------------
@@ -995,7 +1035,7 @@ func _respawn(m: Mob, announce := false) -> void:
 		ui.msg("%s이(가) %s에 나타났습니다!" % [m.d.name, m.zone.name], Color(1, 0.45, 0.35)); sfx("boss")
 
 func _mob_node(m: Mob) -> void:
-	var n = model(MOB_MODEL.get(m.kind, ""))
+	var n = load("res://scripts/wisp.gd").new() if m.kind == "dokkaebibul" else model(MOB_MODEL.get(m.kind, ""))
 	if n == null:
 		var mi := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = 0.25; cm.height = 1.0; mi.mesh = cm
 		var mt := StandardMaterial3D.new(); mt.albedo_color = Color(m.d.color); mi.material_override = mt; mi.position.y = 0.5
@@ -1008,7 +1048,7 @@ func _mob_node(m: Mob) -> void:
 			if m.anim.has_animation(a): m.anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 		if m.anim.has_animation("idle"): m.anim.play("idle")
 	var h := _head_h(n) + 0.12
-	m.label = _label(m.d.name, Color(1, 0.82, 0.4) if m.d.get("boss", false) else Color.WHITE, h, 52)
+	m.label = _label(m.d.name, Color(1, 0.82, 0.4) if m.d.get("boss", false) else Color(0.93, 0.92, 0.88), h, 52)
 	m.label.visible = m.d.get("boss", false)
 	n.add_child(m.label)
 	_place_mob(m, Vector2(m.gx + 0.5, m.gy + 0.5))
@@ -1239,7 +1279,6 @@ func gain_exp(n: int) -> void:
 		ui.msg("레벨 %d 달성! 최대 체력 +%d" % [P.lv, hp], Color(1, 0.82, 0.4))
 		float_text(hero.position, "LEVEL UP", Color(1, 0.82, 0.4), true)
 		fx("levelup", hero.position + Vector3(0, 1.3, 0), 2.8, 1.3, 1.1); fx("magic_circle", hero.position, 2.4, 1.3, 1.1, true)
-		_flash(Color(1.0, 0.85, 0.4), true)
 		sfx("levelup"); _flash(Color(1, 0.85, 0.4), true)
 		if P.lv % 5 == 0:
 			P.str += 1; ui.msg("힘이 1 올랐습니다.", Color(1, 0.82, 0.4))
@@ -1330,14 +1369,14 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 		root.add_child(mi)
 	var txt: String = ("엽전 (%d)" % n) if it.type == "gold" else (it.name + (" (%d)" % n if n > 1 else ""))
 	var lb := _label(txt, GRADE_COL[grade], 0.45, 50)
-	lb.outline_size = 14
+	lb.outline_size = 12
 	root.add_child(lb)
 	if grade >= 2:   # 귀한 물건: 알림·소리만 (리니지엔 빛기둥 없음)
 		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
 		sfx("rare")
 	world.add_child(root)
 	fx("sparkle", root.position + Vector3(0, 0.4, 0), 0.7, 0.5, 1.4)   # 떨어질 때 한 번 반짝
-	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": float(B.drop_life), "inst": inst, "lb": lb, "w": _serif.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x * 0.005 + 0.1})
+	drops.append({"id": id, "n": n, "gx": p.x, "gy": p.y, "node": root, "t": float(B.drop_life), "inst": inst, "lb": lb, "w": _pix.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * LB_PX + 0.1})
 	_drop_labels()
 
 # 바닥 물건 이름이 서로 겹치면 위로 한 줄씩 쌓는다 (화면 기준 좌표로 비교)
@@ -1351,7 +1390,7 @@ func _drop_labels() -> void:
 		for k in 12:
 			var hit := false
 			for q in placed:
-				if absf(q[0] - u) < (q[2] + d.w) * 0.5 and absf(q[1] - (v + h * up.y)) < 0.29: hit = true; break
+				if absf(q[0] - u) < (q[2] + d.w) * 0.5 and absf(q[1] - (v + h * up.y)) < 0.25: hit = true; break
 			if not hit: break
 			h += 0.08
 		placed.append([u, v + h * up.y, d.w]); d.lb.position.y = h
@@ -1454,12 +1493,11 @@ func _flash(col: Color, pillar := false) -> void:
 	if pillar:
 		var pm := MeshInstance3D.new(); var cy := CylinderMesh.new()
 		cy.top_radius = 0.35; cy.bottom_radius = 0.55; cy.height = 5.0; pm.mesh = cy
-		var mt := StandardMaterial3D.new()
-		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		var c := col; c.a = 0.6; mt.albedo_color = c
+		var psh := Shader.new()   # 옆선이 종이처럼 또렷하지 않게 가장자리와 위쪽이 번지는 빛
+		psh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;\nuniform vec3 c; uniform float a = 0.6;\nvarying float hy;\nvoid vertex() { hy = VERTEX.y / 5.0 + 0.5; }\nvoid fragment() { ALBEDO = c; ALPHA = a * pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * (1.0 - smoothstep(0.35, 1.0, hy)); }"
+		var mt := ShaderMaterial.new(); mt.shader = psh; mt.set_shader_parameter("c", Vector3(col.r, col.g, col.b)); mt.set_shader_parameter("a", 0.6)
 		pm.material_override = mt; pm.position = hero.position + Vector3(0, 2.5, 0); add_child(pm)
-		var t2 := pm.create_tween(); t2.tween_property(mt, "albedo_color:a", 0.0, 1.4); t2.tween_callback(pm.queue_free)
+		var t2 := pm.create_tween(); t2.tween_property(mt, "shader_parameter/a", 0.0, 1.4); t2.tween_callback(pm.queue_free)
 
 # ---------------- 아이템 ----------------
 func _consume(id: String) -> void:
