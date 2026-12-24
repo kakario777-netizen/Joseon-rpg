@@ -15,6 +15,8 @@ var ch := 0.0
 var anims := {}            # 동작 프레임 그림이 있으면: 이름 → [시작 줄, 장수]
 var row := 0
 var atk_t: Array = []      # 공격 장마다 보여 줄 시간(초)
+var hit_f: Array = []      # 방향마다 때리는 장면 번호 (몬스터)
+var hit_at := 0.3         # 공격 시작부터 때리는 장면까지
 var atk_speed := 1.0       # 가속탕이면 빨라진다
 var push := Vector3.ZERO   # 때리거나 맞을 때 몸이 밀리는 거리 (저절로 돌아옴)
 var shadow: MeshInstance3D
@@ -36,7 +38,7 @@ func setup(name: String, meta: Dictionary) -> void:
 	ch = float(meta.h)
 	cxs = meta.cx
 	foot = float(meta.get("foot", meta.h))
-	anims = meta.get("anims", {}); atk_t = meta.get("atk_t", [])
+	anims = meta.get("anims", {}); atk_t = meta.get("atk_t", []); hit_f = meta.get("hit_f", []); hit_at = 0.36
 	if meta.has("target"):   # 실제 키(칸)에 맞춤
 		spr.pixel_size = float(meta.target) / float(meta.solid_h)
 	elif meta.has("unit_px"):
@@ -110,6 +112,13 @@ func _process(dt: float) -> void:
 	spr.position = p
 	spr.modulate = col
 
+var _beat := -1
+func _mob_beat(n: int) -> void:   # 몬스터 공격 박자: 때리는 장면이 언제나 hit_at초에 나오고, 그 장면에서 잠깐 버틴다
+	var h := clampi(int(hit_f[dir_i]), 1, n - 1)
+	if h == _beat: return
+	_beat = h; atk_t = []; var rest := n - 1 - h
+	for i in n: atk_t.append(hit_at / h if i < h else ((0.2 if rest > 0 else 0.4) if i == h else 0.2 / rest))
+
 func _frames() -> void:
 	# 프레임 그림으로 움직이기 (맞기는 서기 그림 + 붉은 번쩍임)
 	var a := anim if anims.has(anim) else "idle"
@@ -117,6 +126,7 @@ func _frames() -> void:
 	var n := int(r[1])
 	var f := int(t * FPS.get(anim, 8.0))
 	var done: float = n / FPS.attack + 0.1
+	if a == "attack" and hit_f.size() == 8: _mob_beat(n)
 	if a == "attack" and atk_t.size() == n:   # 장마다 다른 박자: 들고 → 멈칫 → 한순간에 내려침 → 버팀
 		var u := t * atk_speed; f = 0; done = 0.0
 		for i in n:

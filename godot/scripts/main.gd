@@ -105,6 +105,7 @@ class Mob:
 	var aggro := false
 	var cd := 0.0
 	var atk := 0.0
+	var strike := -1.0   # 때리는 장면까지 남은 시간
 	var wander := 0.0
 	var dir := 0.0
 	var label: Label3D
@@ -1129,14 +1130,21 @@ func _mob_step(m: Mob, dv: Vector2i, dur: float) -> void:
 	occ[Vector2i(m.gx, m.gy)] = m
 
 func _mob_attack(m: Mob) -> void:
-	m.cd = MOB_CD; m.atk = 0.5; m.dir = atan2(gy - m.gy, gx - m.gx)
+	m.cd = MOB_CD; m.atk = 0.76; m.dir = atan2(gy - m.gy, gx - m.gx)
+	m.strike = float(m.node.hit_at) if m.node and "hit_at" in m.node else 0.23
 	_mob_play(m, "attack")
+
+func _mob_strike(m: Mob) -> void:   # 때리는 장면이 나오는 순간
+	if dying > 0 or in_village(gx, gy) or cheb(m.gx, m.gy, gx, gy) > int(m.d.get("range", 1)) + 1: return
+	var dv := Vector3(gx - m.gx, 0, gy - m.gy).normalized()
+	if m.node and "push" in m.node and int(m.d.get("range", 1)) == 1: m.node.push = dv * 0.18
 	var chance: float = clamp(0.3 + m.d.lv * 0.04 + player_ac() * 0.035 - P.lv * 0.01, 0.08, 0.95)
 	if randf() > chance:
 		float_text(hero.position, "MISS", Color(0.6, 0.8, 1)); return
 	var dmg := randi_range(int(m.d.dmg[0]), int(m.d.dmg[1]))
 	if is_night and m.d.get("undead", false): dmg = int(ceil(dmg * 1.2))
 	P.hp -= dmg; hurt = 0.3
+	if "push" in hero and atk_anim <= 0: hero.push = dv * 0.12
 	sfx("hurt", -3.0); _spark(hero.position + Vector3(0, 0.9, 0), Color(0.7, 0.05, 0.04), 6)
 	fx("hit", hero.position + Vector3(0, 0.9, 0), 0.9, 0.25, 1.2)
 	float_text(hero.position, "-%d" % dmg, Color(1, 0.42, 0.42))
@@ -1268,7 +1276,7 @@ func _player_strike(m: Mob) -> void:
 	if m.hp <= 0: _kill(m)
 
 func _kill(m: Mob) -> void:
-	m.alive = false; m.dead = float(m.d.get("respawn", 20))
+	m.strike = -1.0; m.alive = false; m.dead = float(m.d.get("respawn", 20))
 	sfx("mob_die", -4.0)
 	occ.erase(Vector2i(m.gx, m.gy))
 	if target == m: target = null
@@ -1811,6 +1819,9 @@ func _process(dt: float) -> void:
 			if m.dead <= 0: _respawn(m, true)
 			continue
 		m.cd = max(0.0, m.cd - dt); m.atk = max(0.0, m.atk - dt)
+		if m.strike >= 0.0:
+			m.strike -= dt
+			if m.strike < 0.0: m.strike = -1.0; _mob_strike(m)
 		if m.stepping:
 			m.t += dt
 			var k: float = clamp(m.t / m.dur, 0.0, 1.0)
