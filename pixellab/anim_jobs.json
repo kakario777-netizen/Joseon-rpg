@@ -1,0 +1,28 @@
+{
+ "hero_chop_skel": {
+  "char": "px_hero",
+  "body": {
+   "mode": "skeleton-v3",
+   "action_description": "raises the curved sword high above the head with both hands, blade pointing up and back, body coiled; then steps forward with one foot and chops straight down with full force in front of the body, blade ending low near the knee, knees bent; then returns to standing guard",
+   "frame_count": 12,
+   "directions": [
+    "south-east",
+    "west",
+    "north"
+   ]
+  }
+ },
+ "hero_chop_v3": {
+  "char": "px_hero",
+  "body": {
+   "mode": "v3",
+   "action_description": "raises the curved sword high above the head with both hands, blade pointing up and back, body coiled; then steps forward with one foot and chops straight down with full force in front of the body, blade ending low near the knee, knees bent; then returns to standing guard. Sword keeps its normal thin shape and size, no slash trail, no motion blur effect",
+   "frame_count": 12,
+   "directions": [
+    "south-east",
+    "west",
+    "north"
+   ]
+  }
+ }
+}
