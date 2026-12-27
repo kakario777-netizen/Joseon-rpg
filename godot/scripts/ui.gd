@@ -209,16 +209,16 @@ func _build_hud() -> void:
 	zone_lb = over(lab("", 16, Color(0.93, 0.92, 0.88))); zone_lb.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); zone_lb.position = Vector2(12, -194); zone_lb.size = Vector2(400, 22); hud.add_child(zone_lb)
 	safe_lb = lab("", 14, Color(0.9, 0.9, 0.9), true); safe_lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); safe_lb.position = Vector2(-290, -226); safe_lb.size = Vector2(120, 22)
 	hud.add_child(safe_lb)
-	# 작은 지도는 숨김(원작엔 없음) — 지도 버튼으로 큰 지도 창
+	# 큰 지도 창에 쓰는 그림 (화면에는 안 보임)
 	map_box = Control.new(); map_box.visible = false; hud.add_child(map_box)
 	map_tex = TextureRect.new(); map_tex.size = Vector2(MAP_SZ, MAP_SZ); map_box.add_child(map_tex)
 	map_dot = ColorRect.new(); map_dot.size = Vector2(6, 6); map_box.add_child(map_dot)
-	# 오른쪽: 가방·지도·메뉴 둥근 단추 (공격 단추 위)
-	var mb := VBoxContainer.new(); mb.add_theme_constant_override("separation", 4)
-	mb.set_anchors_preset(Control.PRESET_TOP_RIGHT); mb.position = Vector2(-84, 40)
+	_build_mini()
+	# 미니맵 아래: 가방·메뉴 둥근 단추 (지도는 미니맵을 누르면 열린다)
+	var mb := HBoxContainer.new(); mb.add_theme_constant_override("separation", 14)
+	mb.set_anchors_preset(Control.PRESET_TOP_RIGHT); mb.position = Vector2(-161, 180)
 	hud.add_child(mb)
 	mb.add_child(round_btn("icon_bag", "가방", func(): _toggle("bag")))
-	mb.add_child(round_btn("icon_map", "지도", open_map))
 	mb.add_child(round_btn("icon_menu", "메뉴", open_menu))
 	# 공격: HUD 바로 위 오른쪽
 	var atk := TextureButton.new(); atk.texture_normal = T("btn_attack")
@@ -326,6 +326,7 @@ var guide_lb: Label
 var _panel_npc = null
 # 땅 위 위치를 따라다니는 화면 요소 (매 프레임)
 func follow_world() -> void:
+	_update_mini()
 	safe_lb.visible = panel == null   # 창 아래로 글자가 반쯤 걸려 보이지 않게
 	var t = main.target
 	mob_bar.visible = t != null and t.node != null and t.alive
@@ -342,7 +343,7 @@ func follow_world() -> void:
 		var vs := get_viewport().get_visible_rect().size
 		var c: Vector2 = main.cam.unproject_position(main.hero.position + Vector3(0, 0.8, 0))
 		var w: Vector2 = main.cam.unproject_position(Vector3(q.p.x, 0.8, q.p.y))
-		var lo := Vector2(110, 76); var hi := Vector2(vs.x - 200, vs.y - 60)
+		var lo := Vector2(110, 76); var hi := Vector2(vs.x - 290, vs.y - 60)
 		if w.x > lo.x and w.y > lo.y and w.x < hi.x and w.y < hi.y: guide_ar.visible = false
 		else:
 			var dv := (w - c).normalized(); var k := 1e9
@@ -359,6 +360,110 @@ func follow_world() -> void:
 	if panel != null and _panel_npc != null and panel_kind in ["shop", "store", "talk"] and _panel_npc.has("gx"):
 		if main.cheb(_panel_npc.gx, _panel_npc.gy, main.gx, main.gy) > 4: close_count(); close_panel()
 
+# ---------------- 미니맵 (오른쪽 위) ----------------
+# 게임 화면처럼 45도 돌려서, 화면에서 보이는 방향과 미니맵 방향이 같다
+const MINI := 166.0          # 테까지 지름
+const MINI_IN := 65.0        # 지도가 보이는 반지름
+const MINI_TILES := 26.0     # 주인공에서 몇 칸까지 보이나
+const C45 := 0.70710678
+var mini: Control
+var mini_map: ColorRect
+var mini_ov: Control
+func _build_mini() -> void:
+	mini = Control.new(); mini.set_anchors_preset(Control.PRESET_TOP_RIGHT); mini.size = Vector2(MINI, MINI); mini.position = Vector2(-MINI - 5, 6)
+	mini.mouse_filter = Control.MOUSE_FILTER_STOP; hud.add_child(mini)
+	mini_map = ColorRect.new(); mini_map.size = Vector2(MINI_IN, MINI_IN) * 2.0 + Vector2(4, 4); mini_map.position = (mini.size - mini_map.size) / 2
+	mini_map.mouse_filter = Control.MOUSE_FILTER_IGNORE; mini.add_child(mini_map)
+	mini_map.material = _rot_mat(true)
+	mini_ov = Control.new(); mini_ov.size = mini.size; mini_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; mini.add_child(mini_ov)
+	mini_ov.draw.connect(_draw_mini)
+	pic("minimap_ring", Vector2.ZERO, mini.size, mini)
+	mini.gui_input.connect(func(e): if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and map_win == null: open_map())   # 손을 뗄 때
+
+# 지도 그림을 45도 돌려 보여 주는 셰이더: ctr = 가운데에 올 칸, span = 가운데에서 가장자리까지 칸 수
+func _rot_mat(round_: bool) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform sampler2D map : filter_linear, repeat_disable;
+uniform vec2 ctr = vec2(0.0); uniform vec2 dim = vec2(256.0); uniform float span = 26.0; uniform vec4 outside : source_color = vec4(0.0); uniform bool circle = false;
+void fragment() {
+	vec2 q = (UV - 0.5) * 2.0;
+	vec2 s = q * span * 0.70710678;
+	vec2 uv = (ctr + vec2(s.x + s.y, s.y - s.x)) / dim;
+	vec4 c = COLOR;
+	vec2 e = min(uv, 1.0 - uv) * dim;
+	if (circle) { c.rgb *= mix(outside.rgb, texture(map, uv).rgb, step(0.0, min(e.x, e.y))) * (1.0 - 0.35 * smoothstep(0.6, 1.0, length(q))); c.a *= smoothstep(1.0, 0.97, length(q)); }
+	else { vec2 f = min(UV, 1.0 - UV); c *= mix(outside, texture(map, uv), smoothstep(0.0, 6.0, min(e.x, e.y))); c.a *= smoothstep(0.0, 0.06, f.x) * smoothstep(0.0, 0.06, f.y); }
+	COLOR = c;
+}"""
+	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("circle", round_); return m
+
+func _mini_tex() -> void:
+	var w: int = main.W; var h: int = main.H; var T: PackedByteArray = main.tiles; var Bk: PackedByteArray = main.block
+	var cave: bool = main.map.type == "cave"; var im := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var col := {0: Color(0.13, 0.25, 0.33), 1: Color(0.68, 0.61, 0.43), 3: Color(0.66, 0.54, 0.34), 4: Color(0.55, 0.52, 0.45), 5: Color(0.17, 0.27, 0.14), 6: Color(0.36, 0.34, 0.31), 9: Color(0.36, 0.34, 0.31),
+		8: Color(0.6, 0.6, 0.57), 10: Color(0.27, 0.26, 0.25), 12: Color(0.53, 0.5, 0.22), 13: Color(0.66, 0.57, 0.18), 14: Color(0.78, 0.74, 0.62), 15: Color(0.27, 0.26, 0.25), 16: Color(0.4, 0.38, 0.32)}
+	var grass := Color(0.32, 0.4, 0.2)
+	for y in h:
+		for x in w:
+			var i := y * w + x; var t: int = T[i]; var c: Color = col.get(t, grass)
+			if cave: c = Color(0.09, 0.08, 0.07) if Bk[i] else Color(0.46, 0.41, 0.33)
+			elif Bk[i] and t != 0: c = c.darkened(0.3)
+			im.set_pixel(x, y, c)
+	if not cave:
+		for d in main.map.deco:
+			var x := int(d[1]); var y := int(d[2])
+			if d[0] == "wall_s": im.set_pixel(x, y, Color(0.13, 0.12, 0.12))
+			elif d[0] == "house":
+				for b in range(-4, 4):
+					for a in range(-4, 4): im.set_pixel(clampi(x + a, 0, w - 1), clampi(y + b, 0, h - 1), Color(0.42, 0.28, 0.13) if a in [-4, 3] or b in [-4, 3] else Color(0.71, 0.53, 0.28))
+	im.resize(w * 3, h * 3, Image.INTERPOLATE_NEAREST)   # 칸 경계가 또렷하게
+	var m: ShaderMaterial = mini_map.material
+	m.set_shader_parameter("map", ImageTexture.create_from_image(im)); m.set_shader_parameter("dim", Vector2(w, h)); m.set_shader_parameter("span", MINI_TILES * (MINI_IN + 2.0) / MINI_IN)
+	m.set_shader_parameter("outside", Color(0.09, 0.08, 0.07) if cave else col[0])
+
+# 칸 좌표 → 미니맵에서 가운데로부터 떨어진 거리(픽셀)
+func _mini_off(p: Vector2) -> Vector2:
+	var d := p - Vector2(main.hero.position.x, main.hero.position.z)
+	return Vector2(d.x - d.y, d.x + d.y) * C45 * (MINI_IN / MINI_TILES)
+
+func _update_mini() -> void:
+	if not hud.visible or main.hero == null: return
+	mini_map.material.set_shader_parameter("ctr", Vector2(main.hero.position.x, main.hero.position.z)); mini_ov.queue_redraw()
+
+func _draw_mini() -> void:
+	if main.hero == null: return
+	var c := mini.size / 2; var ov := mini_ov; var R := MINI_IN - 4.0; var ink := Color(0.05, 0.04, 0.03, 0.9)
+	var dot := func(o: Vector2, r: float, col: Color):
+		ov.draw_circle(c + o, r + 1.1, ink); ov.draw_circle(c + o, r, col)
+	for p in main.portals:
+		var o := _mini_off(Vector2(p.gx + 0.5, p.gy + 0.5))
+		if o.length() < R: ov.draw_circle(c + o, 5.0, Color(0.85, 0.75, 0.5)); ov.draw_circle(c + o, 3.6, Color(0.03, 0.03, 0.03))
+	for d in main.drops:
+		var o := _mini_off(Vector2(d.gx + 0.5, d.gy + 0.5))
+		if o.length() < R: dot.call(o, 1.3, Color(1, 1, 1))
+	for m in main.mobs:
+		if not m.alive: continue
+		var o := _mini_off(Vector2(m.gx + 0.5, m.gy + 0.5))
+		if o.length() > R: continue
+		if m == main.target: ov.draw_arc(c + o, 5.5, 0, TAU, 20, Color(1, 0.9, 0.5), 1.4, true)
+		if m.d.get("boss", false): dot.call(o, 4.0, Color(0.95, 0.12, 0.35))
+		elif m.d.get("passive", false): dot.call(o, 1.8, Color(0.75, 0.68, 0.55))
+		else: dot.call(o, 2.3, Color(0.93, 0.2, 0.13))
+	for n in main.npcs:
+		var o := _mini_off(Vector2(n.gx + 0.5, n.gy + 0.5))
+		if o.length() < R: dot.call(o, 2.8, Color(0.45, 0.9, 0.4))
+	var q = main.quest_spot()
+	if q != null and not q["in"]:   # 할 일: 금빛 마름모, 멀면 그쪽 가장자리에
+		var o := _mini_off(q.p).limit_length(R - 4.0)
+		for e in [[7.5, ink], [5.8, Color(1, 0.82, 0.25)]]:
+			var k: float = e[0]; ov.draw_colored_polygon(PackedVector2Array([c + o + Vector2(0, -k), c + o + Vector2(k, 0), c + o + Vector2(0, k), c + o + Vector2(-k, 0)]), e[1])
+	var a: float = main.face + PI / 4   # 주인공: 보는 쪽을 가리키는 화살촉
+	for e in [[1.35, ink], [1.0, Color(0.55, 0.85, 1.0)]]:
+		var pts := PackedVector2Array()
+		for pt in [Vector2(7.5, 0), Vector2(-5.5, 5.5), Vector2(-2.5, 0), Vector2(-5.5, -5.5)]: pts.append(c + (pt * e[0]).rotated(a))
+		ov.draw_colored_polygon(pts, e[1])
+
 # 큰 지도 창 (양피지)
 var map_win: Control
 func open_map() -> void:
@@ -369,21 +474,35 @@ func open_map() -> void:
 	pic("ui_map_parchment", Vector2.ZERO, Vector2(1120, 600), w)
 	m.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and map_win == m: open_map())   # 창 밖을 누르면 닫힘
 	w.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sz := 540.0; var k: float = sz / main.W; var o := Vector2(540, 30)
-	var t := TextureRect.new(); t.texture = map_tex.texture; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_SCALE
-	t.position = o; t.size = Vector2(sz, sz); t.modulate = Color(0.9, 0.82, 0.68); t.material = _map_fade(); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.add_child(t)
+	var sz := 540.0; var o := Vector2(540, 30)   # 미니맵처럼 45도 돌려 화면 방향과 맞춘다
+	var fit := _map_fit(); var mid: Vector2 = fit[0]; var span: float = fit[1]
+	var at := func(p: Vector2) -> Vector2:
+		var d := p - mid; return o + Vector2(sz, sz) / 2 + Vector2(d.x - d.y, d.x + d.y) * C45 * (sz / 2 / span)
+	var t := ColorRect.new(); t.position = o; t.size = Vector2(sz, sz); t.color = Color(0.9, 0.82, 0.68); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.add_child(t)
+	var tm := _rot_mat(false); t.material = tm; tm.set_shader_parameter("map", map_tex.texture); tm.set_shader_parameter("dim", Vector2(main.W, main.H)); tm.set_shader_parameter("ctr", mid); tm.set_shader_parameter("span", span)
+	tm.set_shader_parameter("outside", Color(0, 0, 0, 0) if main.map.type == "cave" else Color(0.59, 0.69, 0.715))   # 지도 밖도 바다로
 	var ink := Color(0.2, 0.12, 0.05)
 	var names := []
 	for e in main.map.get("labels", []) if main.map.get("labels") != null else []: names.append([e[0], float(e[1]), float(e[2])])
 	for e in main.map.portals: names.append([e.name, float(e.x), float(e.y)])
 	var q = main.quest_spot()
 	if q != null:   # 할 일 자리: 붉은 과녁
-		var tx: Vector2 = o + (Vector2(main.gx, main.gy) if q["in"] else q.p) * k
+		var tx: Vector2 = at.call(Vector2(main.gx, main.gy) if q["in"] else q.p)
 		for e in [[15.0, Color(0.72, 0.1, 0.06)], [10.0, Color(0.93, 0.86, 0.68)], [6.0, Color(0.72, 0.1, 0.06)]]:
 			if not q["in"]: _disc(w, tx, e[0], e[1])
-	var me: Vector2 = o + Vector2(main.gx + 0.5, main.gy + 0.5) * k
+	var me: Vector2 = at.call(Vector2(main.gx + 0.5, main.gy + 0.5))
 	_disc(w, me, 9.0, Color(1, 0.96, 0.85)); _disc(w, me, 6.5, Color(0.1, 0.25, 0.6))
-	for e in names: _ink(w, e[0], 17, ink, o + Vector2(e[1], e[2]) * k - Vector2(80, 12), 160, true)
+	var put: Array[Rect2] = []   # 이름끼리 겹치면 위아래로 비켜 놓는다
+	for e in names:
+		var p0: Vector2 = at.call(Vector2(e[1], e[2])); var tw: float = 17.0 * str(e[0]).length() + 6.0
+		p0.x = clampf(p0.x, o.x + tw / 2 + 4, o.x + sz - tw / 2 - 4)
+		var best := p0
+		for dy in [0, 22, -22, 44, -44]:
+			var rc := Rect2(p0 + Vector2(-tw / 2, dy - 11), Vector2(tw, 22)); var ok := true
+			for x in put: ok = ok and not x.intersects(rc)
+			if ok: best = p0 + Vector2(0, dy); break
+		put.append(Rect2(best + Vector2(-tw / 2, -11), Vector2(tw, 22)))
+		_ink(w, e[0], 17, ink, best - Vector2(80, 12), 160, true)
 	# 왼쪽: 섬 이름 · 지금 있는 곳 · 할 일
 	_ink(w, str(main.map.name), 34, ink, Vector2(84, 60), 420, false)
 	_ink(w, "지금 있는 곳", 17, Color(0.42, 0.28, 0.14), Vector2(84, 130), 300, false)
@@ -411,10 +530,15 @@ func _disc(p: Control, c: Vector2, r: float, col: Color) -> void:
 	for i in 24: pts.append(Vector2.from_angle(TAU * i / 24.0) * r)
 	g.polygon = pts; p.add_child(g)
 
-func _map_fade() -> ShaderMaterial:   # 지도 네모 가장자리를 한지에 번지게
-	var sh := Shader.new()
-	sh.code = "shader_type canvas_item;\nvoid fragment(){ vec2 e = min(UV, 1.0 - UV); COLOR = texture(TEXTURE, UV) * COLOR; COLOR.a *= smoothstep(0.0, 0.07, e.x) * smoothstep(0.0, 0.07, e.y); }"
-	var m := ShaderMaterial.new(); m.shader = sh; return m
+func _map_fit() -> Array:   # 45도 돌렸을 때 땅이 꽉 차게: [가운데 칸, 반지름 칸 수]
+	var cave: bool = main.map.type == "cave"; var lo := Vector2(1e9, 1e9); var hi := -lo
+	for y in range(0, main.H, 2):
+		for x in range(0, main.W, 2):
+			var i: int = y * main.W + x
+			if (main.block[i] != 0) if cave else (main.tiles[i] == 0): continue
+			var u := Vector2(x - y, x + y); lo = lo.min(u); hi = hi.max(u)
+	var m := (lo + hi) / 2; var r := (hi - lo) / 2
+	return [Vector2(m.x + m.y, m.y - m.x) / 2, maxf(r.x, r.y) * C45 + 12.0]
 
 func _close_btn(cb: Callable) -> TextureButton:
 	var c := TextureButton.new(); c.texture_normal = T("ui_close"); c.ignore_texture_size = true
@@ -549,6 +673,7 @@ func set_map() -> void:
 					im.set_pixel(int(d[1]) + dx, int(d[2]) + dy, Color(0.95, 0.75, 0.2) if abs(dx) + abs(dy) < 3 else Color(0.3, 0.15, 0.05))
 	map_tex.texture = ImageTexture.create_from_image(im)
 	map_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_mini_tex()
 
 func update_map_dot() -> void:
 	map_dot.position = MAP_IN + Vector2(MAP_SZ * main.gx / main.W - 3, MAP_SZ * main.gy / main.H - 3)
