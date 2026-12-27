@@ -59,6 +59,7 @@ func setup(name: String, meta: Dictionary) -> void:
 	cast.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD; cast.modulate = Color(0, 0, 0, 1)
 	cast.material_override = _cast_mat(spr.texture)
 	add_child(cast)
+	if name.contains("scarecrow"): cast.queue_free(); cast = null   # 벌린 팔이 가는 점선처럼 깔려서 발밑 그늘만
 	_set_dir(0)
 
 func _set_dir(i: int) -> void:

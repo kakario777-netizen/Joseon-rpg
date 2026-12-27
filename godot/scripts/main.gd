@@ -191,7 +191,8 @@ func save() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST: save()
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and ui: ui.go_back()   # 폰 뒤로 가기: 열린 창부터 닫는다
+	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and ui: ui.touch_reset()   # 다른 앱에 갔다 오면 스틱이 눌린 채 남지 않게
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and ui: ui.go_back()   # 폰 뒤로 가기: 열린 창부터 닫는다
 
 # ---------------- 소리 ----------------
 func _audio() -> void:
@@ -619,7 +620,11 @@ const GROUND_DEC := {2: ["dec_dirt_patch", "dec_grass_patch", "dec_flowers", "de
 	16: ["dec_pebbles"], 17: ["dec_pebbles"]}   # 12 보리 · 13 유채 · 16 현무암 · 17 동굴 바닥
 const STAND_DEC := {2: "grass_tuft", 7: "grass_tuft", 13: "flower_canola"}
 func _ground_dec() -> void:
-	var flat := {}; var stand := {}
+	var flat := {}; var stand := {}; var wl := {}
+	for d in map.deco:
+		if d[0] == "wall_s":
+			for a in range(-1, 2):
+				for b in range(-1, 2): wl[Vector2i(int(d[1]) + a, int(d[2]) + b)] = true
 	var vill = map.get("village", null)
 	for y in range(2, H - 2):
 		for x in range(2, W - 2):
@@ -631,7 +636,7 @@ func _ground_dec() -> void:
 				var id: String = arr[(x * 3 + y * 5) % arr.size()]
 				if not flat.has(id): flat[id] = []
 				flat[id].append(Vector3(x + 0.5, 0.012 + float(h % 7) * 0.001, y + 0.5))
-			elif STAND_DEC.has(t) and h >= 900 and h < (960 if t == 13 else 925) and walkable(x, y):
+			elif STAND_DEC.has(t) and h >= 900 and h < (960 if t == 13 else 925) and walkable(x, y) and not wl.has(Vector2i(x, y)):
 				var sid: String = STAND_DEC[t]
 				if vill and x >= int(vill.x) and y >= int(vill.y) and x < int(vill.x) + int(vill.w) and y < int(vill.y) + int(vill.h): continue
 				if not stand.has(sid): stand[sid] = []
@@ -687,14 +692,18 @@ func _props_meta() -> Dictionary:
 func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> void:
 	var ps: float = float(m.n) * 1.4142 / float(m.w)
 	var qw: float = float(m.w) * ps; var qh: float = float(m.h) * ps / 0.866
-	var sb: float = float(SORT_BACK.get(id, 0.0)); var vsl: float = 1.0 if id in SORT_V else 0.0
-	var q := _prop_mesh(qw, qh, sb, vsl, half)
+	# 앞뒤를 가르는 '발밑 점': 집·큰 구조물은 따로 정한 값, 나머지는 놓인 칸의 한가운데(그림 밑변에서 너비의 반만큼 뒤)
+	var sb: float = float(SORT_BACK.get(id, maxf(0.0, qw / 2.0 - 0.1))); var vsl: float = 1.0 if id in SORT_V else 0.0
+	var tilt := 0.0
+	if id == "jeju_wall": sb = qw / 2.0; tilt = 1.0   # 돌담은 점이 아니라 비스듬한 담 줄을 따라
+	var q := _prop_mesh(qw, qh, sb, vsl, half, tilt)
 	if not _prop_mats.has(id) and not (id in ["cave_tidepool", "cave_bones"]):   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
 		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
 		sm.set_shader_parameter("qsize", Vector2(qw, qh))
 		sm.set_shader_parameter("sort_back", sb)
 		sm.set_shader_parameter("vslope", vsl)
+		sm.set_shader_parameter("tilt", tilt)
 		sm.set_shader_parameter("thin", 1.0 if id.begins_with("tree") or id.begins_with("pine") else 0.0)   # 나무는 여러 겹이라 더 많이 비침
 		_prop_mats[id] = sm; _seethru_mats.append(sm)
 	if not _prop_mats.has(id):
@@ -738,13 +747,13 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 const SORT_BACK := {"jeju_house": 1.5, "lighthouse": 0.9, "bongsu": 0.7, "bulteok": 0.5, "choga_b": 1.5, "choga_c": 1.5, "store_house": 1.5, "sea_cave": 1.0, "imugi_altar": 0.6, "tomb_mound": 0.4}
 # 세운 판(밑변 중심이 원점)을 '땅에 붙는 아랫부분'과 '발밑 점 깊이로 세운 윗부분'으로 나누는 꺾임선에 꼭짓점을 둠
 # (꺾임이 삼각형 안에 있으면 깊이가 어긋나 앞사람이 가려짐) — 높이 y의 땅 깊이는 1.5y 줄고, 발밑 점은 0.866·(sb+|x|)
-func _prop_mesh(qw: float, qh: float, sb: float, vsl: float, half := 0) -> ArrayMesh:
+func _prop_mesh(qw: float, qh: float, sb: float, vsl: float, half := 0, tilt := 0.0) -> ArrayMesh:
 	var xs := [-qw / 2.0, 0.0, qw / 2.0]
 	if half > 0: xs = [0.0, qw / 4.0, qw / 2.0]
 	elif half < 0: xs = [-qw / 2.0, -qw / 4.0, 0.0]
 	var vs := PackedVector3Array(); var uvs := PackedVector2Array(); var idx := PackedInt32Array()
 	for x in xs:
-		var yk: float = clampf(0.5774 * (sb + vsl * absf(x)) + 0.03, 0.0, qh)
+		var yk: float = clampf(0.5774 * (sb + vsl * absf(x) - tilt * x) + 0.03, 0.0, qh)
 		for y in [0.0, yk, qh]:
 			vs.append(Vector3(x, y, 0)); uvs.append(Vector2(x / qw + 0.5, 1.0 - y / qh))
 	for c in 2:
@@ -790,10 +799,9 @@ uniform vec3 hero_pos = vec3(-999.0);
 uniform vec2 qsize = vec2(1.0);
 uniform float sort_back = 0.1;
 uniform float vslope = 0.0;
+uniform float tilt = 0.0;   // 돌담: 담 줄 기울기 (낮아서 비치게 하지 않는다)
 uniform float thin = 0.0;
-varying flat vec4 rect;
 varying flat float behind;
-varying flat vec2 hero_uv;
 vec2 to_uv(mat4 m, vec3 p, mat4 v, mat4 pr) {
 	vec4 c = pr * v * m * vec4(p, 1.0);
 	return c.xy / c.w * vec2(0.5, -0.5) + 0.5;
@@ -803,24 +811,31 @@ void vertex() {
 	// 그림은 그대로 보이게 두고, 깊이만 '발밑 한 점' 깊이로 평평하게 (세운 판이면 위쪽이 앞 사람 머리를 가림)
 	// 그 점보다 앞쪽 아랫부분은 땅에 붙여 땅에 묻히지 않게
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 sp = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, -sort_back - vslope * abs(VERTEX.x), 1.0)).xyz;
+	vec3 sp = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, -sort_back - vslope * abs(VERTEX.x) + tilt * VERTEX.x, 1.0)).xyz;
 	vec3 g = w - CV * (w.y / CV.y);
 	float d = max(dot(sp, CV), dot(g, CV) + 0.04);
 	w += CV * (d - dot(w, CV));
 	mat4 im = inverse(MODEL_MATRIX);
 	VERTEX = (im * vec4(w, 1.0)).xyz;
 	vec3 hl = (im * vec4(hero_pos, 1.0)).xyz;
-	behind = hl.z < -sort_back - vslope * abs(hl.x) ? 1.0 : 0.0;
-	hero_uv = to_uv(mat4(1.0), hero_pos + vec3(0.0, 0.9, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);   // 주인공 가슴 높이 (화면 좌표를 셰이더에서 같은 식으로)
+	behind = tilt < 0.5 && hl.z < -sort_back - vslope * abs(hl.x) ? 1.0 : 0.0;
 	vec2 a = to_uv(MODEL_MATRIX, vec3(-qsize.x * 0.5, qsize.y * 0.08, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	vec2 b = to_uv(MODEL_MATRIX, vec3(qsize.x * 0.5, qsize.y, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
-	rect = vec4(min(a, b), max(a, b));
+	if (behind > 0.5) {   // 주인공 몸(허리·가슴·머리 × 왼쪽·가운데·오른쪽) 위에 그림이 실제로 칠해져 있을 때만 비침
+		float hit = 0.0;
+		for (int i = 0; i < 9; i++) {
+			vec3 hp = hero_pos + vec3(0.7071, 0.0, -0.7071) * (float(i % 3) - 1.0) * 0.28 + vec3(0.0, 0.6 + float(i / 3) * 0.5, 0.0);
+			vec2 q = to_uv(mat4(1.0), hp, VIEW_MATRIX, PROJECTION_MATRIX);
+			vec2 t = vec2((q.x - a.x) / (b.x - a.x), 0.92 * (q.y - b.y) / (a.y - b.y));
+			if (t.x > 0.0 && t.x < 1.0 && t.y > 0.0 && t.y < 1.0 && textureLod(tex, t, 0.0).a > 0.5) hit += 1.0;
+		}
+		behind = hit > 0.5 ? 1.0 : 0.0;
+	}
 }
 void fragment() {
 	vec4 c = texture(tex, UV);
 	if (c.a < 0.5) discard;
-	bool inside = hero_uv.x > rect.x && hero_uv.x < rect.z && hero_uv.y > rect.y && hero_uv.y < rect.w;
-	if (inside && behind > 0.5) {
+	if (behind > 0.5) {
 		ivec2 fp = ivec2(FRAGCOORD.xy);
 		if (thin > 0.5 ? (fp.x % 2 + fp.y % 2 > 0) : ((fp.x + fp.y) % 2 == 0)) discard;
 	}
@@ -1011,11 +1026,16 @@ func can_step(fx: int, fy: int, dx: int, dy: int, self_mob = null) -> bool:
 
 # ======================================================================
 # 몬스터
-func _rand_in_zone(z: Dictionary) -> Vector2i:
+func _rand_in_zone(z: Dictionary, apart := false) -> Vector2i:
 	for i in 80:
 		var x := int(z.x + randf() * z.w); var y := int(z.y + randf() * z.h)
 		if walkable(x, y) and not in_village(x, y) and not occ.has(Vector2i(x, y)) and not (x == gx and y == gy):
 			if _avoided(z, x, y): continue
+			if apart and i < 60:
+				var near := false
+				for a in range(-2, 3):
+					for b in range(-2, 3): near = near or occ.has(Vector2i(x + a, y + b))
+				if near: continue
 			return Vector2i(x, y)
 	return Vector2i(int(z.x + z.w / 2), int(z.y + z.h / 2))
 
@@ -1042,7 +1062,7 @@ func _spawn_mobs() -> void:
 				mobs.append(m)
 
 func _respawn(m: Mob, announce := false) -> void:
-	var p := _rand_in_zone(m.zone)
+	var p := _rand_in_zone(m.zone, m.kind == "scarecrow")
 	m.gx = p.x; m.gy = p.y; m.hp = int(m.d.hp); m.alive = true; m.aggro = false; m.stepping = false
 	m.wander = randf() * 3.0; m.dir = randf() * TAU
 	occ[p] = m
@@ -1673,12 +1693,53 @@ func _follow() -> void:
 # ---------------- 입력 ----------------
 func _unhandled_input(e: InputEvent) -> void:
 	if paused: return
+	if e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A: attack_button()
+			JOY_BUTTON_X: pick_near()
+			JOY_BUTTON_Y: ui.open_bag()
+			JOY_BUTTON_B: ui.go_back()
+			JOY_BUTTON_START: ui.open_menu()
 	if e is InputEventScreenTouch:
+		if not e.pressed and e.index != _hold_idx: return
+		_hold_idx = e.index
 		holding = e.pressed and _ground_touch
 		hold_pos = e.position
 		if e.pressed: _tap(e.position)
-	elif e is InputEventScreenDrag:
+	elif e is InputEventScreenDrag and e.index == _hold_idx:
 		hold_pos = e.position
+
+# ---------------- 이동 컨트롤러 (화면 스틱 · 게임패드 · WASD) ----------------
+const STICK_DIRS := [Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]   # 화면 오른쪽부터 시계 방향
+var _hold_idx := 0
+var stick := Vector2.ZERO        # 화면 스틱이 가리키는 쪽 (길이 0~1)
+var _stick_off := Vector2.ZERO   # 공격을 누른 순간의 스틱 방향: 그대로 밀고 있는 동안은 싸움이 먼저
+func stick_vec() -> Vector2:
+	if stick.length() > 0.28: return stick
+	for id in Input.get_connected_joypads():
+		var v := Vector2(Input.get_joy_axis(id, JOY_AXIS_LEFT_X), Input.get_joy_axis(id, JOY_AXIS_LEFT_Y))
+		if v.length() > 0.35: return v
+		v = Vector2(int(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_RIGHT)) - int(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_LEFT)),
+			int(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_DOWN)) - int(Input.is_joy_button_pressed(id, JOY_BUTTON_DPAD_UP)))
+		if v != Vector2.ZERO: return v
+	return Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)), int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)))
+
+func _stick_move() -> bool:
+	var v := stick_vec()
+	if v == Vector2.ZERO: _stick_off = Vector2.ZERO; return false
+	if _stick_off != Vector2.ZERO:
+		if target != null and absf(v.angle_to(_stick_off)) < 0.9: return false
+		_stick_off = Vector2.ZERO
+	holding = false; target = null; pick = null; talk_to = null; dest = Vector2i(-1, -1); path = []
+	var a := v.angle() / (PI / 4); var i := roundi(a); var side := 1 if a >= i else -1
+	for k in [0, side, -side]:   # 막혔으면 담을 따라 미끄러지듯
+		var dv: Vector2i = STICK_DIRS[posmod(i + k, 8)]
+		if can_step(gx, gy, dv.x, dv.y):
+			step_from = Vector2i(gx, gy); face = atan2(dv.y, dv.x)
+			gx += dv.x; gy += dv.y; step_t = 0.0; stepping = true
+			return true
+	var f: Vector2i = STICK_DIRS[posmod(i, 8)]; face = atan2(f.y, f.x)
+	return true
 
 var _ground_touch := false
 func _tap(sp: Vector2) -> void:
@@ -1732,7 +1793,7 @@ func attack_button() -> void:
 			ui.open_npc(n); return
 	if target == null or not target.alive: target = _nearest_mob(8)
 	if target == null: ui.msg("주변에 대상이 없습니다.")
-	else: dest = Vector2i(-1, -1); pick = null; talk_to = null
+	else: dest = Vector2i(-1, -1); pick = null; talk_to = null; _stick_off = stick_vec()
 
 func _nearest_mob(r: int):
 	var best = null; var bd := r + 1
@@ -1774,8 +1835,9 @@ func _process(dt: float) -> void:
 			stepping = false
 			_arrived()
 	if not stepping:
-		if holding and _ground_touch: _set_dest(hold_pos, false)
-		_think()
+		if not _stick_move():
+			if holding and _ground_touch: _set_dest(hold_pos, false)
+			_think()
 	if atk_anim <= 0:
 		if stepping: _play("walk")
 		elif hurt > 0: _play("hit")

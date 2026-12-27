@@ -56,7 +56,10 @@ func sbt(n: String, ml: int, mt: int, cl: int, ct: int, mod := Color.WHITE) -> S
 	s.modulate_color = mod
 	return s
 
-func win_style() -> StyleBox: return sbt("frame_window", 28, 28, 42, 30)
+func win_style() -> StyleBox:
+	var s := sbt("frame_window", 28, 28, 42, 30)
+	s.content_margin_bottom = 46   # 맨 아래 단추가 테두리에 붙지 않게
+	return s
 
 func pic(n: String, pos: Vector2, sz: Vector2, parent: Control, keep := false) -> TextureRect:
 	var t := TextureRect.new(); t.texture = T(n)
@@ -183,8 +186,8 @@ func _build_hud() -> void:
 	root.add_child(hud)
 	# 가운데 아래는 비운다: 왼쪽 수치 판 + 그 위에 포갠 체력·기력 막대, 오른쪽 단축칸 판
 	var st := _corner(Control.PRESET_BOTTOM_LEFT, Vector2(4, -169), Vector2(245, 165), "hud_left")
-	hp_bar2 = _float_bar(Vector2(4, -240), Color(0.78, 0.1, 0.08)); hp_lb = hp_bar2.get_meta("lb")
-	mp_bar2 = _float_bar(Vector2(4, -207), Color(0.16, 0.3, 0.85)); mp_lb = mp_bar2.get_meta("lb")
+	hp_bar2 = _float_bar(Vector2(-272, -200), Color(0.78, 0.1, 0.08)); hp_lb = hp_bar2.get_meta("lb")
+	mp_bar2 = _float_bar(Vector2(-272, -167), Color(0.16, 0.3, 0.85)); mp_lb = mp_bar2.get_meta("lb")
 	exp_bar2 = tbar(Color(0.95, 0.78, 0.25), Vector2(10, 4)); exp_bar2.visible = false; st.add_child(exp_bar2)
 	# 왼쪽 수치 칸 4줄 + 낮밤 창
 	var ys := [16, 44, 71, 99]; var icons := ["hud_icon_level", "hud_icon_weight", "hud_icon_food", "hud_icon_lawful"]
@@ -203,9 +206,9 @@ func _build_hud() -> void:
 	hot_grid = _corner(Control.PRESET_BOTTOM_RIGHT, Vector2(-294, -131), Vector2(290, 127), "hud_right")
 	# 화면 위: 퀘스트(왼쪽 위), 지역 이름(왼쪽 아래), 안전지대 표시(오른쪽 아래)
 	quest_lb = over(lab("", 16, Color(0.93, 0.9, 0.8))); quest_lb.position = Vector2(12, 8); quest_lb.size = Vector2(520, 22); hud.add_child(quest_lb)
-	zone_lb = over(lab("", 16, Color(0.93, 0.92, 0.88))); zone_lb.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); zone_lb.position = Vector2(12, -264); zone_lb.size = Vector2(400, 22); hud.add_child(zone_lb)
-	safe_lb = lab("", 14, Color(0.9, 0.9, 0.9), true); safe_lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); safe_lb.position = Vector2(-392, -156); safe_lb.size = Vector2(200, 22)
-	safe_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(safe_lb)
+	zone_lb = over(lab("", 16, Color(0.93, 0.92, 0.88))); zone_lb.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); zone_lb.position = Vector2(12, -194); zone_lb.size = Vector2(400, 22); hud.add_child(zone_lb)
+	safe_lb = lab("", 14, Color(0.9, 0.9, 0.9), true); safe_lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); safe_lb.position = Vector2(-290, -226); safe_lb.size = Vector2(120, 22)
+	hud.add_child(safe_lb)
 	# 작은 지도는 숨김(원작엔 없음) — 지도 버튼으로 큰 지도 창
 	map_box = Control.new(); map_box.visible = false; hud.add_child(map_box)
 	map_tex = TextureRect.new(); map_tex.size = Vector2(MAP_SZ, MAP_SZ); map_box.add_child(map_tex)
@@ -220,14 +223,16 @@ func _build_hud() -> void:
 	# 공격: HUD 바로 위 오른쪽
 	var atk := TextureButton.new(); atk.texture_normal = T("btn_attack")
 	atk.ignore_texture_size = true; atk.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); atk.position = Vector2(-166, -288); atk.size = Vector2(150, 150)
+	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); atk.position = Vector2(-166, -358); atk.size = Vector2(150, 150)
 	atk.button_down.connect(func(): atk.modulate = Color(0.7, 0.66, 0.62))
 	atk.button_up.connect(func(): atk.modulate = Color.WHITE)
 	atk.pressed.connect(func(): main.attack_button())
 	hud.add_child(atk)
 	# 줍기: 가까운 바닥 물건이 있을 때만 공격 단추 왼쪽에
-	pick_btn = round_btn("", "줍기", func(): main.pick_near()); pick_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); pick_btn.position = Vector2(-250, -266); pick_btn.visible = false
+	pick_btn = round_btn("", "줍기", func(): main.pick_near()); pick_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); pick_btn.position = Vector2(-250, -332); pick_btn.visible = false
 	hud.add_child(pick_btn)
+	_build_stick()
+	_touch_btns = [[atk, func(): main.attack_button()], [pick_btn, func(): main.pick_near()]]
 	pick_ic = pic("", Vector2(12, 12), Vector2(40, 40), pick_btn.get_child(0), true)
 	# 공격 중인 상대 체력 막대
 	mob_bar = Panel.new(); mob_bar.size = Vector2(68, 9); mob_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -245,6 +250,60 @@ func _build_hud() -> void:
 	guide_lb = over(lab("", 16, Color(0.93, 0.86, 0.66))); guide_lb.size = Vector2(200, 22); guide_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; guide_ar.add_child(guide_lb)
 	hud.visible = false
 
+# ---------------- 이동 스틱 (왼쪽 아래, 반투명) ----------------
+const STICK_R := 84.0
+var stick_ui: Control
+var _stick_idx := -1
+var _knob_at := Vector2.ZERO
+var _mouse_idx := -1       # 손가락 하나만 단추를 누를 수 있어서(엔진 한계) 나머지 손가락은 직접 처리
+var _touch_btns: Array = []
+func _build_stick() -> void:
+	stick_ui = Control.new(); stick_ui.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	stick_ui.size = Vector2(STICK_R, STICK_R) * 2.0; stick_ui.position = Vector2(58, -196 - STICK_R * 2.0)
+	stick_ui.mouse_filter = Control.MOUSE_FILTER_STOP; hud.add_child(stick_ui)
+	stick_ui.draw.connect(func():
+		var c := Vector2(STICK_R, STICK_R); var on := _stick_idx >= 0; var gold := Color(0.95, 0.82, 0.52)
+		stick_ui.draw_circle(c, STICK_R - 2, Color(0.05, 0.05, 0.06, 0.32 if on else 0.2))
+		stick_ui.draw_arc(c, STICK_R - 3, 0, TAU, 72, Color(gold, 0.6 if on else 0.36), 2.5, true)
+		for i in 4:
+			var d := Vector2.RIGHT.rotated(i * PI / 2); var n := d.orthogonal()
+			stick_ui.draw_colored_polygon(PackedVector2Array([c + d * 72, c + d * 61 + n * 8, c + d * 61 - n * 8]), Color(gold, 0.5 if on else 0.32))
+		stick_ui.draw_circle(c + _knob_at, 32, Color(0.16, 0.15, 0.15, 0.62 if on else 0.4))
+		stick_ui.draw_arc(c + _knob_at, 32, 0, TAU, 48, Color(gold, 0.85 if on else 0.5), 2.5, true))
+
+func _stick_set(p: Vector2) -> void:
+	var v := (p - stick_ui.global_position - Vector2(STICK_R, STICK_R)) / 52.0
+	_knob_at = v.limit_length(1.0) * 52.0; main.stick = v.limit_length(1.0); stick_ui.queue_redraw()
+
+func _stick_end() -> void:
+	_stick_idx = -1; _knob_at = Vector2.ZERO; main.stick = Vector2.ZERO
+	if stick_ui: stick_ui.queue_redraw()
+
+func touch_reset() -> void:
+	_mouse_idx = -1; _stick_end(); main.holding = false
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenDrag:
+		if e.index == _stick_idx: _stick_set(e.position); get_viewport().set_input_as_handled()
+		return
+	if not e is InputEventScreenTouch: return
+	if not e.pressed:
+		if e.index == _mouse_idx: _mouse_idx = -1
+		if e.index == _stick_idx: _stick_end(); get_viewport().set_input_as_handled()
+		return
+	var first := _mouse_idx < 0
+	if first: _mouse_idx = e.index
+	if stick_ui == null or not hud.visible or main.paused or map_win != null: return
+	var c := stick_ui.global_position + Vector2(STICK_R, STICK_R)
+	if _stick_idx < 0 and e.position.distance_to(c) < STICK_R + 10.0:
+		_stick_idx = e.index; _stick_set(e.position); get_viewport().set_input_as_handled(); return
+	if first: return
+	for b in _touch_btns:   # 스틱을 민 채 다른 손가락으로 공격·줍기·단축칸
+		if b[0].is_visible_in_tree() and b[0].get_global_rect().has_point(e.position): b[1].call(); get_viewport().set_input_as_handled(); return
+	var h: Vector2 = e.position - hot_grid.global_position - Vector2(26, 16)
+	if h.x >= 0 and h.y >= 0 and h.x < 256 and h.y < 100:
+		_hot_tap(int(h.y / 50) * 4 + int(h.x / 64)); get_viewport().set_input_as_handled()
+
 # 화면 모서리에 붙는 판 (판 위를 눌러도 땅으로 새지 않는다)
 func _corner(anchor: int, pos: Vector2, sz: Vector2, img: String) -> Control:
 	var c := Control.new(); c.set_anchors_preset(anchor); c.position = pos; c.size = sz; c.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -252,7 +311,7 @@ func _corner(anchor: int, pos: Vector2, sz: Vector2, img: String) -> Control:
 
 # 따로 떠 있는 체력·기력 막대
 func _float_bar(pos: Vector2, col: Color) -> TextureProgressBar:
-	var c := _corner(Control.PRESET_BOTTOM_LEFT, pos, Vector2(245, 32), "hud_bar")
+	var c := _corner(Control.PRESET_BOTTOM_RIGHT, pos, Vector2(245, 32), "hud_bar")
 	var b := tbar(col, Vector2(183, 21)); b.position = Vector2(31, 5); c.add_child(b)
 	var l := lab("", 15); l.position = Vector2(31, 7); l.size = Vector2(183, 22); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l)
 	b.set_meta("lb", l); return b
@@ -267,6 +326,7 @@ var guide_lb: Label
 var _panel_npc = null
 # 땅 위 위치를 따라다니는 화면 요소 (매 프레임)
 func follow_world() -> void:
+	safe_lb.visible = panel == null   # 창 아래로 글자가 반쯤 걸려 보이지 않게
 	var t = main.target
 	mob_bar.visible = t != null and t.node != null and t.alive
 	if mob_bar.visible:
@@ -289,8 +349,8 @@ func follow_world() -> void:
 			if absf(dv.x) > 0.001: k = minf(k, ((hi.x if dv.x > 0 else lo.x) - c.x) / dv.x)
 			if absf(dv.y) > 0.001: k = minf(k, ((hi.y if dv.y > 0 else lo.y) - c.y) / dv.y)
 			var gp := c + dv * k   # 모서리 판·알림과 겹치지 않게
-			if gp.x < 330: gp.y = clampf(gp.y, 190, vs.y - 300)
-			elif gp.x > vs.x - 400: gp.y = minf(gp.y, vs.y - 170)
+			if gp.x < 330: gp.y = clampf(gp.y, 190, maxf(190, vs.y - 430))
+			elif gp.x > vs.x - 400: gp.y = minf(gp.y, vs.y - 400)
 			guide_ar.position = gp; guide_tip.rotation = dv.angle()
 			var steps: int = main.cheb(int(q.p.x), int(q.p.y), main.gx, main.gy)
 			guide_lb.text = "%s  %d칸" % [q.name, steps]
@@ -395,7 +455,7 @@ func open_menu() -> void:
 	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim); menu_node = dim
-	var v := window(dim, "설정", Vector2(-260, -300), 520)
+	var v := window(dim, "설정", Vector2(-260, -310), 520)
 	for bn in [["배경음", "BGM"], ["효과음", "SFX"]]:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(h)
 		var l := lab(bn[0], 21, Color(0.9, 0.85, 0.72), true); l.custom_minimum_size = Vector2(90, 0); h.add_child(l)
@@ -564,7 +624,7 @@ var buff_lb: Label
 var buff_box: Control
 func update_buff(t: float) -> void:   # 리니지처럼 왼쪽 위에 버프 아이콘(회청 틀) + 남은 시간
 	if buff_lb == null:
-		buff_box = Control.new(); buff_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); buff_box.position = Vector2(258, -238); buff_box.size = Vector2(48, 48)
+		buff_box = Control.new(); buff_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); buff_box.position = Vector2(258, -78); buff_box.size = Vector2(48, 48)
 		buff_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(buff_box)
 		pic("haste", Vector2(6, 6), Vector2(36, 36), buff_box, true)
 		if icon_tex("haste"): buff_box.get_child(0).texture = icon_tex("haste")
