@@ -369,7 +369,10 @@ const C45 := 0.70710678
 var mini: Control
 var mini_map: ColorRect
 var mini_ov: Control
+var mini_show := {"mob": true, "npc": true}   # 설정에서 켜고 끈다
 func _build_mini() -> void:
+	var cf := ConfigFile.new(); cf.load("user://settings.cfg")
+	for k in mini_show: mini_show[k] = bool(cf.get_value("minimap", k, true))
 	mini = Control.new(); mini.set_anchors_preset(Control.PRESET_TOP_RIGHT); mini.size = Vector2(MINI, MINI); mini.position = Vector2(-MINI - 5, 6)
 	mini.mouse_filter = Control.MOUSE_FILTER_STOP; hud.add_child(mini)
 	mini_map = ColorRect.new(); mini_map.size = Vector2(MINI_IN, MINI_IN) * 2.0 + Vector2(4, 4); mini_map.position = (mini.size - mini_map.size) / 2
@@ -443,6 +446,7 @@ func _draw_mini() -> void:
 		var o := _mini_off(Vector2(d.gx + 0.5, d.gy + 0.5))
 		if o.length() < R: dot.call(o, 1.3, Color(1, 1, 1))
 	for m in main.mobs:
+		if not mini_show.mob: break
 		if not m.alive: continue
 		var o := _mini_off(Vector2(m.gx + 0.5, m.gy + 0.5))
 		if o.length() > R: continue
@@ -451,6 +455,7 @@ func _draw_mini() -> void:
 		elif m.d.get("passive", false): dot.call(o, 1.8, Color(0.75, 0.68, 0.55))
 		else: dot.call(o, 2.3, Color(0.93, 0.2, 0.13))
 	for n in main.npcs:
+		if not mini_show.npc: break
 		var o := _mini_off(Vector2(n.gx + 0.5, n.gy + 0.5))
 		if o.length() < R: dot.call(o, 2.8, Color(0.45, 0.9, 0.4))
 	var q = main.quest_spot()
@@ -579,7 +584,7 @@ func open_menu() -> void:
 	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim); menu_node = dim
-	var v := window(dim, "설정", Vector2(-260, -310), 520)
+	var v := window(dim, "설정", Vector2(-260, -330), 520)
 	for bn in [["배경음", "BGM"], ["효과음", "SFX"]]:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(h)
 		var l := lab(bn[0], 21, Color(0.9, 0.85, 0.72), true); l.custom_minimum_size = Vector2(90, 0); h.add_child(l)
@@ -591,6 +596,20 @@ func open_menu() -> void:
 		var key: String = bn[1]
 		sl.value_changed.connect(func(x): main.set_volume(key, x))
 		h.add_child(sl)
+	# 미니맵에 무엇을 표시할지
+	var mh := HBoxContainer.new(); mh.add_theme_constant_override("separation", 14); v.add_child(mh)
+	var ml := lab("미니맵", 21, Color(0.9, 0.85, 0.72), true); ml.custom_minimum_size = Vector2(90, 0); mh.add_child(ml)
+	for e in [["몬스터", "mob"], ["마을 사람", "npc"]]:
+		var nm: String = e[0]; var ky: String = e[1]
+		var tb := btn("", func(): pass, 18, 155, 46); mh.add_child(tb); tb.set_meta("mini", ky)
+		var show := func():
+			tb.text = "%s  %s" % [nm, "켬" if mini_show[ky] else "끔"]
+			tb.add_theme_color_override("font_color", Color(0.98, 0.86, 0.6) if mini_show[ky] else Color(0.55, 0.52, 0.47))
+			tb.add_theme_color_override("font_hover_color", Color(0.98, 0.86, 0.6) if mini_show[ky] else Color(0.55, 0.52, 0.47))
+		show.call()
+		tb.pressed.connect(func():
+			main.sfx("click", -6.0); mini_show[ky] = not mini_show[ky]; show.call(); mini_ov.queue_redraw()
+			var cf := ConfigFile.new(); cf.load("user://settings.cfg"); cf.set_value("minimap", ky, mini_show[ky]); cf.save("user://settings.cfg"))
 	v.add_child(btn("계속하기", close_menu, 22, 0, 64))
 	v.add_child(btn("캐릭터 정보", func(): close_menu(); open_char(), 22, 0, 64))
 	v.add_child(btn("저장하기", func(): main.save(); msg("저장했습니다."); close_menu(), 22, 0, 64))
