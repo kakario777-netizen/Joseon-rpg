@@ -410,7 +410,7 @@ func _mini_tex() -> void:
 	for y in h:
 		for x in w:
 			var i := y * w + x; var t: int = T[i]; var c: Color = col.get(t, grass)
-			if cave: c = Color(0.09, 0.08, 0.07) if Bk[i] else Color(0.46, 0.41, 0.33)
+			if cave: c = Color(0.09, 0.08, 0.07) if Bk[i] else (Color(0.2, 0.37, 0.42) if t == 18 else (Color(0.5, 0.25, 0.2) if t == 21 else Color(0.46, 0.41, 0.33)))
 			elif Bk[i] and t != 0: c = c.darkened(0.3)
 			im.set_pixel(x, y, c)
 	if not cave:
@@ -641,7 +641,7 @@ func set_map() -> void:
 			var t: int = T[i]
 			var c := paper
 			if cave:
-				c = Color(0.13, 0.11, 0.09) if Bk[i] else Color(0.62, 0.55, 0.42)
+				c = Color(0.13, 0.11, 0.09) if Bk[i] else (Color(0.45, 0.58, 0.6) if t == 18 else (Color(0.66, 0.4, 0.32) if t == 21 else Color(0.62, 0.55, 0.42)))
 				im.set_pixel(x, y, c); continue
 			if t == 0:
 				c = Color(0.6, 0.7, 0.72)

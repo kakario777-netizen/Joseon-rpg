@@ -6,7 +6,7 @@ const STEP_TIME := 0.42            # 한 칸 걷는 시간
 const ATK_CD := 1.0                # 내 공격 간격
 const MOB_CD := 1.6                # 몬스터 공격 간격
 const LEASH := 4                   # 몬스터가 자기 구역 밖으로 쫓아가는 칸 수
-const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave", "barley", "canola", "whitesand", "blacksand", "basalt", "cavefloor"]
+const TEX_ORDER := ["water", "sand", "grass", "path", "stone", "dark", "rock", "grass2", "web", "mount", "cave", "barley", "canola", "whitesand", "blacksand", "basalt", "cavefloor", "cave2_floor", "cave2_flag", "cave2_blood"]
 const CAM_WIDTH := 10.0   # 가로 화면: 세로로 보이는 땅 크기
 const ACTIVE_R := 16               # 몬스터 3D 모델을 띄우는 거리(칸)
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
@@ -251,7 +251,8 @@ func _play_bgm(kind: String) -> void:
 var grade_mat: ShaderMaterial
 # 곳마다 밝기·빛 색 (리니지처럼 밝은 들판은 밝고, 숲·무덤은 그늘지고, 동굴은 횃불·몸 주변만 보임)
 const ZONE_LIGHT := {}   # 리니지 원작: 낮 바깥은 지역 상관없이 같은 밝기
-const LIGHT_SRC := {"lantern": [3.2, 0.6], "firepit": [4.5, 1.0], "cave_torch": [3.5, 0.6], "bongsu": [5.0, 0.9], "imugi_altar": [6.0, 0.25]}
+const LIGHT_SRC := {"lantern": [3.2, 0.6], "firepit": [4.5, 1.0], "cave_torch": [3.5, 0.6], "bongsu": [5.0, 0.9], "imugi_altar": [6.0, 0.5, Color(0.35, 0.75, 1.0)],
+	"c2_brazier_blue": [4.2, 0.8, Color(0.3, 0.7, 1.0)], "c2_brazier_red": [5.0, 1.0, Color(1.0, 0.35, 0.2)], "c2_crystal_a": [3.0, 0.7, Color(0.25, 0.9, 1.0)], "c2_mushroom": [1.8, 0.45, Color(0.3, 1.0, 0.75)]}
 var light_pts: Array = []
 var _amb := 1.0
 var _amb_tint := Color(1, 1, 1)
@@ -260,6 +261,7 @@ func _light_update(dt: float) -> void:
 	var want := 1.0; var wt := Color(1, 1, 1); var hr := 0.0
 	if map.get("type", "") == "cave":
 		want = 0.68; wt = Color(0.95, 0.92, 0.88); hr = 0.0   # 원작 던전: 고르게 어둡고 다 보임, 등불만 밝음
+		if map.get("look", "") == "cave2": want = 0.66; wt = Color(0.80, 0.95, 1.02)   # 2층: 물빛이 도는 푸른 어둠
 	else:
 		var zl = ZONE_LIGHT.get(_zone_name(), null)
 		if zl != null: want = zl[0]; wt = zl[1]
@@ -274,15 +276,16 @@ func _light_update(dt: float) -> void:
 	var hu := cam.unproject_position(hero.global_position) / vs
 	var ppu := (cam.unproject_position(hero.global_position + Vector3(0.7071, 0, -0.7071)) - cam.unproject_position(hero.global_position)).length() / vs.y
 	grade_mat.set_shader_parameter("hero", Vector3(hu.x, hu.y, hr))
-	var arr: Array = []
+	var arr: Array = []; var lcol := PackedColorArray()
 	if _amb < 0.97:
 		for lp in light_pts:
 			if lp[0].distance_squared_to(hero.global_position) > 26.0 * 26.0: continue
 			var u := cam.unproject_position(lp[0]) / vs
 			if u.x < -0.3 or u.x > 1.3 or u.y < -0.3 or u.y > 1.3: continue
-			arr.append(Vector4(u.x, u.y, lp[1] * ppu, lp[2]))
+			arr.append(Vector4(u.x, u.y, lp[1] * ppu, lp[2])); lcol.append(lp[3])
 			if arr.size() >= 16: break
-	while arr.size() < 16: arr.append(Vector4())
+	while arr.size() < 16: arr.append(Vector4()); lcol.append(Color.BLACK)
+	grade_mat.set_shader_parameter("light_c", lcol)
 	grade_mat.set_shader_parameter("lights", arr)
 	grade_mat.set_shader_parameter("light_n", arr.filter(func(v): return v.z > 0.0).size())
 func _grade() -> void:
@@ -301,6 +304,7 @@ uniform vec3 amb_tint = vec3(1.0);
 uniform vec3 hero = vec3(0.5, 0.5, 0.0);
 uniform float aspect = 2.0;
 uniform vec4 lights[16];
+uniform vec4 light_c[16];
 uniform int light_n = 0;
 void fragment() {
 	vec3 c = texture(scr, SCREEN_UV).rgb;
@@ -319,7 +323,7 @@ void fragment() {
 		float d = length((SCREEN_UV - q.xy) * vec2(aspect, 2.0));
 		float f = 1.0 - smoothstep(q.z * 0.2, q.z, d);
 		L = max(L, f * 0.95);
-		warm += vec3(1.0, 0.62, 0.3) * f * f * q.w;
+		warm += light_c[i].rgb * f * f * q.w;
 	}
 	vec3 lt = mix(amb_tint, vec3(1.0), clamp((L - amb) / max(1.0 - amb, 0.01), 0.0, 1.0));
 	c = c * L * lt + c * warm * 0.35;
@@ -417,7 +421,7 @@ func enter_map(id: String, pos: Vector2) -> void:
 	torch.light_energy = 0.0
 	light_pts.clear()
 	for d in map.deco:
-		if LIGHT_SRC.has(d[0]): light_pts.append([Vector3(d[1], 0, d[2]), LIGHT_SRC[d[0]][0], LIGHT_SRC[d[0]][1]])
+		if LIGHT_SRC.has(d[0]): light_pts.append([Vector3(d[1], 0, d[2]), LIGHT_SRC[d[0]][0], LIGHT_SRC[d[0]][1], LIGHT_SRC[d[0]][2] if LIGHT_SRC[d[0]].size() > 2 else Color(1.0, 0.62, 0.3)])
 	pick = null
 	_follow()
 	if ui: ui.set_map()
@@ -588,11 +592,14 @@ void fragment() {
 	}
 	ALBEDO = c;
 }"""
-		var wm := ShaderMaterial.new(); wm.shader = wsh; wm.set_shader_parameter("tex", load("res://data/tex/cavewall.png"))
+		var wm := ShaderMaterial.new(); wm.shader = wsh; wm.set_shader_parameter("tex", load("res://data/tex/%s.png" % ("cave2_wall" if map.get("look", "") == "cave2" else "cavewall")))
 		bm.material = wm; _seethru_mats.append(wm)
-		var xs: Array = []
-		for v in walls: xs.append(Transform3D(Basis(), v + Vector3(0, 0.7, 0)))
-		_multimesh(bm, xs, Transform3D())
+		var wch := {}   # 16칸씩 나눠 묶음 (한 덩어리면 가운데서 멀어질 때 벽이 통째로 꺼진다)
+		for v in walls:
+			var ck := Vector2i(int(v.x) / 16, int(v.z) / 16)
+			if not wch.has(ck): wch[ck] = []
+			wch[ck].append(Transform3D(Basis(), v + Vector3(0, 0.7, 0)))
+		for ck in wch: _multimesh(bm, wch[ck], Transform3D())
 
 # 받아 둔 GPT 소품을 마을에 더 놓기 (지도 파일은 그대로, 빈 칸 찾아 놓고 막음)
 func _free_land(cx: int, cy: int, r0: int, r1: int, salt: int) -> Vector2i:
@@ -621,7 +628,7 @@ func _extra_deco() -> void:
 # 바닥 장식: 같은 무늬 반복을 깨는 납작한 조각(흙 얼룩·이끼·자갈·낙엽·꽃·물기) + 풀포기·유채꽃
 const GROUND_DEC := {2: ["dec_dirt_patch", "dec_grass_patch", "dec_flowers", "dec_pebbles"], 7: ["dec_moss", "dec_leaves", "dec_grass_patch"],
 	5: ["dec_leaves", "dec_moss"], 3: ["dec_pebbles", "dec_leaves"], 4: ["dec_pebbles"], 1: ["dec_pebbles"],
-	16: ["dec_pebbles"], 17: ["dec_pebbles"]}   # 12 보리 · 13 유채 · 16 현무암 · 17 동굴 바닥
+	16: ["dec_pebbles"], 17: ["dec_pebbles"], 20: ["dec_pebbles"]}   # 12 보리 · 13 유채 · 16 현무암 · 17 동굴 바닥
 const STAND_DEC := {2: "grass_tuft", 7: "grass_tuft", 13: "flower_canola"}
 func _ground_dec() -> void:
 	var flat := {}; var stand := {}; var wl := {}
@@ -647,7 +654,13 @@ func _ground_dec() -> void:
 				stand[sid].append(Vector3(x + 0.5, 0, y + 0.5))
 	var props := _props_meta()
 	for sid in stand:
-		if props.has(sid): _prop_mm(sid, props[sid], stand[sid], false)
+		if not props.has(sid): continue
+		var sch := {}
+		for p in stand[sid]:
+			var ck := Vector2i(int(p.x) / 16, int(p.z) / 16)
+			if not sch.has(ck): sch[ck] = []
+			sch[ck].append(p)
+		for ck in sch: _prop_mm(sid, props[sid], sch[ck], false)
 	var dsh := Shader.new()
 	dsh.code = """shader_type spatial;
 render_mode unshaded, cull_disabled;
@@ -702,7 +715,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 	if id == "jeju_wall": sb = qw / 2.0; tilt = 1.0   # 돌담은 점이 아니라 비스듬한 담 줄을 따라
 	if m.has("tilt"): sb = float(m.sb); tilt = float(m.tilt)   # 성벽·성문
 	var q := _prop_mesh(qw, qh, sb, vsl, half, tilt)
-	if not _prop_mats.has(id) and not (id in ["cave_tidepool", "cave_bones"]):   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
+	if not _prop_mats.has(id) and not (id in FLAT_PROPS):   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
 		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
 		sm.set_shader_parameter("qsize", Vector2(qw, qh))
@@ -731,6 +744,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = 95.0
 	world.add_child(mmi)
+	if id in FLAT_PROPS or id.begins_with("c2_crystal"): return
 	if id in ["cave_tidepool", "cave_bones", "jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "cave_exit", "cave_stairs_down", "cave_stairs_up", "imugi_altar", "cave_wreck", "cave_stalagmite", "cave_pillar"]: return   # 그림 안에 땅·그늘이 같이 그려진 것은 따로 그림자 없음
 	if id == "jeju_wall": _wall_shadow(pts, flip, half); return
 	if m.has("tilt"): return   # 성벽 그림에는 그늘이 같이 그려져 있다
@@ -750,7 +764,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 	world.add_child(cmi)
 
 # 리니지처럼 물건마다 '발밑 한 점'으로 앞뒤를 가림. 그림 밑변에서 이만큼 안쪽(칸)이 그 점 — 집은 담장 앞이 아니라 벽 앞
-const SORT_BACK := {"jeju_house": 1.5, "lighthouse": 0.9, "bongsu": 0.7, "bulteok": 0.5, "choga_b": 1.5, "choga_c": 1.5, "store_house": 1.5, "sea_cave": 1.0, "imugi_altar": 0.6, "tomb_mound": 0.4}
+const SORT_BACK := {"c2_shrine": 1.5, "jeju_house": 1.5, "lighthouse": 0.9, "bongsu": 0.7, "bulteok": 0.5, "choga_b": 1.5, "choga_c": 1.5, "store_house": 1.5, "sea_cave": 1.0, "imugi_altar": 0.6, "tomb_mound": 0.4}
 # 세운 판(밑변 중심이 원점)을 '땅에 붙는 아랫부분'과 '발밑 점 깊이로 세운 윗부분'으로 나누는 꺾임선에 꼭짓점을 둠
 # (꺾임이 삼각형 안에 있으면 깊이가 어긋나 앞사람이 가려짐) — 높이 y의 땅 깊이는 1.5y 줄고, 발밑 점은 0.866·(sb+|x|)
 func _prop_mesh(qw: float, qh: float, sb: float, vsl: float, half := 0, tilt := 0.0) -> ArrayMesh:
@@ -789,7 +803,8 @@ func _wall_shadow(pts: Array, flip: bool, half: int) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 95.0
 	world.add_child(mi)
 
-const SORT_V := ["jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "imugi_altar"]   # 네모난 터: 앞 두 변(V자)으로 가림
+const FLAT_PROPS := ["cave_tidepool", "cave_bones", "c2_shed", "c2_crystal_b"]   # 땅에 깔린 것
+const SORT_V := ["c2_shrine", "jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "imugi_altar"]   # 네모난 터: 앞 두 변(V자)으로 가림
 const SEE_THRU := ["tree_a", "tree_b", "pine_a", "pine_b", "jeju_house", "lighthouse", "bongsu", "sea_cave", "bulteok", "cave_pillar", "cave_exit", "cave_stairs_up", "imugi_altar", "cave_wreck"]
 var _seethru_mats: Array = []
 var _cast_mats := {}
@@ -863,7 +878,7 @@ const SHADOW_K := {"tree_a": [0.75, 0.42], "tree_b": [0.75, 0.42], "pine_a": [0.
 	"jeju_house": [1.1, 0.75], "fern_a": [0.9, 0.5], "shrub_a": [0.95, 0.55], "shrub_b": [0.8, 0.45], "lantern": [0.9, 0.5], "cave_torch": [1.3, 0.7],
 	"lighthouse": [0.95, 0.6], "harubang": [0.95, 0.55]}
 func _shadow_mm(id: String, n: float, pts: Array, off: Vector3) -> void:
-	if id in ["cave_tidepool", "cave_bones", "bulteok", "firepit", "tomb_mound"]: return   # 땅에 납작한 것은 그림자 없음
+	if id in FLAT_PROPS or id in ["bulteok", "firepit", "tomb_mound"]: return   # 땅에 납작한 것은 그림자 없음
 	var k: Array = SHADOW_K.get(id, [0.95, 0.5])
 	var pm := PlaneMesh.new(); pm.size = Vector2(n * k[0], n * k[1]); pm.material = shadow_mat()
 	var b := Basis(Vector3.UP, PI / 4)   # 화면 가로 방향으로 납작한 타원
