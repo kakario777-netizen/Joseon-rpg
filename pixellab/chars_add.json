@@ -1,0 +1,350 @@
+{
+ "chars": [
+  {
+   "name": "px_dokkaebi_ar",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Korean dokkaebi goblin archer: lean blue-grey skin, one short horn, wild black hair tied back, worn leather vest, holding a short wooden bow in the left hand, quiver of arrows on the back",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "raises the short bow, draws the bowstring back fully and releases an arrow forward, keeps facing the same direction",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_dokkaebi_jang",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Korean dokkaebi goblin war chief: huge broad muscular dark red skin, two curved horns, long black mane of hair, rusty iron lamellar armor over chest and shoulders, tiger pelt at the waist, gripping one very large spiked iron club with both hands",
+    "n_directions": 8,
+    "image_size": {
+     "width": 144,
+     "height": 144
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "raises the huge spiked iron club high above the head with both hands, then steps forward and smashes it straight down with full force, no slash effect, keeps facing the same direction",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_gangsi",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Korean gangsi, a stiff walking corpse of a dead Joseon official: pale grey-green skin, sunken eyes, torn dirty dark blue official robe, black winged hat, a yellow paper talisman stuck on the forehead, both arms stretched straight forward with long nails",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "hops forward stiffly with both feet together, arms stretched straight out in front, body rigid",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "lunges forward and claws down with both outstretched hands",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_udugwi",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Korean ox-headed underworld demon guard boss: enormous muscular dark brown body, black bull head with long curved horns and burning red eyes, iron rings and chains around arms, dark tattered hanbok trousers, gripping one very large long-handled iron battle axe with both hands",
+    "n_directions": 8,
+    "image_size": {
+     "width": 160,
+     "height": 160
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "walk",
+     "body": {
+      "mode": "pixminimax",
+      "template_action": "walking",
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "attack",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "raises the giant iron battle axe high above the head with both hands, then steps forward and smashes it straight down with full force, no slash effect, keeps facing the same direction",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north",
+       "north-east",
+       "east",
+       "south-east"
+      ]
+     }
+    },
+    {
+     "name": "hurt",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "recoils backward flinching from a hit, then recovers",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    },
+    {
+     "name": "death",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "staggers and collapses, falling down onto the ground and lying still",
+      "frame_count": 8,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "px_npc_guard",
+   "create": {
+    "description": "classic 1998 Lineage-style MMORPG pixel art, semi-realistic proportions (not chibi, not cartoon), muted earthy colors, detailed shading, dark outline. Joseon dynasty town guard soldier: blue-black military coat over white clothes, black felt hat with a red tassel, holding a tall trident spear (dangpa) upright beside him, stern face",
+    "n_directions": 8,
+    "image_size": {
+     "width": 128,
+     "height": 128
+    },
+    "view": "low top-down"
+   },
+   "anims": [
+    {
+     "name": "idle",
+     "body": {
+      "mode": "pixminimax",
+      "action_description": "standing idle at guard, breathing slowly, spear upright",
+      "frame_count": 4,
+      "directions": [
+       "south",
+       "south-west",
+       "west",
+       "north-west",
+       "north"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
