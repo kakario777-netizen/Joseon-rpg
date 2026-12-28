@@ -1193,14 +1193,14 @@ func _store_take(n: Dictionary, i: int) -> void:
 	main.sfx("coin"); update_hud(); main.save(); open_store(n)
 
 # 경비병: 지금 레벨에 갈 만한 사냥터를 알려 준다
-const HUNT := [[1, 2, "수련 마당과 밭담 들판의 들쥐·꼬마 도깨비"], [3, 4, "밭담 들판의 멧돼지와 서빈백사의 들개"], [5, 6, "하우목동 포구의 늑대·사냥개. 사냥개는 먼저 덤비니 조심하시오"], [7, 8, "서북 언덕의 산적. 궁수부터 잡는 게 좋소"],
-	[9, 10, "비양도의 도깨비나 산담 무덤의 강시. 밤에는 무덤에 가지 마시오"], [11, 12, "우도봉의 석장승. 느리지만 단단하다오"], [13, 14, "돌칸이 벼랑의 왕거미와 옛 진터"], [15, 99, "동안경굴 깊은 곳. 2층에는 소머리를 한 우두귀까지 있다 하오"]]
+const HUNT := [[1, 2, "수련 마당과 밭담 들판의 들쥐·꼬마 도깨비"], [3, 4, "밭담 들판의 멧돼지와 서빈백사의 들개"], [5, 6, "하우목동 포구의 늑대·사냥개|사냥개는 먼저 덤비니 조심하시오."], [7, 8, "서북 언덕의 산적|궁수부터 잡는 게 좋소."],
+	[9, 10, "비양도의 도깨비나 산담 무덤의 강시|밤에는 무덤에 가지 마시오."], [11, 12, "우도봉의 석장승|느리지만 아주 단단하다오."], [13, 14, "돌칸이 벼랑의 왕거미와 옛 진터"], [15, 99, "동안경굴 깊은 곳|2층에는 소머리를 한 우두귀까지 있다 하오."]]
 func _guard(n: Dictionary) -> void:
 	var v := open_panel(n.name); panel_kind = "talk"
 	v.add_child(lab(n.name + ":", 19, Color(0.55, 0.85, 1)))
 	var t := lab("", 18, Color(0.95, 0.95, 0.92)); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.custom_minimum_size = Vector2(380, 0); v.add_child(t)
 	for h in HUNT:
-		if P.lv >= h[0] and P.lv <= h[1]: t.text = "마을 안은 우리가 지키니 안심하시오.\n\n그대 실력이면 %s, 거기가 알맞겠소." % h[2]
+		if P.lv >= h[0] and P.lv <= h[1]: var w: PackedStringArray = h[2].split("|"); t.text = "마을 안은 우리가 지키니 안심하시오.\n\n지금 실력이면 %s 쪽이 알맞겠소. %s" % [w[0], w[1] if w.size() > 1 else ""]
 
 # 등대 보물상자: 하루에 한 번 (폰 날짜 기준)
 func _chest(n: Dictionary) -> void:

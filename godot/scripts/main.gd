@@ -1048,6 +1048,10 @@ func _rand_in_zone(z: Dictionary, apart := false) -> Vector2i:
 
 # 구역 안에서 몬스터를 두지 않는 네모 (하나 또는 여럿)
 func _avoided(z: Dictionary, x: int, y: int) -> bool:
+	if W * H > 0 and map.id == "tamra":   # 물과 맞닿은 칸: 해안 그림이 들쭉날쭉해 물 위에 선 것처럼 보인다
+		for dv in DIRS:
+			var i: int = (y + dv.y) * W + x + dv.x
+			if i >= 0 and i < tiles.size() and tiles[i] == 0: return true
 	var av = z.get("avoid")
 	if av == null: return false
 	for a in (av if av is Array else [av]):
@@ -1162,6 +1166,21 @@ func _mob_attack(m: Mob) -> void:
 	_mob_play(m, "attack")
 
 func _mob_strike(m: Mob) -> void:   # 때리는 장면이 나오는 순간
+	if int(m.d.get("range", 1)) > 1 and m.node and cheb(m.gx, m.gy, gx, gy) > 1: _shoot_arrow(m); return
+	_mob_hit(m)
+
+func _shoot_arrow(m: Mob) -> void:   # 활 쏘는 적: 화살이 날아가 닿을 때 맞는다
+	var a := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.045, 0.045, 0.85); a.mesh = bm
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(0.86, 0.76, 0.55); a.material_override = mt
+	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(a)
+	var p0: Vector3 = m.node.position + Vector3(0, 1.1, 0); var p1: Vector3 = hero.position + Vector3(0, 0.9, 0)
+	a.look_at_from_position(p0, p1, Vector3.UP)
+	var tw := create_tween(); tw.tween_property(a, "position", p1, clampf(p0.distance_to(p1) * 0.055, 0.08, 0.35))
+	var where: Dictionary = map
+	tw.tween_callback(func(): a.queue_free(); if is_same(map, where) and mobs.has(m): _mob_hit(m))
+
+func _mob_hit(m: Mob) -> void:
 	if dying > 0 or in_village(gx, gy) or cheb(m.gx, m.gy, gx, gy) > int(m.d.get("range", 1)) + 1: return
 	var dv := Vector3(gx - m.gx, 0, gy - m.gy).normalized()
 	if m.node and "push" in m.node and int(m.d.get("range", 1)) == 1: m.node.push = dv * 0.18
