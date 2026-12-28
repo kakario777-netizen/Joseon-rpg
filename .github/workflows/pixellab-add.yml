@@ -1,0 +1,23 @@
+name: 픽셀랩 캐릭터 더하기
+on: { workflow_dispatch: {} }
+concurrency: { group: pixellab, cancel-in-progress: false }
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow numpy -q
+      - name: 뽑기 (끊기면 다시 돌려 이어서)
+        timeout-minutes: 330
+        env: { PIXELLAB_TOKEN: '${{ secrets.PIXELLAB_TOKEN }}' }
+        run: |
+          python3 pixellab/gen_objs.py
+          python3 pixellab/gen_chars.py pixellab/chars_add.json pixellab/out3
+      - name: 저장 (빌드는 하지 않음)
+        if: always()
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add pixellab/out3 pixellab/objs_out
+          git diff --cached --quiet || { git commit -qm "픽셀랩 새 캐릭터·물건 [skip ci]"; git pull --rebase -q; git push; }
