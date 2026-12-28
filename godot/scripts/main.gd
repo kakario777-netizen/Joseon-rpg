@@ -14,7 +14,9 @@ const T_WATER := 0
 const MOB_MODEL := {"rat": "m_rat", "boar": "m_boar", "dog": "m_dog", "wolf": "m_wolf", "changgwi": "m_tiger", "bandit": "m_bandit",
 	"bandit_ar": "m_bandit_ar", "bandit_boss": "m_bandit_boss", "dokkaebi": "px_dokkaebi", "spider": "m_spider", "spider_k": "m_spider_k",
 	"skeleton": "m_skeleton", "wonggwi": "m_wonggwi", "skel_knight": "m_skel_knight", "imugi": "m_imugi", "scarecrow": "scarecrow",
-	"dokkaebibul": "m_dokkaebibul", "seokjangseung": "m_seokjangseung", "dokkaebi_mudang": "m_dokkaebi_mudang", "gwigeom": "m_gwigeom"}
+	"dokkaebibul": "m_dokkaebibul", "seokjangseung": "m_seokjangseung", "dokkaebi_mudang": "m_dokkaebi_mudang", "gwigeom": "m_gwigeom",
+	"kkoma": "px_dokkaebi", "hound": "m_dog", "dokkaebi_ar": "px_dokkaebi_ar", "dokkaebi_jang": "px_dokkaebi_jang", "gangsi": "px_gangsi", "udugwi": "px_udugwi"}
+const MOB_LOOK := {"kkoma": [0.64, Color(1.25, 0.86, 0.72)], "hound": [1.12, Color(0.5, 0.47, 0.5)]}   # 있는 그림을 크기·색만 바꿔 쓰는 몬스터
 
 var G := {}                        # 게임 데이터 (아이템·몬스터·퀘스트…)
 var P := {}                        # 플레이어 (저장되는 값)
@@ -464,14 +466,16 @@ func _parts(scene: Node, xf := Transform3D()) -> Array:
 	return out
 
 var _sprite_meta = null
-func model(name: String) -> Node3D:
+func model(name: String, look: Array = []) -> Node3D:
 	if _sprite_meta == null:
 		_sprite_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites.json")) if FileAccess.file_exists("res://data/sprites.json") else {}
 	var px := "px_" + (name.substr(2) if name.begins_with("m_") else name)   # 픽셀랩 그림이 있으면 그걸 씀
 	if _sprite_meta.has(px): name = px
 	if _sprite_meta.has(name):   # 2D 그림 캐릭터
 		var a: Node3D = load("res://scripts/actor.gd").new()
-		a.setup(name, _sprite_meta[name])
+		var mt: Dictionary = _sprite_meta[name]
+		if look.size(): mt = mt.duplicate(); mt.target = float(mt.get("target", 2.0)) * look[0]; a.tint = look[1]
+		a.setup(name, mt)
 		return a
 	var p := "res://assets/models/%s.glb" % name
 	if not _models.has(name):
@@ -501,7 +505,7 @@ func _deco() -> void:
 	for d in map.deco:
 		var k: String = d[0]
 		var x: float = d[1]; var y: float = d[2]
-		var pv = PROP_OF.get(k, "")
+		var pv = PROP_OF.get(k, k if props.has(k) else "")
 		if pv is Array: pv = pv[hash(str(d[1]) + "," + str(d[2])) % pv.size()]
 		if k == "house":   # 초가 세 모양 섞고, 상인 옆 집은 객주
 			pv = "store_house" if Vector2(d[1], d[2]) == store_h and store_h.distance_to(shop_at) < 10 else ["jeju_house", "choga_b", "choga_c"][hash(str(d[1]) + "h" + str(d[2])) % 3]
@@ -509,7 +513,7 @@ func _deco() -> void:
 		if pid != "" and props.has(pid):
 			var gx2 := x; var gy2 := y
 			if k == "house": gx2 -= 0.5; gy2 -= 0.5
-			var flips := [false]
+			var flips := [d.size() > 3 and int(d[3]) == 1]
 			if k == "wall_s":
 				var c := Vector2i(int(floor(x)), int(floor(y)))
 				var hx := wallset.has(c + Vector2i(1, 0)) or wallset.has(c - Vector2i(1, 0))
@@ -606,7 +610,7 @@ func _extra_deco() -> void:
 	if map.get("type", "") == "cave": return
 	var add: Array = []
 	for d in map.deco:
-		if d[0] == "firepit":   # 마을 우물
+		if d[0] == "firepit" and not (d[1] > 164 and d[1] < 196 and d[2] > 176 and d[2] < 202):   # 마을 우물 (옛 진터 모닥불 옆에는 없음)
 			var f := _free_land(int(d[1]), int(d[2]), 3, 7, int(d[1]))
 			if f.x >= 0: add.append(["well", f.x + 0.5, f.y + 0.5]); block[f.y * W + f.x] = 1
 		elif d[0] == "boat":   # 배 옆 그물 걸이
@@ -696,6 +700,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 	var sb: float = float(SORT_BACK.get(id, maxf(0.0, qw / 2.0 - 0.1))); var vsl: float = 1.0 if id in SORT_V else 0.0
 	var tilt := 0.0
 	if id == "jeju_wall": sb = qw / 2.0; tilt = 1.0   # 돌담은 점이 아니라 비스듬한 담 줄을 따라
+	if m.has("tilt"): sb = float(m.sb); tilt = float(m.tilt)   # 성벽·성문
 	var q := _prop_mesh(qw, qh, sb, vsl, half, tilt)
 	if not _prop_mats.has(id) and not (id in ["cave_tidepool", "cave_bones"]):   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
@@ -703,7 +708,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 		sm.set_shader_parameter("qsize", Vector2(qw, qh))
 		sm.set_shader_parameter("sort_back", sb)
 		sm.set_shader_parameter("vslope", vsl)
-		sm.set_shader_parameter("tilt", tilt)
+		sm.set_shader_parameter("tilt", tilt); sm.set_shader_parameter("low", 1.0 if id == "jeju_wall" else 0.0)
 		sm.set_shader_parameter("thin", 1.0 if id.begins_with("tree") or id.begins_with("pine") else 0.0)   # 나무는 여러 겹이라 더 많이 비침
 		_prop_mats[id] = sm; _seethru_mats.append(sm)
 	if not _prop_mats.has(id):
@@ -728,6 +733,7 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 	world.add_child(mmi)
 	if id in ["cave_tidepool", "cave_bones", "jeju_house", "choga_b", "choga_c", "store_house", "lighthouse", "bongsu", "bulteok", "tomb_mound", "sea_cave", "cave_exit", "cave_stairs_down", "cave_stairs_up", "imugi_altar", "cave_wreck", "cave_stalagmite", "cave_pillar"]: return   # 그림 안에 땅·그늘이 같이 그려진 것은 따로 그림자 없음
 	if id == "jeju_wall": _wall_shadow(pts, flip, half); return
+	if m.has("tilt"): return   # 성벽 그림에는 그늘이 같이 그려져 있다
 	if id == "netrack": return   # 성긴 그물이 넓은 천처럼 까맣게 깔리지 않게
 	# 비친 그림자: 같은 그림을 땅에 눕혀 오른쪽 뒤로 늘임 (해는 왼쪽 앞, 캐릭터와 같은 방향)
 	var A = load("res://scripts/actor.gd")
@@ -799,7 +805,8 @@ uniform vec3 hero_pos = vec3(-999.0);
 uniform vec2 qsize = vec2(1.0);
 uniform float sort_back = 0.1;
 uniform float vslope = 0.0;
-uniform float tilt = 0.0;   // 돌담: 담 줄 기울기 (낮아서 비치게 하지 않는다)
+uniform float tilt = 0.0;   // 돌담·성벽: 담 줄 기울기
+uniform float low = 0.0;    // 낮은 돌담은 비치게 하지 않는다
 uniform float thin = 0.0;
 varying flat float behind;
 vec2 to_uv(mat4 m, vec3 p, mat4 v, mat4 pr) {
@@ -818,7 +825,7 @@ void vertex() {
 	mat4 im = inverse(MODEL_MATRIX);
 	VERTEX = (im * vec4(w, 1.0)).xyz;
 	vec3 hl = (im * vec4(hero_pos, 1.0)).xyz;
-	behind = tilt < 0.5 && hl.z < -sort_back - vslope * abs(hl.x) ? 1.0 : 0.0;
+	behind = low < 0.5 && hl.z < -sort_back - vslope * abs(hl.x) + tilt * hl.x ? 1.0 : 0.0;
 	vec2 a = to_uv(MODEL_MATRIX, vec3(-qsize.x * 0.5, qsize.y * 0.08, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	vec2 b = to_uv(MODEL_MATRIX, vec3(qsize.x * 0.5, qsize.y, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	if (behind > 0.5) {   // 주인공 몸(허리·가슴·머리 × 왼쪽·가운데·오른쪽) 위에 그림이 실제로 칠해져 있을 때만 비침
@@ -1071,7 +1078,7 @@ func _respawn(m: Mob, announce := false) -> void:
 		ui.msg("%s이(가) %s에 나타났습니다!" % [m.d.name, m.zone.name], Color(1, 0.45, 0.35)); sfx("boss")
 
 func _mob_node(m: Mob) -> void:
-	var n = load("res://scripts/wisp.gd").new() if m.kind == "dokkaebibul" else model(MOB_MODEL.get(m.kind, ""))
+	var n = load("res://scripts/wisp.gd").new() if m.kind == "dokkaebibul" else model(MOB_MODEL.get(m.kind, ""), MOB_LOOK.get(m.kind, []))
 	if n == null:
 		var mi := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = 0.25; cm.height = 1.0; mi.mesh = cm
 		var mt := StandardMaterial3D.new(); mt.albedo_color = Color(m.d.color); mi.material_override = mt; mi.position.y = 0.5

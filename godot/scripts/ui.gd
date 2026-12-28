@@ -1153,6 +1153,8 @@ func open_npc(n: Dictionary) -> void:
 	if n.quest: _talk(n)
 	elif n.get("kind", "") == "store": open_store(n, 0)
 	elif n.get("kind", "") == "ferry": _ferry(n)
+	elif n.get("kind", "") == "guard": _guard(n)
+	elif n.get("kind", "") == "chest": _chest(n)
 	else: open_shop(n, 0)
 
 # ---------------- 창고 (맡기기 · 찾기, 한 번에 엽전 5) ----------------
@@ -1190,6 +1192,35 @@ func _store_take(n: Dictionary, i: int) -> void:
 	P.gold -= STORE_FEE; P.bag.append(it); P.store.remove_at(i)
 	main.sfx("coin"); update_hud(); main.save(); open_store(n)
 
+# 경비병: 지금 레벨에 갈 만한 사냥터를 알려 준다
+const HUNT := [[1, 2, "수련 마당과 밭담 들판의 들쥐·꼬마 도깨비"], [3, 4, "밭담 들판의 멧돼지와 서빈백사의 들개"], [5, 6, "하우목동 포구의 늑대·사냥개. 사냥개는 먼저 덤비니 조심하시오"], [7, 8, "서북 언덕의 산적. 궁수부터 잡는 게 좋소"],
+	[9, 10, "비양도의 도깨비나 산담 무덤의 강시. 밤에는 무덤에 가지 마시오"], [11, 12, "우도봉의 석장승. 느리지만 단단하다오"], [13, 14, "돌칸이 벼랑의 왕거미와 옛 진터"], [15, 99, "동안경굴 깊은 곳. 2층에는 소머리를 한 우두귀까지 있다 하오"]]
+func _guard(n: Dictionary) -> void:
+	var v := open_panel(n.name); panel_kind = "talk"
+	v.add_child(lab(n.name + ":", 19, Color(0.55, 0.85, 1)))
+	var t := lab("", 18, Color(0.95, 0.95, 0.92)); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.custom_minimum_size = Vector2(380, 0); v.add_child(t)
+	for h in HUNT:
+		if P.lv >= h[0] and P.lv <= h[1]: t.text = "마을 안은 우리가 지키니 안심하시오.\n\n그대 실력이면 %s, 거기가 알맞겠소." % h[2]
+
+# 등대 보물상자: 하루에 한 번 (폰 날짜 기준)
+func _chest(n: Dictionary) -> void:
+	var today := Time.get_date_string_from_system()
+	if P.get("chest", "") == today:
+		msg("상자가 비어 있습니다. 내일 다시 채워집니다.", Color(0.8, 0.78, 0.7)); return
+	P.chest = today
+	var gold := randi_range(300, 500) + int(P.lv) * 30; P.gold += gold
+	var pool := [["potion_m", 5], ["potion_l", 2], ["identify", 4], ["teleport", 3], ["ench_arm", 1], ["ench_wpn", 1], ["haste", 3], ["uncurse", 2]]
+	var got: Array = pool.pick_random(); P.inv[got[0]] = int(P.inv.get(got[0], 0)) + int(got[1])
+	main.sfx("rare"); msg("낡은 상자에서 엽전 %d, %s × %d을(를) 찾았습니다!" % [gold, G.items[got[0]].name, got[1]], Color(1, 0.86, 0.45))
+	update_hud(); main.save()
+
+const INN_FEE := 50
+func _inn(n: Dictionary) -> void:
+	if P.gold < INN_FEE: msg("엽전이 모자랍니다.", Color(1, 0.6, 0.4)); return
+	if P.hp >= P.mhp and P.mp >= P.mmp: msg("아직 쌩쌩하구려. 쉬지 않아도 되겠소.", Color(0.8, 1, 0.75)); return
+	P.gold -= INN_FEE; P.hp = P.mhp; P.mp = P.mmp; main.sfx("potion"); msg("따뜻한 방에서 푹 쉬었습니다. (엽전 -%d)" % INN_FEE, Color(0.6, 1, 0.93))
+	update_hud(); main.save(); open_shop(n)
+
 func _ferry(n: Dictionary) -> void:
 	var v := open_panel(n.name)
 	panel_kind = "talk"
@@ -1206,7 +1237,11 @@ func open_shop(n: Dictionary, tab := -1) -> void:
 	var keep := _scroll_pos() if panel_kind == "shop" and tab < 0 else 0
 	var v := open_panel(n.name)
 	panel_kind = "shop"; _shop_npc = n
-	v.add_child(lab("어서 오시오.  (가진 엽전 %d)" % P.gold, 17, Color(0.85, 0.8, 0.7)))
+	if n.get("id", "") == "shop":   # 주막: 하룻밤 묵으면 체력·기력이 가득
+		var ih := HBoxContainer.new(); v.add_child(ih)
+		var il := lab("어서 오시오.  (엽전 %d)" % P.gold, 17, Color(0.85, 0.8, 0.7)); il.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ih.add_child(il)
+		ih.add_child(btn("묵어가기 %d냥" % INN_FEE, func(): _inn(n), 17, 158, 40))
+	else: v.add_child(lab("어서 오시오.  (가진 엽전 %d)" % P.gold, 17, Color(0.85, 0.8, 0.7)))
 	tabs(v, ["사기", "팔기"], _shop_tab, func(j): open_shop(n, j))
 	var s := scroll(v, 300)
 	s.add_theme_constant_override("separation", 2)
@@ -1337,6 +1372,7 @@ func _talk(n: Dictionary) -> void:
 func _reward_text(r: Dictionary) -> String:
 	var a := []
 	if r.has("gold"): a.append("엽전 %d" % r.gold)
+	if r.has("exp"): a.append("경험치 %d" % r.exp)
 	if r.has("item"): a.append(G.items[r.item].name)
 	for id in r.get("inv", {}): a.append("%s × %d" % [G.items[id].name, r.inv[id]])
 	return ", ".join(a)
@@ -1348,6 +1384,7 @@ func _reward(q: Dictionary) -> void:
 	for id in r.get("inv", {}): P.inv[id] = int(P.inv.get(id, 0)) + int(r.inv[id])
 	P.qdone.append(q.id); P.qid = ""; P.qcnt = 0
 	msg("보상: " + _reward_text(r), Color(1, 0.82, 0.4))
+	if r.has("exp"): main.gain_exp(int(r.exp))
 	if r.has("item"): msg("소지품에서 %s을(를) 착용해 보시오." % G.items[r.item].name, Color(0.4, 0.8, 1))
 	update_hud(); update_quest(); main.save()
 	if q.id == "q12": show_ending()

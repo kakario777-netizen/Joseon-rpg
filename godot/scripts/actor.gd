@@ -18,6 +18,7 @@ var atk_t: Array = []      # 공격 장마다 보여 줄 시간(초)
 var hit_f: Array = []      # 방향마다 때리는 장면 번호 (몬스터)
 var hit_at := 0.3         # 공격 시작부터 때리는 장면까지
 var atk_speed := 1.0       # 가속탕이면 빨라진다
+var tint := Color.WHITE     # 색만 바꿔 쓰는 몬스터
 var push := Vector3.ZERO   # 때리거나 맞을 때 몸이 밀리는 거리 (저절로 돌아옴)
 var shadow: MeshInstance3D
 var cast: Sprite3D
@@ -45,7 +46,7 @@ func setup(name: String, meta: Dictionary) -> void:
 		spr.pixel_size = WORLD / float(meta.unit_px) * SCALE.get(name, 1.0)
 	else:
 		spr.pixel_size = PX * SCALE.get(name, 1.0)
-	add_child(spr)
+	spr.modulate = tint; add_child(spr)
 	tall = float(meta.target) if meta.has("target") else foot * spr.pixel_size
 	var tgt := float(meta.get("target", 2.0))   # 발밑 그림자 (땅에 서 있는 느낌)
 	var sh := MeshInstance3D.new(); var pm := PlaneMesh.new()
@@ -140,7 +141,7 @@ func _frames() -> void:
 	if anim == "hit" and t > 0.3: anim = "idle"
 	var nr := int(r[0]) + f
 	if nr != row: row = nr; _region()
-	spr.modulate = Color(1, 0.45, 0.45) if anim == "hit" and t < 0.18 else Color.WHITE
+	spr.modulate = tint * Color(1, 0.45, 0.45) if anim == "hit" and t < 0.18 else tint
 	push = push.lerp(Vector3.ZERO, clampf(get_process_delta_time() * 14.0, 0.0, 1.0))
 	spr.position = global_transform.basis.inverse() * push
 
