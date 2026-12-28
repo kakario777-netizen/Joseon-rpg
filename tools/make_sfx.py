@@ -47,6 +47,12 @@ save('hurt', mix(thump, (np.sign(sweep(210, 120, 0.15)) * 0.3) * env(int(SR * .1
 c1 = mix(sine(2200, .12) * env(int(SR * .12), .001, curve=5), np.pad(sine(2900, .15) * env(int(SR * .15), .001, curve=5), (int(SR * .05), 0)))
 save('coin', c1, 0.6)
 save('pickup', sine(880, .1) * env(int(SR * .1), .002, curve=4) + sine(1320, .1) * .5 * env(int(SR * .1), .002, curve=4), 0.5)
+# 엽전 자동 줍기: 짜르릉 — 놋쇠 엽전 여럿이 차례로 부딪히며 위로 올라가는 소리
+def brass(f, d): return sum(sine(f * m, d) * w * env(int(SR * d), .001, curve=c) for m, w, c in ((1, 1, 5), (1.48, .55, 6), (2.31, .5, 7), (3.17, .3, 9)))
+cu = np.zeros(int(SR * .62))
+for k, (at, f) in enumerate(((0, 2350), (.035, 2790), (.066, 2500), (.1, 3130), (.14, 3520), (.19, 4180))):
+    b = brass(f, .4) * (.55 + .1 * k); i0 = int(at * SR); cu[i0:i0 + len(b)] += b[:len(cu) - i0]
+save('coin_up', cu, 0.55)
 # 물약 꿀꺽
 gl = sine(260 + 90 * np.sin(np.linspace(0, 30, int(SR * .35))), .35) * env(int(SR * .35), .01, curve=1.5)
 save('potion', gl, 0.6)

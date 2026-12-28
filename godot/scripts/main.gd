@@ -284,6 +284,12 @@ func _light_update(dt: float) -> void:
 			if u.x < -0.3 or u.x > 1.3 or u.y < -0.3 or u.y > 1.3: continue
 			arr.append(Vector4(u.x, u.y, lp[1] * ppu, lp[2])); lcol.append(lp[3])
 			if arr.size() >= 16: break
+	if _amb < 0.97:   # 어두운 곳에서는 바닥 물건 자리만 제 밝기로
+		for d in drops:
+			if arr.size() >= 16: break
+			var u2 := cam.unproject_position(d.node.position + Vector3(0, 0.2, 0)) / vs
+			if u2.x < 0.0 or u2.x > 1.0 or u2.y < 0.0 or u2.y > 1.0: continue
+			arr.append(Vector4(u2.x, u2.y, 0.62 * ppu, 0.0)); lcol.append(Color.BLACK)
 	while arr.size() < 16: arr.append(Vector4()); lcol.append(Color.BLACK)
 	grade_mat.set_shader_parameter("light_c", lcol)
 	grade_mat.set_shader_parameter("lights", arr)
@@ -1416,6 +1422,105 @@ func go_home() -> void:
 	ui.update_hud()
 
 # ---------------- 드롭 ----------------
+# 바닥 아이템 크기(칸): 그림의 긴 쪽 기준. 주인공 키가 2칸
+const DROP_SIZE := {"gold": 0.34, "weapon": 0.52, "armor": 0.42, "acc": 0.38}
+const COIN_R := 2.0          # 엽전은 이만큼(칸) 가까이 가면 저절로 주워진다
+var _drop_tex := {}          # id → 여백을 잘라 낸 그림
+var _drop_mats := {}
+var _drop_glow := {}
+func _drop_glow_mat(c: Color) -> ShaderMaterial:
+	if _drop_glow.has(c): return _drop_glow[c]
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform vec3 col : source_color;
+void fragment() {
+	float d = length(UV - 0.5) * 2.0;
+	ALBEDO = col; ALPHA = pow(clamp(1.0 - d, 0.0, 1.0), 1.4) * (0.6 + 0.15 * sin(TIME * 3.0));
+}"""
+	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("col", Vector3(c.r, c.g, c.b)); _drop_glow[c] = m
+	return m
+
+func _drop_icon(id: String, c: Color, size: float) -> MeshInstance3D:
+	if not _drop_tex.has(id):
+		var im: Image = (ui.icon_tex(id) as Texture2D).get_image()
+		if im.is_compressed(): im.decompress()
+		im.convert(Image.FORMAT_RGBA8)
+		var r := im.get_used_rect(); var cut := im.get_region(r); var pad := 8   # 테두리 자리
+		var big := Image.create(r.size.x + pad * 2, r.size.y + pad * 2, false, Image.FORMAT_RGBA8)
+		big.blit_rect(cut, Rect2i(Vector2i.ZERO, r.size), Vector2i(pad, pad)); big.generate_mipmaps()
+		_drop_tex[id] = ImageTexture.create_from_image(big)
+	var tx: ImageTexture = _drop_tex[id]
+	var k := id + str(c)
+	if not _drop_mats.has(k):
+		var sh := Shader.new()
+		var code := """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform vec3 rim : source_color;
+uniform vec2 rw;
+uniform vec3 tone = vec3(1.0);
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * length(MODEL_MATRIX[0]), INV_VIEW_MATRIX[1] * length(MODEL_MATRIX[1]), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX[3].z += 0.45;   // 풀·꽃에 묻히지 않게 살짝 앞으로
+}
+void fragment() {
+	vec4 t = texture(tex, UV);
+	float o = 0.0; float o2 = 0.0;
+	for (int i = 0; i < 12; i++) {
+		float a = float(i) * 0.5236; vec2 v = vec2(cos(a), sin(a)) * rw;
+		o = max(o, texture(tex, UV + v * 0.5).a); o2 = max(o2, texture(tex, UV + v).a);
+	}
+	if (max(t.a, o2) < 0.5) discard;
+	// 화면 색 보정(_grade)이 채도·밝기를 낮추므로 그만큼 미리 올려 둔다. 둘레는 검은 선 + 밝은 선
+	float l = dot(t.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 c = max(mix(vec3(l), t.rgb, 1.7), vec3(0.0)) * 2.0 * tone + 0.03;
+	if (t.a < 0.5) c = o > 0.5 ? vec3(0.01) : rim * 2.4;
+	ALBEDO = c;
+}"""
+		sh.code = code
+		var sh2 := Shader.new()   # 풀·소품에 가려도 반쯤 비쳐 보이게 한 번 더
+		sh2.code = code.replace("unshaded, cull_disabled", "unshaded, cull_disabled, depth_test_disabled, depth_draw_never").replace("	ALBEDO = c;", "	ALBEDO = c; ALPHA = 0.55;")
+		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("tex", tx); m.set_shader_parameter("rim", Vector3(c.r, c.g, c.b).lerp(Vector3.ONE, 0.15))
+		var ppu := float(maxi(tx.get_width(), tx.get_height()) - 16) / size   # 1칸에 그림 점 몇 개
+		m.set_shader_parameter("rw", Vector2(minf(0.044 * ppu, 8.0) / tx.get_width(), minf(0.044 * ppu, 8.0) / tx.get_height()))
+		if id == "yeopjeon": m.set_shader_parameter("tone", Vector3(1.35, 0.92, 0.22))   # 엽전은 금빛으로
+		var m2 := ShaderMaterial.new(); m2.shader = sh2; m2.set_shader_parameter("tone", Vector3(1.35, 0.92, 0.22) if id == "yeopjeon" else Vector3.ONE); m2.set_shader_parameter("tex", tx); m2.set_shader_parameter("rim", m.get_shader_parameter("rim")); m2.set_shader_parameter("rw", m.get_shader_parameter("rw"))
+		m.next_pass = m2
+		_drop_mats[k] = m
+	var q := QuadMesh.new(); q.size = Vector2(tx.get_width(), tx.get_height()) * size / float(maxi(tx.get_width(), tx.get_height()) - 16)
+	q.material = _drop_mats[k]
+	var mi := MeshInstance3D.new(); mi.mesh = q; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+# 엽전 자동 줍기: 가까이 가면 짜르릉 소리와 함께 위로 튀어 오르며 +액수가 뜬다
+func _auto_coins() -> void:
+	if dying > 0: return
+	var sum := 0
+	for i in range(drops.size() - 1, -1, -1):
+		var d: Dictionary = drops[i]
+		if d.id != "yeopjeon" or float(B.drop_life) - d.t < 0.45: continue   # 떨어지는 모습은 보여 주고
+		var off: Vector3 = d.node.position - hero.position
+		if Vector2(off.x, off.z).length() > COIN_R + 0.2: continue
+		P.gold += d.n; sum += d.n
+		_coin_pop(d.node.position, d.n)
+		d.node.queue_free(); drops.remove_at(i)
+	if sum > 0: sfx("coin_up", -5.0); _drop_labels(); ui.update_hud(); ui.refresh()
+
+func _coin_pop(at: Vector3, n: int) -> void:
+	fx("sparkle", at + Vector3(0, 0.5, 0), 0.6, 0.45, 1.5, false, Color(2.2, 1.5, 0.3, 0.95))
+	for k in clampi(1 + n / 40, 1, 4):
+		var c := _drop_icon("yeopjeon", Color(1.0, 0.82, 0.35), DROP_SIZE.gold); world.add_child(c)
+		c.position = at + Vector3(0, 0.2, 0)
+		var side := cam.global_basis.x * ((k % 2) * 2 - 1) * 0.16 * ceilf(k / 2.0)
+		var tw := create_tween(); tw.bind_node(c)
+		if k > 0: c.visible = false; tw.tween_interval(0.05 * k); tw.tween_callback(func(): c.visible = true)
+		tw.tween_property(c, "position", at + side + Vector3(0, 1.75, 0), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(func(a: float): c.scale.x = maxf(0.12, absf(cos(a))), 0.0, TAU * 1.5, 0.42)   # 뱅글뱅글
+		tw.tween_property(c, "scale", Vector3(0.05, 0.05, 0.05), 0.12)
+		tw.tween_callback(c.queue_free)
+	float_text(at + Vector3(0, 0.1, 0), "+%d" % n, Color(3.0, 1.35, 0.0))
+
 func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 	var it: Dictionary = G.items[id]
 	if it.has("slot") and inst == null:   # 장비는 미확인으로 떨어진다
@@ -1428,41 +1533,22 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 	var grade := int(it.get("grade", 0))
 	var root := Node3D.new()
 	root.position = Vector3(p.x + 0.5 + randf_range(-0.15, 0.15), 0.0, p.y + 0.5 + randf_range(-0.15, 0.15))
-	var mi := MeshInstance3D.new()
-	var m := StandardMaterial3D.new()
-	match it.type:
-		"gold":
-			var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.12; cm.height = 0.05; mi.mesh = cm
-			m.albedo_color = Color(0.95, 0.75, 0.25); m.metallic = 0.9; m.roughness = 0.3
-		"potion", "haste":
-			var sm := SphereMesh.new(); sm.radius = 0.1; sm.height = 0.24; mi.mesh = sm
-			var c := Color(0.2, 0.85, 0.25) if it.type == "haste" else Color(0.85, 0.15, 0.15)
-			m.albedo_color = c; m.emission_enabled = true; m.emission = c * 0.5
-		"weapon":
-			var bm := BoxMesh.new(); bm.size = Vector3(0.55, 0.05, 0.08); mi.mesh = bm; mi.rotation.y = randf() * TAU
-			m.albedo_color = Color(0.78, 0.8, 0.85); m.metallic = 0.85; m.roughness = 0.25
-		"armor":
-			var bm := BoxMesh.new(); bm.size = Vector3(0.36, 0.1, 0.3); mi.mesh = bm
-			m.albedo_color = Color(0.5, 0.42, 0.32); m.metallic = 0.5; m.roughness = 0.5
-		"acc":
-			var tm := TorusMesh.new(); tm.inner_radius = 0.06; tm.outer_radius = 0.1; mi.mesh = tm
-			m.albedo_color = Color(1, 0.8, 0.3); m.metallic = 1.0; m.roughness = 0.2
-		_:
-			var bm := BoxMesh.new(); bm.size = Vector3(0.22, 0.03, 0.3); mi.mesh = bm
-			m.albedo_color = Color(0.92, 0.86, 0.7); m.emission_enabled = true; m.emission = Color(0.3, 0.25, 0.1)
-	mi.material_override = m
-	mi.position.y = 0.06
-	var ic = ui.icon_tex(id)
-	if ic != null:   # 리니지처럼 바닥에 아이템 그림
-		var sp := Sprite3D.new(); sp.texture = ic; sp.pixel_size = 0.0045
-		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.shaded = false
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD; sp.position.y = 0.32
-		root.add_child(sp)
-	else:
-		root.add_child(mi)
+	var gold: bool = it.type == "gold"
+	var gc: Color = Color(1.0, 0.82, 0.35) if gold else GRADE_COL[grade]
+	# 바닥에 은은한 빛 (등급 색) + 밝은 테두리를 두른 작은 그림
+	var gm := PlaneMesh.new(); gm.size = Vector2(1.15, 0.8) * (0.8 if gold else 1.0); gm.material = _drop_glow_mat(gc)
+	var gl := MeshInstance3D.new(); gl.mesh = gm; gl.rotation.y = PI / 4; gl.position.y = 0.035; gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(gl)
+	var ic := _drop_icon(id, gc, DROP_SIZE.get(it.type, 0.38))
+	root.add_child(ic)
+	var hop := create_tween(); ic.position.y = 0.25   # 톡 튀어 올랐다가 떨어짐
+	hop.tween_property(ic, "position:y", 0.95, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	hop.tween_property(ic, "position:y", 0.2, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	hop.bind_node(ic)
 	var txt: String = ("엽전 (%d)" % n) if it.type == "gold" else (it.name + (" (%d)" % n if n > 1 else ""))
 	var lb := _label(txt, GRADE_COL[grade], 0.45, 50)
-	lb.outline_size = 12
+	lb.outline_size = 14; lb.outline_modulate = Color(0, 0, 0, 1)
+	lb.modulate = Color(lb.modulate.r * 1.35, lb.modulate.g * 1.35, lb.modulate.b * 1.35)
 	root.add_child(lb)
 	if grade >= 2:   # 귀한 물건: 알림·소리만 (리니지엔 빛기둥 없음)
 		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
@@ -1944,6 +2030,7 @@ func _process(dt: float) -> void:
 		dr.t -= dt
 	for i in range(drops.size() - 1, -1, -1):
 		if drops[i].t <= 0: drops[i].node.queue_free(); drops.remove_at(i); _drop_labels()
+	_auto_coins()
 	_update_npc_marks()
 	ui.follow_world()
 	ui.update_zone(_zone_name())
@@ -2083,7 +2170,7 @@ func _zone_name() -> String:
 
 # ---------------- 효과 그림 (GPT 한 장 + 코드로 커지기·사라지기) ----------------
 var _fx_tex := {}
-func fx(id: String, at: Vector3, h: float, dur := 0.5, grow := 1.3, flat := false) -> void:
+func fx(id: String, at: Vector3, h: float, dur := 0.5, grow := 1.3, flat := false, tint := Color(1, 1, 1, 0.95)) -> void:
 	if not _fx_tex.has(id): _fx_tex[id] = load("res://assets/fx/%s.png" % id)
 	var tx: Texture2D = _fx_tex[id]
 	if tx == null: return
@@ -2100,7 +2187,7 @@ func fx(id: String, at: Vector3, h: float, dur := 0.5, grow := 1.3, flat := fals
 		sp.centered = true
 	sp.render_priority = 5
 	sp.position = at
-	sp.modulate = Color(1, 1, 1, 0.95)
+	sp.modulate = tint
 	world.add_child(sp)
 	var tw := create_tween()
 	sp.scale = Vector3.ONE * 0.6
