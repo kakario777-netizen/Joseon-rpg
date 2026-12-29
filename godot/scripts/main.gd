@@ -251,7 +251,7 @@ const STEP_SND := {18: "water", 1: "sand", 14: "sand", 15: "sand", 4: "stone", 6
 var _step_n := 0
 func _step_sfx() -> void:
 	_step_n = (_step_n + 1 + randi() % 2) % 4
-	sfx("step_%s_%d" % [STEP_SND.get(int(tiles[gy * W + gx]), "grass"), _step_n + 1], -13.0, 0.07)
+	sfx("step_%s_%d" % [STEP_SND.get(int(tiles[gy * W + gx]), "grass"), _step_n + 1], -20.0, 0.07)   # 계속 나는 소리라 아주 작게
 
 # 주변 소리: 두 개를 번갈아 서서히 바꿈
 var _amb_p: Array = []
