@@ -1118,7 +1118,7 @@ func equip(i: int) -> void:
 		eq.idd = true
 		msg("%s이(가) 몸에 달라붙었습니다! 벗을 수 없습니다." % item_name(eq), Color(1, 0.42, 0.42)); main.sfx("ench_fail", -3.0)
 	else:
-		msg("%s 착용" % item_name(eq)); main.sfx("click")
+		msg("%s 착용" % item_name(eq)); main.sfx("equip", -3.0)
 	sel = {"k": "eq", "v": slot}
 	update_hud(); open_bag()
 
@@ -1211,14 +1211,14 @@ func _chest(n: Dictionary) -> void:
 	var gold := randi_range(300, 500) + int(P.lv) * 30; P.gold += gold
 	var pool := [["potion_m", 5], ["potion_l", 2], ["identify", 4], ["teleport", 3], ["ench_arm", 1], ["ench_wpn", 1], ["haste", 3], ["uncurse", 2]]
 	var got: Array = pool.pick_random(); P.inv[got[0]] = int(P.inv.get(got[0], 0)) + int(got[1])
-	main.sfx("rare"); msg("낡은 상자에서 엽전 %d, %s × %d을(를) 찾았습니다!" % [gold, G.items[got[0]].name, got[1]], Color(1, 0.86, 0.45))
+	main.sfx("chest", -1.0); msg("낡은 상자에서 엽전 %d, %s × %d을(를) 찾았습니다!" % [gold, G.items[got[0]].name, got[1]], Color(1, 0.86, 0.45))
 	update_hud(); main.save()
 
 const INN_FEE := 50
 func _inn(n: Dictionary) -> void:
 	if P.gold < INN_FEE: msg("엽전이 모자랍니다.", Color(1, 0.6, 0.4)); return
 	if P.hp >= P.mhp and P.mp >= P.mmp: msg("아직 쌩쌩하구려. 쉬지 않아도 되겠소.", Color(0.8, 1, 0.75)); return
-	P.gold -= INN_FEE; P.hp = P.mhp; P.mp = P.mmp; main.sfx("potion"); msg("따뜻한 방에서 푹 쉬었습니다. (엽전 -%d)" % INN_FEE, Color(0.6, 1, 0.93))
+	P.gold -= INN_FEE; P.hp = P.mhp; P.mp = P.mmp; main.sfx("inn", -2.0); msg("따뜻한 방에서 푹 쉬었습니다. (엽전 -%d)" % INN_FEE, Color(0.6, 1, 0.93))
 	update_hud(); main.save(); open_shop(n)
 
 func _ferry(n: Dictionary) -> void:
@@ -1361,7 +1361,7 @@ func _talk(n: Dictionary) -> void:
 		return
 	if P.qid != q.id:
 		t.text = q.talk
-		v.add_child(btn("맡겠소", func(): P.qid = q.id; P.qcnt = 0; msg("[%s] 시작" % q.hud, Color(0.6, 1, 0.93)); update_quest(); close_panel(), 26, 0, 70))
+		v.add_child(btn("맡겠소", func(): P.qid = q.id; P.qcnt = 0; main.sfx("quest_new", -3.0); msg("[%s] 시작" % q.hud, Color(0.6, 1, 0.93)); update_quest(); close_panel(), 26, 0, 70))
 	elif main.quest_ready(q):
 		t.text = q.done
 		v.add_child(lab("보상: " + _reward_text(q.reward), 21, GOLD))
@@ -1382,7 +1382,7 @@ func _reward(q: Dictionary) -> void:
 	if r.has("gold"): P.gold += r.gold
 	if r.has("item"): P.bag.append(main.mk(r.item))
 	for id in r.get("inv", {}): P.inv[id] = int(P.inv.get(id, 0)) + int(r.inv[id])
-	P.qdone.append(q.id); P.qid = ""; P.qcnt = 0
+	main.sfx("quest_done", -2.0); P.qdone.append(q.id); P.qid = ""; P.qcnt = 0
 	msg("보상: " + _reward_text(r), Color(1, 0.82, 0.4))
 	if r.has("exp"): main.gain_exp(int(r.exp))
 	if r.has("item"): msg("소지품에서 %s을(를) 착용해 보시오." % G.items[r.item].name, Color(0.4, 0.8, 1))

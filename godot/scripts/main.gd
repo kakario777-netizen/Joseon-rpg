@@ -204,7 +204,7 @@ func _audio() -> void:
 	var cf := ConfigFile.new(); cf.load("user://settings.cfg")
 	for bn in ["BGM", "SFX"]:
 		set_volume(bn, float(cf.get_value("sound", bn, 0.8)), false)
-	for i in 10:
+	for i in 18:
 		var p := AudioStreamPlayer.new(); p.bus = "SFX"; add_child(p); sfx_pool.append(p)
 	bgm = AudioStreamPlayer.new(); bgm.volume_db = -9.0; bgm.bus = "BGM"; add_child(bgm)
 
@@ -219,14 +219,75 @@ func set_volume(bn: String, v: float, keep := true) -> void:
 	if keep:
 		var cf := ConfigFile.new(); cf.load("user://settings.cfg"); cf.set_value("sound", bn, v); cf.save("user://settings.cfg")
 
-func sfx(name: String, vol := 0.0, pv := 0.08) -> void:
+func sfx(name: String, vol := 0.0, pv := 0.08, pitch := 1.0) -> void:
 	if not sfx_cache.has(name):
-		var path := "res://assets/sfx/%s.wav" % name
-		sfx_cache[name] = load(path) if ResourceLoader.exists(path) else null
+		sfx_cache[name] = null
+		for ext in ["ogg", "wav"]:
+			var path := "res://assets/sfx/%s.%s" % [name, ext]
+			if ResourceLoader.exists(path): sfx_cache[name] = load(path); break
 	if sfx_cache[name] == null: return
 	for p in sfx_pool:
 		if not p.playing:
-			p.stream = sfx_cache[name]; p.volume_db = vol; p.pitch_scale = 1.0 + randf_range(-pv, pv); p.play(); return
+			p.stream = sfx_cache[name]; p.volume_db = vol; p.pitch_scale = pitch * (1.0 + randf_range(-pv, pv)); p.play(); return
+
+# 몬스터 소리: 종류 → [소리 이름, 높낮이]. 공격 = a_이름, 죽음 = d_이름
+const MOB_SND := {"rat": ["rat", 1.0], "boar": ["boar", 1.0], "dog": ["dog", 1.0], "hound": ["dog", 0.86], "wolf": ["wolf", 1.0], "changgwi": ["tiger", 1.0],
+	"bandit": ["bandit", 1.0], "bandit_ar": ["bandit", 1.1], "bandit_boss": ["bandit", 0.82], "dokkaebi": ["dokkaebi", 1.0], "dokkaebi_ar": ["dokkaebi", 1.16],
+	"dokkaebi_jang": ["dokkaebi", 0.84], "kkoma": ["kkoma", 1.0], "dokkaebi_mudang": ["mudang", 1.0], "spider": ["spider", 1.15], "spider_k": ["spider", 0.85],
+	"skeleton": ["skel", 1.0], "wonggwi": ["ghost", 1.0], "skel_knight": ["knight", 1.0], "gwigeom": ["knight", 0.85], "imugi": ["imugi", 1.0],
+	"dokkaebibul": ["wisp", 1.0], "seokjangseung": ["golem", 1.0], "gangsi": ["gangsi", 1.0], "udugwi": ["udugwi", 1.0], "scarecrow": ["straw", 1.0]}
+var _cry_at := 0.0
+func _mob_sfx(m: Mob, k: String) -> void:   # k: "a" 공격, "d" 죽음. 멀수록 작게
+	if not MOB_SND.has(m.kind): return
+	var boss: bool = m.d.get("boss", false); var now := Time.get_ticks_msec() / 1000.0
+	if k == "a" and not boss:   # 여럿이 몰려도 시끄럽지 않게
+		if now - _cry_at < 0.18 or randf() > 0.7: return
+	_cry_at = now
+	var e: Array = MOB_SND[m.kind]
+	sfx("%s_%s" % [k, e[0]], (-3.0 if boss else -6.0) + (0.0 if k == "a" else 1.5) - 1.6 * maxi(0, cheb(m.gx, m.gy, gx, gy) - 1), 0.06, e[1])
+
+# 발소리: 밟은 땅에 따라
+const STEP_SND := {18: "water", 1: "sand", 14: "sand", 15: "sand", 4: "stone", 6: "stone", 10: "stone", 16: "stone", 17: "stone", 19: "stone", 20: "stone", 21: "stone"}
+var _step_n := 0
+func _step_sfx() -> void:
+	_step_n = (_step_n + 1 + randi() % 2) % 4
+	sfx("step_%s_%d" % [STEP_SND.get(int(tiles[gy * W + gx]), "grass"), _step_n + 1], -13.0, 0.07)
+
+# 주변 소리: 두 개를 번갈아 서서히 바꿈
+var _amb_p: Array = []
+var _amb_i := 0
+var _amb_cur := ""
+var _amb_want := ""
+var _amb_hold := 0
+var _amb_tw: Tween
+func _ambience() -> void:
+	var w := "field"
+	if map.get("look", "") == "cave2": w = "cave2"
+	elif map.type == "cave": w = "cave"
+	elif in_village(gx, gy): w = "village"
+	elif _zone_name() == "곶자왈 숲": w = "forest"
+	else:
+		var sea := false
+		for a in range(-7, 8, 7):
+			for b in range(-7, 8, 7):
+				if tiles[clampi(gy + b, 0, H - 1) * W + clampi(gx + a, 0, W - 1)] == 0: sea = true
+		w = "sea" if sea else ("night" if is_night else "field")
+	if w != _amb_want: _amb_want = w; _amb_hold = 0; return   # 잠깐 지나칠 땐 안 바꿈
+	_amb_hold += 1
+	if w == _amb_cur or (_amb_hold < 2 and _amb_cur != ""): return
+	_amb_cur = w
+	var path := "res://assets/sfx/amb_%s.ogg" % w
+	if not ResourceLoader.exists(path): return
+	if _amb_p.is_empty():
+		for i in 2: var p := AudioStreamPlayer.new(); p.bus = "SFX"; p.volume_db = -50.0; add_child(p); _amb_p.append(p)
+	var old: AudioStreamPlayer = _amb_p[_amb_i]; _amb_i = 1 - _amb_i
+	var nw: AudioStreamPlayer = _amb_p[_amb_i]
+	var st = load(path); st.set("loop", true); nw.stream = st; nw.volume_db = -50.0; nw.play()
+	if _amb_tw: _amb_tw.kill()
+	_amb_tw = create_tween().set_parallel(true)
+	_amb_tw.tween_property(nw, "volume_db", -12.0, 2.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_amb_tw.tween_property(old, "volume_db", -50.0, 2.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_amb_tw.chain().tween_callback(old.stop)
 
 var music_lock := ""   # 엔딩처럼 장면 음악이 나올 땐 자동 전환 멈춤
 var _bgm_tw: Tween
@@ -1184,13 +1245,14 @@ func _mob_step(m: Mob, dv: Vector2i, dur: float) -> void:
 func _mob_attack(m: Mob) -> void:
 	m.cd = MOB_CD; m.atk = 0.76; m.dir = atan2(gy - m.gy, gx - m.gx)
 	m.strike = float(m.node.hit_at) if m.node and "hit_at" in m.node else 0.23
-	_mob_play(m, "attack")
+	_mob_play(m, "attack"); _mob_sfx(m, "a")
 
 func _mob_strike(m: Mob) -> void:   # 때리는 장면이 나오는 순간
 	if int(m.d.get("range", 1)) > 1 and m.node and cheb(m.gx, m.gy, gx, gy) > 1: _shoot_arrow(m); return
 	_mob_hit(m)
 
 func _shoot_arrow(m: Mob) -> void:   # 활 쏘는 적: 화살이 날아가 닿을 때 맞는다
+	sfx("bow", -5.0)
 	var a := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.045, 0.045, 0.85); a.mesh = bm
 	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(0.86, 0.76, 0.55); a.material_override = mt
 	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1199,9 +1261,9 @@ func _shoot_arrow(m: Mob) -> void:   # 활 쏘는 적: 화살이 날아가 닿�
 	a.look_at_from_position(p0, p1, Vector3.UP)
 	var tw := create_tween(); tw.tween_property(a, "position", p1, clampf(p0.distance_to(p1) * 0.055, 0.08, 0.35))
 	var where: Dictionary = map
-	tw.tween_callback(func(): a.queue_free(); if is_same(map, where) and mobs.has(m): _mob_hit(m))
+	tw.tween_callback(func(): a.queue_free(); if is_same(map, where) and mobs.has(m): _mob_hit(m, true))
 
-func _mob_hit(m: Mob) -> void:
+func _mob_hit(m: Mob, arrow := false) -> void:
 	if dying > 0 or in_village(gx, gy) or cheb(m.gx, m.gy, gx, gy) > int(m.d.get("range", 1)) + 1: return
 	var dv := Vector3(gx - m.gx, 0, gy - m.gy).normalized()
 	if m.node and "push" in m.node and int(m.d.get("range", 1)) == 1: m.node.push = dv * 0.18
@@ -1212,11 +1274,12 @@ func _mob_hit(m: Mob) -> void:
 	if is_night and m.d.get("undead", false): dmg = int(ceil(dmg * 1.2))
 	P.hp -= dmg; hurt = 0.3
 	if "push" in hero and atk_anim <= 0: hero.push = dv * 0.12
-	sfx("hurt", -3.0); _spark(hero.position + Vector3(0, 0.9, 0), Color(0.7, 0.05, 0.04), 6)
+	if arrow: sfx("arrow_hit", -4.0)
+	sfx("hurt", -6.0); _spark(hero.position + Vector3(0, 0.9, 0), Color(0.7, 0.05, 0.04), 6)
 	fx("hit", hero.position + Vector3(0, 0.9, 0), 0.9, 0.25, 1.2)
 	float_text(hero.position, "-%d" % dmg, Color(1, 0.42, 0.42))
 	if P.hp <= 0 and dying <= 0:
-		dying = 1.8; target = null; dest = Vector2i(-1, -1)
+		sfx("hero_die", -2.0); dying = 1.8; target = null; dest = Vector2i(-1, -1)
 		ui.msg("쓰러졌습니다...", Color(1, 0.42, 0.42))
 	ui.update_hud()
 
@@ -1288,7 +1351,7 @@ func identify(i: int) -> void:
 	if e.get("idd", true): return
 	_consume("identify"); e.idd = true
 	var bc := int(e.get("bc", 0))
-	sfx("ench_ok" if bc == 1 else ("ench_fail" if bc == -1 else "pickup"), -4.0)
+	sfx("ench_ok" if bc == 1 else ("ench_fail" if bc == -1 else "paper"), -4.0)
 	ui.msg("%s — %s" % [item_label(e), "축복이 깃든 물건입니다!" if bc == 1 else ("저주가 서린 물건입니다..." if bc == -1 else "평범한 물건입니다.")],
 		Color(0.55, 0.85, 1) if bc == 1 else (Color(1, 0.42, 0.42) if bc == -1 else Color(0.92, 0.9, 0.85)))
 	save()
@@ -1344,7 +1407,7 @@ func _player_strike(m: Mob) -> void:
 
 func _kill(m: Mob) -> void:
 	m.strike = -1.0; m.alive = false; m.dead = float(m.d.get("respawn", 20))
-	sfx("mob_die", -4.0)
+	_mob_sfx(m, "d")
 	occ.erase(Vector2i(m.gx, m.gy))
 	if target == m: target = null
 	if m.node and (m.node.has_method("play_anim") or (m.anim and m.anim.has_animation("death"))):
@@ -1702,7 +1765,7 @@ func use_item(id: String) -> void:
 		"food":
 			if float(P.get("food", 100.0)) >= 100.0: ui.msg("배가 부릅니다."); return
 			_consume(id); P.food = minf(100.0, float(P.get("food", 100.0)) + float(it.food))
-			ui.msg("%s을(를) 먹었습니다. (포만감 %d%%)" % [it.name, int(P.food)], Color(0.85, 1, 0.75)); sfx("potion")
+			ui.msg("%s을(를) 먹었습니다. (포만감 %d%%)" % [it.name, int(P.food)], Color(0.85, 1, 0.75)); sfx("eat", -3.0)
 		"haste":
 			_consume(id); P.haste = float(it.dur)
 			ui.msg("몸이 가벼워지는 것을 느낍니다. (가속)", Color(0.5, 1, 0.5)); sfx("potion")
@@ -1863,7 +1926,7 @@ func _stick_move() -> bool:
 		var dv: Vector2i = STICK_DIRS[posmod(i + k, 8)]
 		if can_step(gx, gy, dv.x, dv.y):
 			step_from = Vector2i(gx, gy); face = atan2(dv.y, dv.x)
-			gx += dv.x; gy += dv.y; step_t = 0.0; stepping = true
+			gx += dv.x; gy += dv.y; step_t = 0.0; stepping = true; _step_sfx()
 			return true
 	var f: Vector2i = STICK_DIRS[posmod(i, 8)]; face = atan2(f.y, f.x)
 	return true
@@ -1991,7 +2054,7 @@ func _process(dt: float) -> void:
 	if active_t > 0.5:
 		active_t = 0.0; _update_active()
 		ui.update_buff(P.haste)
-		_daynight()
+		_daynight(); _ambience()
 		ui.update_map_dot()
 		var want := "cave" if map.type == "cave" else ("village" if in_village(gx, gy) else "field")
 		for m in mobs:   # 보스가 나를 노리고 가까이 있으면 보스 음악
@@ -2071,6 +2134,7 @@ func _arrived() -> void:
 func _travel(d: Dictionary) -> void:
 	var from: String = map.id
 	var to: String = d.to
+	if from != to: sfx("gate", -3.0)
 	var tx := float(d.get("tx", 0)); var ty := float(d.get("ty", 0))
 	var pos := Vector2(tx, ty)
 	if tx <= 0:
@@ -2153,7 +2217,7 @@ func _step_toward(goal: Vector2i, near: bool) -> void:
 	face = atan2(dv.y, dv.x)
 	gx += dv.x; gy += dv.y
 	step_t = 0.0
-	stepping = true
+	stepping = true; _step_sfx()
 
 func _update_npc_marks() -> void:
 	var q = quest_now()
