@@ -113,6 +113,18 @@ func lab(t: String, size := 26, col := Color(0.95, 0.92, 0.85), use_serif := fal
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
+# 한글은 낱말 가운데서도 줄이 꺾인다("된다/오"). 띄어쓴 곳에서만 꺾이게 직접 나눈다
+func wrap_ko(l: Label, t: String, w := 452.0) -> void:
+	var f := l.get_theme_font("font"); var fs := l.get_theme_font_size("font_size"); var out := PackedStringArray()
+	for para in t.split("\n"):
+		var line := ""
+		for word in para.split(" "):
+			var nx := word if line == "" else line + " " + word
+			if line != "" and f.get_string_size(nx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w: out.append(line); line = word
+			else: line = nx
+		out.append(line)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF; l.text = "\n".join(out)
+
 # 땅 위에 바로 뜨는 글씨: 옅은 테두리로 읽히게
 func over(l: Label) -> Label:
 	l.add_theme_constant_override("outline_size", 3); l.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.03, 0.75))
@@ -698,7 +710,7 @@ func update_map_dot() -> void:
 	map_dot.position = MAP_IN + Vector2(MAP_SZ * main.gx / main.W - 3, MAP_SZ * main.gy / main.H - 3)
 
 func _hot_cell(i: int) -> Control:
-	var id: String = P.hot[i]
+	var id: String = main.hot_id(i)
 	var n := int(P.inv.get(id, 0)) if id != "" else 0
 	var c := _slot(id, n, 0, false, func(): _hot_tap(i), 39, "", false, true)
 	if id != "" and n == 0: c.modulate = Color(1, 1, 1, 0.4)
@@ -731,7 +743,7 @@ func update_hud() -> void:
 	var need: int = main.need_exp()
 	exp_bar.max_value = need; exp_bar.value = P.exp; exp_lb.text = "%d.  %.2f%%" % [P.lv, 100.0 * P.exp / need]
 	var wp: float = main.wpct()
-	wt_lb.text = "무게 %d%%   방어 %d" % [int(wp * 100), main.player_ac()]
+	wt_lb.text = "무게 %d%%   AC %d" % [int(wp * 100), main.player_ac()]
 	wt_lb.add_theme_color_override("font_color", Color(1, 0.45, 0.4) if wp >= 0.82 else (Color(1, 0.8, 0.4) if wp >= 0.5 else Color(0.7, 0.66, 0.58)))
 	# 짐이 회복·전투 한계를 넘나들 때 한 번씩 알림
 	var wl := 2 if wp >= 0.82 else (1 if wp >= 0.5 else 0)
@@ -740,8 +752,10 @@ func update_hud() -> void:
 		elif wl == 1 and _wt_lv == 0: msg("짐이 무거워 체력이 저절로 회복되지 않습니다.", Color(1, 0.8, 0.4))
 		elif wl == 0: msg("짐이 가벼워져 체력이 다시 회복됩니다.", Color(0.8, 1, 0.93))
 	if hud.visible: _wt_lv = wl
+	main.auto_hot()
 	var sig := ""
-	for i in 8: sig += "%s:%d," % [P.hot[i], int(P.inv.get(P.hot[i], 0))]
+	for i in 8:
+		var hid: String = main.hot_id(i); sig += "%s:%d," % [hid, int(P.inv.get(hid, 0))]
 	if sig != hot_sig:
 		hot_sig = sig
 		for ch in hot_grid.get_children():
@@ -762,7 +776,7 @@ func update_quest() -> void:
 	if P.qid != q.id: quest_lb.text = "! 길잡이 복실과 대화하세요"; return
 	if main.quest_ready(q): quest_lb.text = "[%s] 완료 → 길잡이 복실에게" % q.hud; return
 	if q.goal.has("level"): quest_lb.text = "[%s]  레벨 %d / %d" % [q.hud, P.lv, q.goal.level]
-	else: quest_lb.text = "[%s]  %d / %d" % [q.hud, P.qcnt, q.goal.n]
+	else: quest_lb.text = "[%s]  %d / %d" % [q.hud, main.quest_count(q), q.goal.n]
 
 var buff_lb: Label
 var buff_box: Control
@@ -906,7 +920,7 @@ func item_name(eq) -> String:
 
 func item_sub(id: String, eq = null) -> String:
 	var it: Dictionary = G.items[id]
-	if eq != null and not eq.get("idd", true): return "미확인 — 확인 부적으로 정체를 알 수 있습니다"
+	if eq != null and not eq.get("idd", true): return "미확인 · 확인 부적으로 밝힐 수 있음"
 	var t := ""
 	match it.type:
 		"weapon": t = "공격 %d~%d%s%s%s · 안전 +%d" % [it.dmg[0], it.dmg[1], " · 두 손" if it.get("two", false) else "", " · 은" if it.get("silver", false) else "", (" · 망자 +%d" % it.undead) if it.has("undead") else "", it.safe]
@@ -1136,7 +1150,7 @@ func open_char() -> void:
 	var law := int(P.law)
 	var rows := [["이름", "%s (무관)" % P.name], ["레벨", str(P.lv)], ["체력", "%d / %d" % [P.hp, P.mhp]], ["기력", "%d / %d" % [P.mp, P.mmp]],
 		["경험치", "%d / %d" % [P.exp, main.need_exp()]], ["엽전", str(P.gold)],
-		["힘", str(main.pstr())], ["민첩", str(P.dex)], ["체질", str(P.con)], ["방어", str(main.player_ac())],
+		["힘", str(main.pstr())], ["민첩", str(P.dex)], ["체질", str(P.con)], ["방어(AC)", str(main.player_ac())],
 		["무게", "%d / %d" % [int(main.weight()), int(main.max_weight())]], ["포만감", "%d%%" % int(P.get("food", 100.0))],
 		["성향", "%d (%s)" % [law, "선함" if law >= 2000 else ("보통" if law >= 300 else "미약")]], ["때", "밤" if main.is_night else "낮"]]
 	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 4); v.add_child(g)
@@ -1144,7 +1158,7 @@ func open_char() -> void:
 		var h := HBoxContainer.new(); h.custom_minimum_size = Vector2(216, 0); g.add_child(h)
 		var a := lab(r[0], 18, Color(0.75, 0.7, 0.62)); a.custom_minimum_size = Vector2(68, 0); h.add_child(a)
 		h.add_child(lab(r[1], 18))
-	var note := lab("방어는 숫자가 낮을수록 잘 막습니다.\n짐이 50%를 넘으면 회복이 멈추고, 82%를 넘으면 싸울 수 없습니다.\n성향이 낮으면 쓰러질 때 물건을 잃기 쉽습니다. 몬스터를 잡으면 오릅니다.\n포만감이 0이면 회복이 멈춥니다. 주막에서 주먹밥·쑥떡을 사 드십시오.", 14, Color(0.68, 0.65, 0.58))
+	var note := lab("AC는 숫자가 낮을수록 잘 막습니다.\n짐이 50%를 넘으면 회복이 멈추고, 82%를 넘으면 싸울 수 없습니다.\n성향이 낮으면 쓰러질 때 물건을 잃기 쉽습니다. 몬스터를 잡으면 오릅니다.\n포만감이 0이면 회복이 멈춥니다. 주막에서 주먹밥·쑥떡을 사 드십시오.", 14, Color(0.68, 0.65, 0.58))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.custom_minimum_size = Vector2(430, 0); v.add_child(note)
 
 # ---------------- NPC ----------------
@@ -1193,7 +1207,7 @@ func _store_take(n: Dictionary, i: int) -> void:
 	main.sfx("coin"); update_hud(); main.save(); open_store(n)
 
 # 경비병: 지금 레벨에 갈 만한 사냥터를 알려 준다
-const HUNT := [[1, 2, "수련 마당과 밭담 들판의 들쥐·꼬마 도깨비"], [3, 4, "밭담 들판의 멧돼지와 서빈백사의 들개"], [5, 6, "하우목동 포구의 늑대·사냥개|사냥개는 먼저 덤비니 조심하시오."], [7, 8, "서북 언덕의 산적|궁수부터 잡는 게 좋소."],
+const HUNT := [[1, 2, "수련 마당과 밭담 들판의 들쥐·꼬마 도깨비"], [3, 4, "밭담 들판의 멧돼지와 서빈백사의 들개|서빈백사 북쪽 갯가의 사냥개는 떼로 덤비니 조심하시오."], [5, 6, "하우목동 포구의 늑대·사냥개|사냥개는 먼저 덤비니 조심하시오."], [7, 8, "서북 언덕의 산적|궁수부터 잡는 게 좋소."],
 	[9, 10, "비양도의 도깨비나 산담 무덤의 강시|밤에는 무덤에 가지 마시오."], [11, 12, "우도봉의 석장승|느리지만 아주 단단하다오."], [13, 14, "돌칸이 벼랑의 왕거미와 옛 진터"], [15, 99, "동안경굴 깊은 곳|2층에는 소머리를 한 우두귀까지 있다 하오."]]
 func _guard(n: Dictionary) -> void:
 	var v := open_panel(n.name); panel_kind = "talk"
@@ -1201,6 +1215,7 @@ func _guard(n: Dictionary) -> void:
 	var t := lab("", 18, Color(0.95, 0.95, 0.92)); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.custom_minimum_size = Vector2(380, 0); v.add_child(t)
 	for h in HUNT:
 		if P.lv >= h[0] and P.lv <= h[1]: var w: PackedStringArray = h[2].split("|"); t.text = "마을 안은 우리가 지키니 안심하시오.\n\n지금 실력이면 %s 쪽이 알맞겠소. %s" % [w[0], w[1] if w.size() > 1 else ""]
+	wrap_ko(t, t.text)
 
 # 등대 보물상자: 하루에 한 번 (폰 날짜 기준)
 func _chest(n: Dictionary) -> void:
@@ -1221,6 +1236,13 @@ func _inn(n: Dictionary) -> void:
 	P.gold -= INN_FEE; P.hp = P.mhp; P.mp = P.mmp; main.sfx("inn", -2.0); msg("따뜻한 방에서 푹 쉬었습니다. (엽전 -%d)" % INN_FEE, Color(0.6, 1, 0.93))
 	update_hud(); main.save(); open_shop(n)
 
+# 사공: 섬 둘레 뱃길 (먼 사냥터까지 걸어 다니는 지루함 덜기). [이름, 칸, 삯, 열리는 레벨]
+const SAIL := [["하고수동 해변", Vector2(196, 70), 40, 8], ["검멀레 해변 (동안경굴)", Vector2(182, 234), 80, 12]]
+func _sail(d: Array) -> void:
+	if P.gold < d[2]: msg("엽전이 모자랍니다. (%d 필요)" % d[2], Color(1, 0.6, 0.4)); return
+	P.gold -= d[2]; close_panel(); main.sfx("coin"); main.sail_to(d[1])
+	msg("사공 덕배의 배를 타고 %s에 내렸습니다." % d[0], Color(0.6, 1, 0.93))
+
 func _ferry(n: Dictionary) -> void:
 	var v := open_panel(n.name)
 	panel_kind = "talk"
@@ -1229,7 +1251,10 @@ func _ferry(n: Dictionary) -> void:
 		t.text = "이무기를 잡은 장사가 바로 그대구려! 물때가 좋아지면 성산포까지 모셔다 드리리다.\n\n(탐라 본섬 이야기는 다음 장에서 이어집니다.)"
 		v.add_child(btn("우도 이야기 다시 보기", func(): close_panel(); show_ending(), 24, 0, 64))
 	else:
-		t.text = "요즘 바다가 심상치 않아 배를 띄울 수가 없소. 섬에 무슨 일이 있는 게 틀림없는데… 길잡이 복실에게 가 보시오."
+		t.text = "요즘 먼바다가 심상치 않아 성산포로는 배를 띄울 수가 없소. 길잡이 복실에게 가 보시오." + ("\n\n섬 둘레라면 태워 드리리다. 돌아올 때는 귀환 부적을 쓰시오." if P.lv >= 8 else "")
+	for d in SAIL:
+		if P.lv >= d[3]: v.add_child(btn("%s   %d냥" % [d[0], d[2]], func(): _sail(d), 22, 0, 60))
+	wrap_ko(t, t.text)
 
 var _shop_tab := 0
 func open_shop(n: Dictionary, tab := -1) -> void:
@@ -1243,7 +1268,7 @@ func open_shop(n: Dictionary, tab := -1) -> void:
 		ih.add_child(btn("묵어가기 %d냥" % INN_FEE, func(): _inn(n), 17, 158, 40))
 	else: v.add_child(lab("어서 오시오.  (가진 엽전 %d)" % P.gold, 17, Color(0.85, 0.8, 0.7)))
 	tabs(v, ["사기", "팔기"], _shop_tab, func(j): open_shop(n, j))
-	var s := scroll(v, 300)
+	var s := scroll(v, 268 if n.get("id", "") == "shop" else 282)
 	s.add_theme_constant_override("separation", 2)
 	if _shop_tab == 0:
 		for id in n.sells:
@@ -1278,7 +1303,14 @@ func buy_n(n: Dictionary, id: String, c: int) -> void:
 	msg("%s%s 구입 (엽전 -%d)" % [it.name, " (%d)" % c if c > 1 else "", it.price * c], Color(0.8, 1, 0.93)); main.sfx("coin")
 	update_hud(); open_shop(n)
 
-func sell(n: Dictionary, i: int, price: int) -> void:
+func sell(n: Dictionary, i: int, price: int, sure := false) -> void:
+	var e: Dictionary = P.bag[i]
+	if not sure and (int(e.get("en", 0)) > 0 or int(G.items[e.id].get("grade", 0)) >= 1 or (e.get("idd", true) and int(e.get("bc", 0)) == 1)):   # 귀한 물건은 한 번 더 묻는다
+		var m := _modal(0.45); var v := window(m, "정말 파시겠소?", Vector2(-230, -130), 460)
+		v.add_child(lab("%s  (엽전 %d)" % [item_name(e), price], 20, main.grade_col(e.id)))
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); v.add_child(h)
+		h.add_child(btn("판다", func(): m.queue_free(); sell(n, i, price, true), 24, 200, 60)); h.add_child(btn("그만둔다", func(): m.queue_free(), 24, 200, 60)); return
+	main.sfx("coin")
 	msg("%s 판매 (+%d)" % [item_name(P.bag[i]), price], Color(1, 0.82, 0.4))
 	P.bag.remove_at(i); P.gold += price
 	update_hud(); open_shop(n)
@@ -1358,16 +1390,17 @@ func _talk(n: Dictionary) -> void:
 	v.add_child(t)
 	if q == null:
 		t.text = "우도를 구한 장사여, 고맙소. 천진 나루의 사공 덕배를 찾아가 보시오. 탐라 본섬이 그대를 기다리고 있소."
-		return
+		wrap_ko(t, t.text); return
 	if P.qid != q.id:
 		t.text = q.talk
 		v.add_child(btn("맡겠소", func(): P.qid = q.id; P.qcnt = 0; main.sfx("quest_new", -3.0); msg("[%s] 시작" % q.hud, Color(0.6, 1, 0.93)); update_quest(); close_panel(), 26, 0, 70))
 	elif main.quest_ready(q):
 		t.text = q.done
 		v.add_child(lab("보상: " + _reward_text(q.reward), 21, GOLD))
-		v.add_child(btn("보상 받기", func(): _reward(q); close_panel(), 26, 0, 70))
+		v.add_child(btn("보상 받기", func(): close_panel(); _reward(q); if q.id != "q12": _talk(n), 26, 0, 70))
 	else:
 		t.text = q.talk + "\n\n(아직 끝나지 않았소.)"
+	wrap_ko(t, t.text)
 
 func _reward_text(r: Dictionary) -> String:
 	var a := []
@@ -1379,6 +1412,9 @@ func _reward_text(r: Dictionary) -> String:
 
 func _reward(q: Dictionary) -> void:
 	var r: Dictionary = q.reward
+	if q.goal.has("item"):   # 구해 온 물건을 건넨다
+		P.inv[q.goal.item] = int(P.inv.get(q.goal.item, 0)) - int(q.goal.n)
+		if int(P.inv[q.goal.item]) <= 0: P.inv.erase(q.goal.item)
 	if r.has("gold"): P.gold += r.gold
 	if r.has("item"): P.bag.append(main.mk(r.item))
 	for id in r.get("inv", {}): P.inv[id] = int(P.inv.get(id, 0)) + int(r.inv[id])
@@ -1432,7 +1468,7 @@ func show_ending() -> void:
 	var sec := int(P.get("play", 0.0))
 	var stat := "%s  Lv.%d   ·   잡은 몬스터 %d   ·   쓰러진 횟수 %d   ·   걸린 시간 %d시간 %d분" % [P.name, P.lv, int(P.get("kills", 0)), int(P.get("deaths", 0)), sec / 3600, (sec / 60) % 60]
 	_story(["새끼 이무기가 쓰러지자 동안경굴의 바닷물이 잠잠해졌다.", "들판엔 다시 보리가 익고, 해녀들은 불턱에 불을 지폈다.", "천진 나루에 오랜만에 돛이 오른다.", "물 건너 탐라 본섬, 성산포가 그대를 부른다."],
-		"제1장  우도 — 완(完)", "계속 사냥하기", func(): main.paused = false; main.music_lock = "", stat + "\n\n다음 장: 탐라 본섬 (준비 중)")
+		"제1장  우도 — 완(完)", "계속 사냥하기", func(): main.paused = false; main.music_lock = "", "\n" + stat + "\n\n다음 장: 탐라 본섬 (준비 중)")
 
 # ---------------- 시작 화면 ----------------
 var title_node: Control
@@ -1447,7 +1483,7 @@ func show_title() -> void:
 	var lg := TextureRect.new(); lg.texture = T("title_logo"); lg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	lg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; lg.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	lg.position = Vector2(-300, 24); lg.size = Vector2(600, 225); title_node.add_child(lg)
-	var ver := lab("v0.1  제1장 체험판", 16, Color(0.8, 0.74, 0.62))
+	var ver := lab(("빌드 %d  제1장 우도" % main.BUILD) if main.BUILD > 0 else "제1장 우도", 16, Color(0.8, 0.74, 0.62))
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); ver.position = Vector2(-180, -34); title_node.add_child(ver)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14)
 	v.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); v.position = Vector2(-190, -250); v.custom_minimum_size = Vector2(380, 0)

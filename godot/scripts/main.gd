@@ -2,6 +2,7 @@ extends Node3D
 # 탐라도 — 고도 버전 (리니지식 싱글 RPG)
 # 세계(지형·오브젝트·몬스터) · 규칙(전투·아이템·퀘스트) · 입력. 화면 UI는 ui.gd
 
+const BUILD := 0                   # 빌드할 때 번호가 들어간다 (.github/workflows/godot-apk.yml)
 const STEP_TIME := 0.42            # 한 칸 걷는 시간
 const ATK_CD := 1.0                # 내 공격 간격
 const MOB_CD := 1.6                # 몬스터 공격 간격
@@ -128,8 +129,8 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.size = CAM_WIDTH
-	cam.v_offset = -CAM_WIDTH * 101.0 / 720.0   # 아래 HUD(202px)를 빼고 남은 화면 가운데에 주인공
-	cam.far = 200.0
+	cam.v_offset = -CAM_WIDTH * 10.0 / 720.0   # 주인공 몸이 화면 한가운데 (HUD가 구석으로 갈라져 가운데가 비었음)
+	cam.far = 200.0; cam.cull_mask = 0xFFFFF & ~TEXT_LAYER
 	add_child(cam)
 	_hero_node()
 	ui = load("res://scripts/ui.gd").new()
@@ -309,6 +310,9 @@ func _play_bgm(kind: String) -> void:
 
 # ---------------- 환경 · 빛 ----------------
 # 리니지 색감: 전체를 어둡고 칙칙하게(채도↓·밝기↓·흙빛), 가장자리 살짝 어둡게. UI는 안 건드림(UI보다 아래 층)
+const TEXT_LAYER := 1 << 9
+var text_vp: SubViewport
+var text_cam: Camera3D
 var grade_mat: ShaderMaterial
 # 곳마다 밝기·빛 색 (리니지처럼 밝은 들판은 밝고, 숲·무덤은 그늘지고, 동굴은 횃불·몸 주변만 보임)
 const ZONE_LIGHT := {}   # 리니지 원작: 낮 바깥은 지역 상관없이 같은 밝기
@@ -327,7 +331,7 @@ func _light_update(dt: float) -> void:
 		var zl = ZONE_LIGHT.get(_zone_name(), null)
 		if zl != null: want = zl[0]; wt = zl[1]
 		if night_k > 0.0:
-			want = lerp(want, 0.38, night_k); wt = wt.lerp(Color(0.82, 0.86, 0.95), night_k); hr = 0.16 * night_k   # 밤: 바깥 전체 어둡고 회색빛, 발밑 랜턴 타원
+			want = lerp(want, 0.5, night_k); wt = wt.lerp(Color(0.82, 0.86, 0.95), night_k); hr = 0.27 * night_k   # 밤: 바깥 전체 어둡고 회색빛, 발밑 랜턴 타원
 	var kk: float = 1.0 if shot_mode else clampf(dt * 1.5, 0.0, 1.0)
 	_amb = lerp(_amb, want, kk); _amb_tint = _amb_tint.lerp(wt, kk)
 	var vs := get_viewport().get_visible_rect().size
@@ -400,6 +404,14 @@ void fragment() {
 }"""
 	grade_mat = ShaderMaterial.new(); grade_mat.shader = sh; cr.material = grade_mat
 	cl.add_child(cr); add_child(cl)
+	# 이름·피해 숫자는 따로 그려서 색 보정과 어둠 위에 얹는다 (밤에도 또렷하게)
+	text_vp = SubViewport.new(); text_vp.transparent_bg = true; text_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	text_vp.msaa_3d = Viewport.MSAA_DISABLED; text_vp.handle_input_locally = false; add_child(text_vp)
+	text_cam = Camera3D.new(); text_cam.cull_mask = TEXT_LAYER
+	var te := Environment.new(); te.background_mode = Environment.BG_COLOR; te.background_color = Color(0, 0, 0, 0); text_cam.environment = te
+	text_vp.add_child(text_cam)
+	var tr := TextureRect.new(); tr.texture = text_vp.get_texture(); tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; cl.add_child(tr)
 
 func _env() -> void:
 	var we := WorldEnvironment.new()
@@ -694,7 +706,7 @@ func _extra_deco() -> void:
 
 # 바닥 장식: 같은 무늬 반복을 깨는 납작한 조각(흙 얼룩·이끼·자갈·낙엽·꽃·물기) + 풀포기·유채꽃
 const GROUND_DEC := {2: ["dec_dirt_patch", "dec_grass_patch", "dec_flowers", "dec_pebbles"], 7: ["dec_moss", "dec_leaves", "dec_grass_patch"],
-	5: ["dec_leaves", "dec_moss"], 3: ["dec_pebbles", "dec_leaves"], 4: ["dec_pebbles"], 1: ["dec_pebbles"],
+	5: ["dec_leaves", "dec_moss"], 3: ["dec_pebbles", "dec_leaves"], 4: ["dec_pebbles"], 1: ["dec_pebbles"], 14: ["dec_pebbles"], 15: ["dec_pebbles"],
 	16: ["dec_pebbles"], 17: ["dec_pebbles"], 20: ["dec_pebbles"]}   # 12 보리 · 13 유채 · 16 현무암 · 17 동굴 바닥
 const STAND_DEC := {2: "grass_tuft", 7: "grass_tuft", 13: "flower_canola"}
 func _ground_dec() -> void:
@@ -782,14 +794,13 @@ func _prop_mm(id: String, m: Dictionary, pts: Array, flip: bool, half := 0) -> v
 	if id == "jeju_wall": sb = qw / 2.0; tilt = 1.0   # 돌담은 점이 아니라 비스듬한 담 줄을 따라
 	if m.has("tilt"): sb = float(m.sb); tilt = float(m.tilt)   # 성벽·성문
 	var q := _prop_mesh(qw, qh, sb, vsl, half, tilt)
-	if not _prop_mats.has(id) and not (id in FLAT_PROPS):   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
+	if not _prop_mats.has(id) and id != "cave_tidepool":   # 리니지식 앞뒤 정렬 + 뒤에 있으면 통째로 비침
 		var sm := ShaderMaterial.new(); sm.shader = _seethru_shader()
 		sm.set_shader_parameter("tex", load("res://assets/props/%s.png" % id))
 		sm.set_shader_parameter("qsize", Vector2(qw, qh))
 		sm.set_shader_parameter("sort_back", sb)
 		sm.set_shader_parameter("vslope", vsl)
 		sm.set_shader_parameter("tilt", tilt); sm.set_shader_parameter("low", 1.0 if id == "jeju_wall" else 0.0)
-		sm.set_shader_parameter("thin", 1.0 if id.begins_with("tree") or id.begins_with("pine") else 0.0)   # 나무는 여러 겹이라 더 많이 비침
 		_prop_mats[id] = sm; _seethru_mats.append(sm)
 	if not _prop_mats.has(id):
 		var mt := StandardMaterial3D.new()
@@ -889,8 +900,8 @@ uniform float sort_back = 0.1;
 uniform float vslope = 0.0;
 uniform float tilt = 0.0;   // 돌담·성벽: 담 줄 기울기
 uniform float low = 0.0;    // 낮은 돌담은 비치게 하지 않는다
-uniform float thin = 0.0;
 varying flat float behind;
+varying vec2 hs;   // 화면 속 주인공까지 거리
 vec2 to_uv(mat4 m, vec3 p, mat4 v, mat4 pr) {
 	vec4 c = pr * v * m * vec4(p, 1.0);
 	return c.xy / c.w * vec2(0.5, -0.5) + 0.5;
@@ -908,6 +919,7 @@ void vertex() {
 	VERTEX = (im * vec4(w, 1.0)).xyz;
 	vec3 hl = (im * vec4(hero_pos, 1.0)).xyz;
 	behind = low < 0.5 && hl.z < -sort_back - vslope * abs(hl.x) + tilt * hl.x ? 1.0 : 0.0;
+	hs = to_uv(mat4(1.0), w, VIEW_MATRIX, PROJECTION_MATRIX) - to_uv(mat4(1.0), hero_pos + vec3(0.0, 0.9, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	vec2 a = to_uv(MODEL_MATRIX, vec3(-qsize.x * 0.5, qsize.y * 0.08, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	vec2 b = to_uv(MODEL_MATRIX, vec3(qsize.x * 0.5, qsize.y, 0.0), VIEW_MATRIX, PROJECTION_MATRIX);
 	if (behind > 0.5) {   // 주인공 몸(허리·가슴·머리 × 왼쪽·가운데·오른쪽) 위에 그림이 실제로 칠해져 있을 때만 비침
@@ -926,7 +938,7 @@ void fragment() {
 	if (c.a < 0.5) discard;
 	if (behind > 0.5) {
 		ivec2 fp = ivec2(FRAGCOORD.xy);
-		if (thin > 0.5 ? (fp.x % 2 + fp.y % 2 > 0) : ((fp.x + fp.y) % 2 == 0)) discard;
+		if (length(hs * VIEWPORT_SIZE / VIEWPORT_SIZE.y) < 0.17 ? (fp.x % 2 + fp.y % 2 > 0) : ((fp.x + fp.y) % 2 == 0)) discard;
 	}
 	ALBEDO = c.rgb;
 }"""
@@ -1010,7 +1022,7 @@ func _multimesh(mesh: Mesh, xs: Array, local: Transform3D) -> void:
 	world.add_child(mmi)
 
 func _label(text: String, col: Color, h: float, size := 64) -> Label3D:
-	var lb := Label3D.new()
+	var lb := Label3D.new(); lb.layers = TEXT_LAYER
 	lb.text = text
 	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lb.no_depth_test = true
@@ -1039,8 +1051,8 @@ func _npcs() -> void:
 		var hh := _head_h(node)
 		# 원작처럼 흰 이름 + 하늘색 [직함] 두 줄
 		var np: PackedStringArray = str(n.name).rsplit(" ", true, 1)
-		if np.size() == 2: node.add_child(_label("[%s]" % np[0], Color(0.42, 0.85, 1.0), hh - 0.02))
-		node.add_child(_label(np[np.size() - 1], Color(0.93, 0.92, 0.88), hh + (0.26 if np.size() == 2 else 0.0)))
+		if np.size() == 2: node.add_child(_label("[%s]" % np[0], Color(0.5, 0.86, 1.0), hh - 0.02))
+		node.add_child(_label(np[np.size() - 1], Color(0.95, 0.94, 0.9), hh + (0.26 if np.size() == 2 else 0.0)))
 		var mark := _label("!", Color(1, 0.82, 0.4), hh + 0.72, 110)
 		mark.visible = false
 		node.add_child(mark)
@@ -1203,11 +1215,19 @@ func _mob_think(m: Mob) -> void:
 	var d := cheb(m.gx, m.gy, gx, gy)
 	var spd: float = 0.8 / max(0.3, float(m.d.speed))
 	var out := _zone_out(m)
-	if m.d.get("aggr", false) and d <= 4 and out == 0 and not in_village(gx, gy): m.aggro = true
+	if not m.aggro and m.d.get("aggr", false) and d <= 4 and out == 0 and not in_village(gx, gy) and (m.d.get("boss", false) or _chasers() < CROWD): m.aggro = true
 	if m.aggro and (d > 12 or in_village(gx, gy)): m.aggro = false
 	if m.aggro and out >= LEASH and d > int(m.d.get("range", 1)): m.aggro = false   # 자기 구역을 벗어나면 쫓기를 그만두고 돌아간다
 	if m.aggro:
 		var reach := int(m.d.get("range", 1))
+		if reach > 1 and d <= reach and m.cd > 0.3 and randf() < 0.3:   # 활 쏘는 적: 나란히 줄 서지 않게 저마다 다른 거리로 흩어진다
+			var bv := Vector2i(); var sc := _crowd(m.gx, m.gy, m)
+			for dv in DIRS:
+				var nd := cheb(m.gx + dv.x, m.gy + dv.y, gx, gy)
+				if nd < 2 or nd > reach or not can_step(m.gx, m.gy, dv.x, dv.y, m): continue
+				var c := _crowd(m.gx + dv.x, m.gy + dv.y, m)
+				if c < sc: sc = c; bv = dv
+			if bv != Vector2i(): _mob_step(m, bv, spd); return
 		if d <= reach:
 			if m.cd <= 0 and not stepping: _mob_attack(m)
 			return
@@ -1235,6 +1255,20 @@ func _mob_think(m: Mob) -> void:
 			var nx := m.gx + dv.x; var ny := m.gy + dv.y
 			if nx >= z.x and ny >= z.y and nx < z.x + z.w and ny < z.y + z.h and not in_village(nx, ny) and not _avoided(z, nx, ny) and can_step(m.gx, m.gy, dv.x, dv.y, m):
 				_mob_step(m, dv, spd * 1.6)
+
+const CROWD := 4   # 먼저 덤비는 몬스터는 한꺼번에 넷까지 (열댓이 겹쳐 몰려와 꼼짝 못 하는 일 막기). 내가 때린 놈은 그대로 쫓아온다
+func _chasers() -> int:
+	var n := 0
+	for o in mobs:
+		if o.aggro and o.alive and o.node: n += 1
+	return n
+
+func _crowd(x: int, y: int, me: Mob) -> int:   # 둘레 여덟 칸에 붙어 선 몬스터 수
+	var n := 0
+	for dv in DIRS:
+		var o = occ.get(Vector2i(x, y) + dv)
+		if o != null and o is Mob and o != me: n += 1
+	return n
 
 func _mob_step(m: Mob, dv: Vector2i, dur: float) -> void:
 	occ.erase(Vector2i(m.gx, m.gy))
@@ -1384,7 +1418,7 @@ func _player_strike(m: Mob) -> void:
 	if "push" in hero: hero.push = dv * 0.2
 	var chance: float = clamp(0.4 + P.lv * 0.02 + (P.dex - 10) * 0.02 + m.d.ac * 0.035 - m.d.lv * 0.025 + int(P.wpn.en) * 0.02, 0.15, 0.95)
 	if randf() > chance:
-		float_text((m.node.position if m.node else hero.position) + Vector3(0, 0.45, 0), "MISS", Color(0.8, 0.8, 0.8)); sfx("miss", -4.0); return
+		float_text(_over(m), "MISS", Color(0.8, 0.8, 0.8)); sfx("miss", -4.0); return
 	var w: Dictionary = G.items[P.wpn.id]
 	var dmg := randi_range(int(w.dmg[0]), int(w.dmg[1])) + int(P.wpn.en) + ebless(P.wpn) + int((pstr() - 12) / 2)
 	var undead: bool = m.d.get("undead", false)
@@ -1396,8 +1430,8 @@ func _player_strike(m: Mob) -> void:
 	m.hp -= dmg
 	if not m.d.get("passive", false): m.aggro = true
 	if m.node:
-		float_text(m.node.position + Vector3(0, 0.45, 0), ("%d!" % dmg) if crit else str(dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, crit)
-		_spark(m.node.position + Vector3(0, 0.6, 0), Color(0.95, 0.93, 0.8) if undead else Color(0.7, 0.05, 0.04), 14 if crit else 8)
+		float_text(_over(m), ("%d!" % dmg) if crit else str(dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, crit)
+		_spark(m.node.position + Vector3(0, 0.6, 0), Color(0.95, 0.93, 0.8) if undead or m.kind in ["scarecrow", "seokjangseung"] else Color(0.7, 0.05, 0.04), 14 if crit else 8)
 		fx("fire_burst" if crit else "hit", m.node.position + Vector3(0, 0.7, 0), 1.3 if crit else 0.7, 0.35 if crit else 0.2, 1.25)
 		sfx("crit" if crit else "hit")
 		shake = maxf(shake, 0.3 if crit else 0.1)
@@ -1476,6 +1510,13 @@ func home_pos() -> Dictionary:
 		_home = m.spawn if m.spawn != null else {"x": 128.5, "y": 169.5}
 	return _home
 
+func sail_to(p: Vector2) -> void:   # 사공의 배: 같은 섬 안 바닷가로
+	gx = int(p.x); gy = int(p.y); stepping = false; path = []; dest = Vector2i(-1, -1); target = null; pick = null
+	for r in 6:   # 누가 서 있으면 옆 칸
+		if walkable(gx, gy) and not occ.has(Vector2i(gx, gy)): break
+		gx += 1
+	_place_hero(Vector2(gx + 0.5, gy + 0.5)); _follow(); _update_active(); ui.update_hud(); save()
+
 func go_home() -> void:
 	if P.map == "tamra":   # 같은 섬이면 바닥 아이템은 그대로 둔다
 		var hp := home_pos(); gx = int(hp.x); gy = int(hp.y); stepping = false; path = []; dest = Vector2i(-1, -1); target = null; pick = null
@@ -1487,7 +1528,7 @@ func go_home() -> void:
 # ---------------- 드롭 ----------------
 # 바닥 아이템 크기(칸): 그림의 긴 쪽 기준. 주인공 키가 2칸
 const DROP_SIZE := {"gold": 0.34, "weapon": 0.52, "armor": 0.42, "acc": 0.38}
-const COIN_R := 2.0          # 엽전은 이만큼(칸) 가까이 가면 저절로 주워진다
+const COIN_R := 3.0          # 엽전은 이만큼(칸) 가까이 가면 저절로 주워진다
 var _drop_tex := {}          # id → 여백을 잘라 낸 그림
 var _drop_mats := {}
 var _drop_glow := {}
@@ -1582,7 +1623,7 @@ func _coin_pop(at: Vector3, n: int) -> void:
 		tw.parallel().tween_method(func(a: float): c.scale.x = maxf(0.12, absf(cos(a))), 0.0, TAU * 1.5, 0.42)   # 뱅글뱅글
 		tw.tween_property(c, "scale", Vector3(0.05, 0.05, 0.05), 0.12)
 		tw.tween_callback(c.queue_free)
-	float_text(at + Vector3(0, 0.1, 0), "+%d" % n, Color(3.0, 1.35, 0.0))
+	float_text(at + Vector3(0, 0.1, 0), "+%d" % n, Color(1.0, 0.84, 0.3))
 
 func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 	var it: Dictionary = G.items[id]
@@ -1611,7 +1652,6 @@ func _add_drop(id: String, n: int, p: Vector2i, src := "", inst = null) -> void:
 	var txt: String = ("엽전 (%d)" % n) if it.type == "gold" else (it.name + (" (%d)" % n if n > 1 else ""))
 	var lb := _label(txt, GRADE_COL[grade], 0.45, 50)
 	lb.outline_size = 14; lb.outline_modulate = Color(0, 0, 0, 1)
-	lb.modulate = Color(lb.modulate.r * 1.35, lb.modulate.g * 1.35, lb.modulate.b * 1.35)
 	root.add_child(lb)
 	if grade >= 2:   # 귀한 물건: 알림·소리만 (리니지엔 빛기둥 없음)
 		ui.msg(("%s이(가) %s을(를) 떨어뜨렸습니다!" % [src, it.name]) if src != "" else ("%s이(가) 떨어졌습니다!" % it.name), GRADE_COL[grade])
@@ -1644,6 +1684,7 @@ func pick_near() -> void:
 func near_drop(r := 4):
 	var best = null; var bd := r + 1
 	for d in drops:
+		if d.id == "yeopjeon": continue   # 엽전은 저절로 주워진다
 		var c := cheb(d.gx, d.gy, gx, gy)
 		if c < bd: bd = c; best = d
 	return best
@@ -1661,11 +1702,14 @@ func quest_spot():
 		for n in npcs:
 			if n.quest: return {"p": Vector2(n.gx + 0.5, n.gy + 0.5), "name": n.name, "in": cheb(n.gx, n.gy, gx, gy) <= 3}
 		return _portal_spot(["up"])
-	if not q.goal.has("kind"): return null
+	if q.goal.has("map"):
+		if map.id == q.goal.map: return {"p": Vector2(gx, gy), "name": map.name, "in": true}
+		return _portal_spot(["up"] if map.id == "cave2" else ["cave", "down"])
+	var kinds: Array = q.goal.get("src", [q.goal.get("kind", "")])
 	var best = null; var bd := 1e9
 	for z in map.zones:
 		for pr in z.mobs:
-			if pr[0] != q.goal.kind: continue
+			if not pr[0] in kinds: continue
 			if z.all or _zone_name() == z.name: return {"p": Vector2(gx, gy), "name": z.name, "in": true}
 			var c := Vector2(clampf(gx, z.x + z.w * 0.3, z.x + z.w * 0.7), clampf(gy, z.y + z.h * 0.3, z.y + z.h * 0.7))
 			var dd := c.distance_to(Vector2(gx, gy))
@@ -1690,6 +1734,10 @@ func _take(d: Dictionary) -> void:
 	else:
 		P.inv[d.id] = int(P.inv.get(d.id, 0)) + d.n
 		ui.msg("%s%s을(를) 얻었습니다." % [it.name, (" (%d)" % d.n) if d.n > 1 else ""], Color(1, 0.95, 0.6)); sfx("pickup")
+		var qi = quest_now()
+		if qi != null and P.qid == qi.id and qi.goal.get("item", "") == d.id:
+			if quest_ready(qi) and int(P.inv[d.id]) - d.n < int(qi.goal.n): ui.msg("[%s] 완료! 길잡이 복실에게 돌아가세요." % qi.hud, Color(0.6, 1, 0.93))
+			ui.update_quest()
 	d.node.queue_free(); drops.erase(d); _drop_labels()
 	ui.update_hud(); ui.refresh()
 
@@ -1821,18 +1869,27 @@ func enchant(slot: String, bless := false) -> void:
 
 # ---------------- 퀘스트 ----------------
 func quest_now():
-	for q in G.quests:
-		if not (q.id in P.qdone): return q
-	return null
+	# 마지막으로 끝낸 일 다음 것 (업데이트로 앞쪽에 새 부탁이 끼어도 되돌아가지 않게)
+	var last := -1
+	for i in G.quests.size():
+		if G.quests[i].id in P.qdone: last = i
+	return G.quests[last + 1] if last + 1 < G.quests.size() else null
+
+func quest_count(q) -> int:
+	return mini(int(P.inv.get(q.goal.item, 0)), int(q.goal.n)) if q.goal.has("item") else int(P.qcnt)
 
 func quest_ready(q) -> bool:
 	if P.qid != q.id: return false
 	if q.goal.has("level"): return P.lv >= q.goal.level
-	return P.qcnt >= q.goal.n
+	return quest_count(q) >= int(q.goal.n)
 
 func quest_progress(kind: String) -> void:
 	var q = quest_now()
-	if q == null or P.qid != q.id or not q.goal.has("kind") or q.goal.kind != kind: return
+	if q == null or P.qid != q.id: return
+	if q.goal.has("map"):   # 그곳의 몬스터면 무엇이든
+		if map.id != q.goal.map: return
+	elif not q.goal.has("kind") or q.goal.kind != kind: return
+	if P.qcnt >= int(q.goal.n): return
 	P.qcnt += 1
 	if P.qcnt == int(q.goal.n): ui.msg("[%s] 완료! 길잡이 복실에게 돌아가세요." % q.hud, Color(0.6, 1, 0.93))
 	ui.update_quest()
@@ -1877,6 +1934,11 @@ func _follow() -> void:
 	var t := hero.position
 	cam.position = t + Vector3(1, 0.8165, 1).normalized() * 60.0
 	cam.look_at(t, Vector3.UP)
+	if text_cam:
+		var ws := get_window().size
+		if text_vp.size != ws: text_vp.size = ws
+		text_cam.projection = cam.projection; text_cam.keep_aspect = cam.keep_aspect; text_cam.size = cam.size; text_cam.v_offset = cam.v_offset; text_cam.h_offset = cam.h_offset; text_cam.far = cam.far
+		text_cam.global_transform = cam.global_transform
 	if shake > 0: cam.position += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * 0.35
 	torch.position = t + Vector3(0, 2.5, 0)
 
@@ -2082,6 +2144,9 @@ func _process(dt: float) -> void:
 		elif m.node:
 			_place_mob(m, Vector2(m.gx + 0.5, m.gy + 0.5))
 		if m.node and m.atk <= 0: _mob_play(m, "walk" if m.stepping else "idle")
+		if m.node and "veil_to" in m.node and m.node.tall >= 2.2:
+			var fr: int = (m.gx + m.gy) - (gx + gy)
+			m.node.veil_to = 0.66 if fr > 0 and fr <= 4 and absi((m.gx - m.gy) - (gx - gy)) <= 2 else 1.0
 		if think and m.node: _mob_think(m)
 		if m.label:
 			m.label.visible = m.d.get("boss", false) or m == target
@@ -2113,8 +2178,27 @@ func _daynight() -> void:
 	if map.type == "cave": return
 	pass   # 밤 어둠은 화면 빛 처리(_light_update)에서 한꺼번에
 
-func use_hot(i: int) -> void:
+# 단축칸에 올린 회복약이 떨어지면 가진 다른 회복약이 그 칸을 대신한다
+func hot_id(i: int) -> String:
 	var id: String = P.hot[i]
+	if id.begins_with("potion_") and not P.inv.has(id):
+		for o in ["potion_s", "potion_m", "potion_l"]:
+			if P.inv.has(o) and not o in P.hot: return o
+	return id
+
+# 처음 얻은 소모품은 빈 단축칸에 저절로 올라간다 (한 번만 — 바꿔 놓은 것은 건드리지 않음)
+func auto_hot() -> void:
+	var seen: Dictionary = P.get("hotseen", {})
+	for id in P.inv:
+		if seen.has(id) or not G.items[id].type in ["potion", "food", "haste", "teleport", "return"]: continue
+		seen[id] = true
+		if id in P.hot or G.items[id].type == "food" and "jumeokbap" in P.hot and int(P.inv.get("jumeokbap", 0)) > 0: continue
+		var e: int = P.hot.find("")
+		if e >= 0: P.hot[e] = id
+	P.hotseen = seen
+
+func use_hot(i: int) -> void:
+	var id := hot_id(i)
 	if id == "": return
 	if not P.inv.has(id): ui.msg("%s이(가) 없습니다." % G.items[id].name); return
 	use_item(id)
@@ -2261,6 +2345,10 @@ func fx(id: String, at: Vector3, h: float, dur := 0.5, grow := 1.3, flat := fals
 	tw.tween_callback(sp.queue_free)
 
 # ---------------- 떠오르는 숫자 ----------------
+func _over(m: Mob) -> Vector3:   # 몬스터 이름 바로 위 (숫자가 이름과 겹쳐 안 읽히지 않게)
+	if m.node == null: return hero.position
+	return m.node.position + Vector3(0, (m.label.position.y if m.label else 1.8) + 0.34 - 1.8, 0)
+
 func float_text(at: Vector3, text: String, col: Color, big := false) -> void:
 	var lb := _label(text, col, 1.8, 104 if big else 72)
 	lb.position = at + Vector3(0, 1.8, 0)

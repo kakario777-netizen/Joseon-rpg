@@ -20,6 +20,8 @@ var hit_at := 0.3         # 공격 시작부터 때리는 장면까지
 var atk_speed := 1.0       # 가속탕이면 빨라진다
 var tint := Color.WHITE     # 색만 바꿔 쓰는 몬스터
 var push := Vector3.ZERO   # 때리거나 맞을 때 몸이 밀리는 거리 (저절로 돌아옴)
+var veil := 1.0             # 큰 몬스터가 주인공 앞을 가리면 비침
+var veil_to := 1.0
 var shadow: MeshInstance3D
 var cast: Sprite3D
 const CAST_B := Basis(Vector3(0.7071, 0, -0.7071), Vector3(-0.24, 0, 0.07), Vector3(0, 1, 0))   # 리니지처럼 짧게, 발밑에서 왼쪽으로 살짝
@@ -79,7 +81,7 @@ func play_anim(a: String, restart := false) -> void:
 
 func _process(dt: float) -> void:
 	if shadow: shadow.global_rotation = Vector3(0, PI / 4, 0)
-	if cast: cast.global_transform = Transform3D(CAST_B, global_position + Vector3(0, 0.03, 0)); cast.visible = spr.visible and spr.modulate.a > 0.5
+	if cast: cast.global_transform = Transform3D(CAST_B, global_position + Vector3(0, 0.03, 0)); cast.visible = spr.visible and spr.modulate.a > 0.4
 	t += dt
 	var cam := get_viewport().get_camera_3d()
 	if cam:   # 바라보는 방향 → 화면 방향 → 8방향 그림 고르기
@@ -142,6 +144,7 @@ func _frames() -> void:
 	var nr := int(r[0]) + f
 	if nr != row: row = nr; _region()
 	spr.modulate = tint * Color(1, 0.45, 0.45) if anim == "hit" and t < 0.18 else tint
+	veil = move_toward(veil, veil_to, get_process_delta_time() * 3.0); spr.modulate.a *= veil
 	push = push.lerp(Vector3.ZERO, clampf(get_process_delta_time() * 14.0, 0.0, 1.0))
 	spr.position = global_transform.basis.inverse() * push
 

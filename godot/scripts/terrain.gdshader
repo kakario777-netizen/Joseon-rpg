@@ -34,6 +34,10 @@ vec3 tex(int t, vec2 p) {
 	int layer = t == 11 ? 10 : (t >= 12 ? t - 1 : t);   // 11 = 동굴 빈 곳(어둡게), 12~16 = 보리·유채·흰모래·검은모래·현무암
 	vec3 c = texture(ground, vec3(p * sc, float(layer))).rgb;
 	if (t == 11) c *= 0.12;
+	if (t == 14) {   // 흰 모래: 밋밋하지 않게 물결 자국과 얼룩
+		float n = texture(noise_tex, p * 0.05).r; float w = sin((p.x + p.y * 0.35) * 3.2 + n * 14.0);
+		c *= 0.7 + 0.11 * smoothstep(-0.2, 1.0, w) + (n - 0.5) * 0.35;
+	}
 	return c;
 }
 

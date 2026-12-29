@@ -29,6 +29,7 @@ jobs:
         run: |
           mkdir -p build
           cd godot
+          sed -i "s/^const BUILD := 0/const BUILD := ${{ github.run_number }}/" scripts/main.gd
           sed -i "s/^version\/code=1$/version\/code=${{ github.run_number }}/" export_presets.cfg
           godot --headless --export-debug "Android" ../build/tamra.apk 2>&1 | grep -iE "error|fail|warn|export" | head -60 > ../godot_shots/export_log.txt || true; cat ../godot_shots/export_log.txt
           ls -la ../build
