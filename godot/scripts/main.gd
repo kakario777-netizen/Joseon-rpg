@@ -1263,6 +1263,10 @@ func _chasers() -> int:
 		if o.aggro and o.alive and o.node: n += 1
 	return n
 
+func _wanted_boss(kind: String) -> bool:
+	var q = quest_now()
+	return q != null and P.qid == q.id and q.goal.get("kind", "") == kind and not quest_ready(q)
+
 func _crowd(x: int, y: int, me: Mob) -> int:   # 둘레 여덟 칸에 붙어 선 몬스터 수
 	var n := 0
 	for dv in DIRS:
@@ -2130,6 +2134,7 @@ func _process(dt: float) -> void:
 	for m in mobs:
 		if not m.alive:
 			m.dead -= dt
+			if m.dead > 4.0 and m.d.get("boss", false) and _wanted_boss(m.kind): m.dead = 4.0   # 부탁받은 두목이 이미 쓰러져 있으면 기다리지 않게
 			if m.dead <= 0: _respawn(m, true)
 			continue
 		m.cd = max(0.0, m.cd - dt); m.atk = max(0.0, m.atk - dt)
