@@ -220,7 +220,17 @@ func set_volume(bn: String, v: float, keep := true) -> void:
 	if keep:
 		var cf := ConfigFile.new(); cf.load("user://settings.cfg"); cf.set_value("sound", bn, v); cf.save("user://settings.cfg")
 
+# 같은 소리가 여러 벌(이름_1, 이름_2 …)이면 방금 낸 것을 빼고 번갈아 낸다
+var sfx_var := {}   # 이름 → [벌 수, 방금 낸 번호]
 func sfx(name: String, vol := 0.0, pv := 0.08, pitch := 1.0) -> void:
+	if not sfx_var.has(name):
+		var c := 0
+		while ResourceLoader.exists("res://assets/sfx/%s_%d.ogg" % [name, c + 1]): c += 1
+		sfx_var[name] = [c, 0]
+	var sv: Array = sfx_var[name]
+	if sv[0] > 1:
+		sv[1] = (int(sv[1]) - 1 + randi_range(1, int(sv[0]) - 1)) % int(sv[0]) + 1 if sv[1] > 0 else randi_range(1, int(sv[0]))
+		name = "%s_%d" % [name, sv[1]]
 	if not sfx_cache.has(name):
 		sfx_cache[name] = null
 		for ext in ["ogg", "wav"]:
@@ -237,6 +247,9 @@ const MOB_SND := {"rat": ["rat", 1.0], "boar": ["boar", 1.0], "dog": ["dog", 1.0
 	"dokkaebi_jang": ["dokkaebi", 0.84], "kkoma": ["kkoma", 1.0], "dokkaebi_mudang": ["mudang", 1.0], "spider": ["spider", 1.15], "spider_k": ["spider", 0.85],
 	"skeleton": ["skel", 1.0], "wonggwi": ["ghost", 1.0], "skel_knight": ["knight", 1.0], "gwigeom": ["knight", 0.85], "imugi": ["imugi", 1.0],
 	"dokkaebibul": ["wisp", 1.0], "seokjangseung": ["golem", 1.0], "gangsi": ["gangsi", 1.0], "udugwi": ["udugwi", 1.0], "scarecrow": ["straw", 1.0]}
+# 칼이 닿는 소리: 여기 없는 몬스터는 살을 베는 소리(hit)
+const HIT_SND := {"skeleton": "hit_bone", "gangsi": "hit_bone", "seokjangseung": "hit_stone", "skel_knight": "hit_armor", "gwigeom": "hit_armor",
+	"scarecrow": "hit_straw", "wonggwi": "hit_ghost", "dokkaebibul": "hit_ghost"}
 var _cry_at := 0.0
 func _mob_sfx(m: Mob, k: String) -> void:   # k: "a" 공격, "d" 죽음. 멀수록 작게
 	if not MOB_SND.has(m.kind): return
@@ -1437,7 +1450,8 @@ func _player_strike(m: Mob) -> void:
 		float_text(_over(m), ("%d!" % dmg) if crit else str(dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, crit)
 		_spark(m.node.position + Vector3(0, 0.6, 0), Color(0.95, 0.93, 0.8) if undead or m.kind in ["scarecrow", "seokjangseung"] else Color(0.7, 0.05, 0.04), 14 if crit else 8)
 		fx("fire_burst" if crit else "hit", m.node.position + Vector3(0, 0.7, 0), 1.3 if crit else 0.7, 0.35 if crit else 0.2, 1.25)
-		sfx("crit" if crit else "hit")
+		sfx(HIT_SND.get(m.kind, "hit"), -5.0 if crit else 0.0)
+		if crit: sfx("crit", -1.0)
 		shake = maxf(shake, 0.3 if crit else 0.1)
 		if "push" in m.node: m.node.push = dv * (0.42 if crit else 0.26)
 		if m.atk <= 0: m.atk = 0.3; _mob_play(m, "hit")
